@@ -35,10 +35,23 @@
   a { color: #0b5cad; }
   .warn { background: #fff8e6; border-color: #eed9a0; }
   footer { text-align: center; color: #7a8794; font-size: .85rem; margin-top: 40px; }
+  .langbar { text-align: right; padding-top: 16px; }
+  .langbar button {
+    font: inherit; font-size: .85rem; padding: 4px 14px; margin-left: 6px;
+    background: #fff; color: #4a5a6a; border: 1px solid #dde4ea; border-radius: 999px;
+    cursor: pointer;
+  }
+  .langbar button.active { background: #1c2733; color: #fff; border-color: #1c2733; }
 </style>
 </head>
 <body>
 <main>
+  <nav class="langbar" aria-label="Language">
+    <button type="button" id="lang-ja">日本語</button>
+    <button type="button" id="lang-en">English</button>
+  </nav>
+
+  <div id="content-ja">
   <header>
     <h1>トレイランチャー</h1>
     <p class="tagline">トレイ常駐のフォルダ／ファイルランチャー（Windows / Mac）<br>
@@ -47,15 +60,15 @@
 
   <section class="card download">
     <h2>ダウンロード（無料）</h2>
-    <p><a class="btn" id="dl-primary" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows版をダウンロード</a></p>
-    <p class="meta" id="dl-note"></p>
+    <p><a class="btn" id="dl-primary-ja" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows版をダウンロード</a></p>
+    <p class="meta" id="dl-note-ja"></p>
     <p>
       他のバージョン：
       <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> ／
       <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac（Appleシリコン）</a>
     </p>
     <p class="meta">バージョン v0.6.5 ／ インストール不要</p>
-    <p class="meta">ダウンロード総数：<strong id="dl-total">集計中…</strong> 回</p>
+    <p class="meta">ダウンロード総数：<strong id="dl-total-ja">集計中…</strong> 回</p>
   </section>
 
   <section class="card">
@@ -106,25 +119,124 @@
   </section>
 
   <footer>トレイランチャー v0.6.5</footer>
+  </div>
+
+  <div id="content-en" hidden>
+  <header>
+    <h1>Tray Launcher</h1>
+    <p class="tagline">A folder &amp; file launcher that lives in your tray (Windows / Mac)<br>
+    Browse folders quickly with a horizontal accordion.</p>
+  </header>
+
+  <section class="card download">
+    <h2>Download (Free)</h2>
+    <p><a class="btn" id="dl-primary-en" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Download for Windows</a></p>
+    <p class="meta" id="dl-note-en"></p>
+    <p>
+      Other versions:
+      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> /
+      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac (Apple Silicon)</a>
+    </p>
+    <p class="meta">Version v0.6.5 / No installation required</p>
+    <p class="meta">Total downloads: <strong id="dl-total-en">Counting…</strong></p>
+  </section>
+
+  <section class="card">
+    <h2>How to install (Windows)</h2>
+    <ol>
+      <li>Download <strong>tray-launcher.exe</strong> from the button above</li>
+      <li>Just double-click the downloaded file to run it (no installation needed)</li>
+      <li>An icon appears in the system tray at the bottom right. Click it to open the panel</li>
+    </ol>
+    <p>The first time you run it, Windows may say "Windows protected your PC".
+    This is the standard warning shown for unsigned apps made by individuals. If you see it,
+    click <strong>"More info" → "Run anyway"</strong>.</p>
+  </section>
+
+  <section class="card">
+    <h2>How to install (Mac)</h2>
+    <ol>
+      <li>Download the Mac zip from the button above</li>
+      <li>Double-click the zip to unzip it, then double-click <strong>TrayAccordion</strong> (the app)</li>
+      <li>An icon appears at the top right of the menu bar. Click it and use "Open / Close" in the menu to show or hide the panel</li>
+    </ol>
+    <p>The first time you open it, macOS may say the app is not opened.
+    This is the standard confirmation shown for unsigned apps made by individuals. If you see it,
+    go to <strong>System Settings → Privacy &amp; Security → "Open Anyway"</strong>.</p>
+  </section>
+
+  <section class="card">
+    <h2>Features</h2>
+    <ul>
+      <li>Show or hide the panel from the tray icon: click on Windows, or use the icon's menu on Mac</li>
+      <li>When a new version is released, the app lets you know and updates right there (automatic check at launch, plus a "Check for updates" button in the panel)</li>
+      <li>Click a folder to open it, click again to close it</li>
+      <li>Drag &amp; drop folders onto the panel to add them to the list</li>
+      <li>Colors follow your OS dark mode setting</li>
+      <li>Hovering over a column expands it (two columns stay wide)</li>
+      <li>Click a file to open it</li>
+      <li>"Open location" from the right-click menu</li>
+      <li>Optional "Launch at Windows startup" setting (from the tray icon's right-click menu)</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Feedback &amp; requests</h2>
+    <p>Please send your thoughts via the
+    <a href="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform">feedback form</a>.
+    No account is needed. We don't reply to individual messages,
+    but everything is read and used to improve the app.</p>
+    <p>Development and source code are public on <a href="https://github.com/mariok0413-lang/tray-launcher">GitHub</a>.</p>
+  </section>
+
+  <footer>Tray Launcher v0.6.5</footer>
+  </div>
 </main>
 <script>
+  // 言語切り替え：保存済みの選択 > ブラウザの言語（日本語なら日本語、それ以外は英語）
+  (() => {
+    const TITLES = {
+      ja: 'トレイランチャー | トレイ常駐のフォルダランチャー（Windows / Mac）',
+      en: 'Tray Launcher | A tray-resident folder launcher (Windows / Mac)'
+    };
+    const apply = (lang) => {
+      document.getElementById('content-ja').hidden = lang !== 'ja';
+      document.getElementById('content-en').hidden = lang !== 'en';
+      document.getElementById('lang-ja').classList.toggle('active', lang === 'ja');
+      document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+      document.documentElement.lang = lang;
+      document.title = TITLES[lang];
+      try { localStorage.setItem('tray-launcher-lang', lang); } catch (e) {}
+    };
+    let initial = null;
+    try { initial = localStorage.getItem('tray-launcher-lang'); } catch (e) {}
+    if (initial !== 'ja' && initial !== 'en') {
+      initial = (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+    }
+    document.getElementById('lang-ja').addEventListener('click', () => apply('ja'));
+    document.getElementById('lang-en').addEventListener('click', () => apply('en'));
+    apply(initial);
+  })();
+
   // 環境に合わせてメインボタンを切り替える（判定できない場合はWindows版のまま）
   (async () => {
     const DL = 'https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/';
-    const btn = document.getElementById('dl-primary');
-    const note = document.getElementById('dl-note');
     const ua = navigator.userAgent || '';
-    const setBtn = (file, label, noteText) => {
+    const setBtn = (suffix, file, label, noteText) => {
+      const btn = document.getElementById('dl-primary-' + suffix);
+      const note = document.getElementById('dl-note-' + suffix);
       btn.href = DL + file;
       btn.textContent = label;
       note.textContent = noteText;
     };
     if (/Windows/i.test(ua)) {
-      setBtn('tray-launcher.exe', 'Windows版をダウンロード', 'お使いのWindowsに合わせて表示しています');
+      setBtn('ja', 'tray-launcher.exe', 'Windows版をダウンロード', 'お使いのWindowsに合わせて表示しています');
+      setBtn('en', 'tray-launcher.exe', 'Download for Windows', 'Shown for your Windows PC');
       return;
     }
     if (/Macintosh|Mac OS X/i.test(ua)) {
-      setBtn('tray-launcher-mac-arm64.zip', 'Mac版をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
+      setBtn('ja', 'tray-launcher-mac-arm64.zip', 'Mac版をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
+      setBtn('en', 'tray-launcher-mac-arm64.zip', 'Download for Mac', 'Shown for your Mac. If that\'s not right, use "Other versions" below');
     }
   })();
 
@@ -133,9 +245,13 @@
     .then(releases => {
       let total = 0;
       releases.forEach(rel => (rel.assets || []).forEach(a => { total += a.download_count || 0; }));
-      document.getElementById('dl-total').textContent = total.toLocaleString('ja-JP');
+      document.getElementById('dl-total-ja').textContent = total.toLocaleString('ja-JP');
+      document.getElementById('dl-total-en').textContent = total.toLocaleString('en-US');
     })
-    .catch(() => { document.getElementById('dl-total').textContent = '―'; });
+    .catch(() => {
+      document.getElementById('dl-total-ja').textContent = '―';
+      document.getElementById('dl-total-en').textContent = '―';
+    });
 </script>
 </body>
 </html>
