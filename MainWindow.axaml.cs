@@ -94,6 +94,11 @@ public partial class MainWindow : Window
     {
         _settings = app?.Settings ?? Settings.Load();
         InitializeComponent();
+        Title = Strings.AppName;
+        AddFolderButton.Content = Strings.AddFolder;
+        UpdateCheckButton.Content = Strings.CheckForUpdates;
+        QuitButton.Content = Strings.Quit;
+        FooterLabel.Text = Strings.AppName;
         ApplyPalette();
         BuildColumns();
         if (Application.Current is not null)
@@ -317,7 +322,7 @@ public partial class MainWindow : Window
         {
             rows.Children.Add(new TextBlock
             {
-                Text = "（フォルダがありません）",
+                Text = Strings.NoFolders,
                 FontSize = 11.5,
                 Foreground = SubTextBrush,
                 Margin = new Thickness(8, 6),
@@ -383,7 +388,7 @@ public partial class MainWindow : Window
             {
                 icons.Children.Add(new TextBlock
                 {
-                    Text = "（空）",
+                    Text = Strings.Empty,
                     FontSize = 11,
                     Foreground = SubTextBrush,
                     Margin = new Thickness(6, 8),
@@ -414,7 +419,7 @@ public partial class MainWindow : Window
         {
             rows.Children.Add(new TextBlock
             {
-                Text = "（空のフォルダ）",
+                Text = Strings.EmptyFolder,
                 FontSize = 11.5,
                 Foreground = SubTextBrush,
                 Margin = new Thickness(8, 6),
@@ -534,8 +539,7 @@ public partial class MainWindow : Window
         return btn;
     }
 
-    private static string OpenLocationLabel() =>
-        OperatingSystem.IsMacOS() ? "Finderで場所を開く" : "エクスプローラーで場所を開く";
+    private static string OpenLocationLabel() => Strings.OpenLocation;
 
     private ContextMenu MakeItemMenu(string path, bool isFolder)
     {
@@ -551,7 +555,7 @@ public partial class MainWindow : Window
     {
         var openItem = new MenuItem { Header = OpenLocationLabel() };
         openItem.Click += (_, _) => OpenPath(root);
-        var removeItem = new MenuItem { Header = "このフォルダを一覧から外す" };
+        var removeItem = new MenuItem { Header = Strings.RemoveFromList };
         removeItem.Click += (_, _) =>
         {
             _settings.Roots.Remove(root);
@@ -676,7 +680,7 @@ public partial class MainWindow : Window
         try
         {
             var picked = await StorageProvider.OpenFolderPickerAsync(
-                new FolderPickerOpenOptions { AllowMultiple = false, Title = "一覧に追加するフォルダ" });
+                new FolderPickerOpenOptions { AllowMultiple = false, Title = Strings.PickerTitle });
             var folder = picked.FirstOrDefault();
             if (folder is not null)
             {

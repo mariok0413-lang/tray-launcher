@@ -38,22 +38,31 @@ public static class Updater
         if (!Version.TryParse(tag.TrimStart('v'), out var latest)) return null;
         if (latest <= CurrentVersion) return null;
 
-        var assetName = OperatingSystem.IsWindows()
-            ? "tray-launcher.exe"
+        // Prefer the update-dedicated assets so GitHub's download counts
+        // can tell in-app updates apart from fresh downloads. Older
+        // releases only ship the plain assets, so fall back to those.
+        var candidates = OperatingSystem.IsWindows()
+            ? new[] { "tray-launcher-update.exe", "tray-launcher.exe" }
             : RuntimeInformation.OSArchitecture == Architecture.Arm64
-                ? "tray-launcher-mac-arm64.zip"
-                : "tray-launcher-mac-x64.zip";
+                ? new[] { "tray-launcher-mac-arm64-update.zip", "tray-launcher-mac-arm64.zip" }
+                : new[] { "tray-launcher-mac-x64-update.zip", "tray-launcher-mac-x64.zip" };
 
         string? url = null;
+        var assetName = candidates[^1];
         if (root.TryGetProperty("assets", out var assets))
         {
-            foreach (var asset in assets.EnumerateArray())
+            foreach (var candidate in candidates)
             {
-                if (asset.GetProperty("name").GetString() == assetName)
+                foreach (var asset in assets.EnumerateArray())
                 {
-                    url = asset.GetProperty("browser_download_url").GetString();
-                    break;
+                    if (asset.GetProperty("name").GetString() == candidate)
+                    {
+                        url = asset.GetProperty("browser_download_url").GetString();
+                        assetName = candidate;
+                        break;
+                    }
                 }
+                if (url is not null) break;
             }
         }
         if (url is null) return null;

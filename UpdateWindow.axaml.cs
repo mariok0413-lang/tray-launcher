@@ -12,6 +12,10 @@ public partial class UpdateWindow : Window
     public UpdateWindow()
     {
         InitializeComponent();
+        Title = Strings.UpdateTitle;
+        Headline.Text = Strings.Checking;
+        LaterButton.Content = Strings.Later;
+        UpdateButton.Content = Strings.DownloadAndUpdate;
         LaterButton.Click += (_, _) => Close();
         UpdateButton.Click += OnUpdateClick;
     }
@@ -48,8 +52,8 @@ public partial class UpdateWindow : Window
             var info = await Updater.CheckAsync();
             if (info is null)
             {
-                Headline.Text = "お使いのバージョンは最新です";
-                VersionLine.Text = $"現在のバージョン: v{Updater.CurrentVersion.ToString(3)}";
+                Headline.Text = Strings.UpToDate;
+                VersionLine.Text = Strings.CurrentVersion(Updater.CurrentVersion.ToString(3));
                 NotesText.Text = "";
             }
             else
@@ -59,16 +63,16 @@ public partial class UpdateWindow : Window
         }
         catch
         {
-            Headline.Text = "確認できませんでした";
-            VersionLine.Text = "ネットワーク接続を確認して、もう一度お試しください。";
+            Headline.Text = Strings.CheckFailed;
+            VersionLine.Text = Strings.CheckFailedHint;
         }
     }
 
     private void SetUpdate(UpdateInfo info)
     {
         _info = info;
-        Headline.Text = "新しいバージョンがあります";
-        VersionLine.Text = $"v{info.Version.ToString(3)} が利用できます（現在 v{Updater.CurrentVersion.ToString(3)}）";
+        Headline.Text = Strings.UpdateAvailable;
+        VersionLine.Text = Strings.UpdateAvailableLine(info.Version.ToString(3), Updater.CurrentVersion.ToString(3));
         NotesText.Text = info.Notes;
         UpdateButton.IsVisible = true;
     }
@@ -80,18 +84,18 @@ public partial class UpdateWindow : Window
         UpdateButton.IsEnabled = false;
         LaterButton.IsEnabled = false;
         Progress.IsVisible = true;
-        StatusLine.Text = "ダウンロードしています…";
+        StatusLine.Text = Strings.Downloading;
         try
         {
             var progress = new Progress<int>(p => Progress.Value = p);
             var path = await Updater.DownloadAsync(_info, progress);
-            StatusLine.Text = "更新を適用しています…";
+            StatusLine.Text = Strings.Applying;
             Updater.InstallAndRestart(path);
             Close();
         }
         catch (Exception ex)
         {
-            StatusLine.Text = $"更新に失敗しました: {ex.Message}";
+            StatusLine.Text = Strings.UpdateFailed(ex.Message);
             UpdateButton.IsEnabled = true;
             LaterButton.IsEnabled = true;
             _busy = false;

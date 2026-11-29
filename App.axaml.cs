@@ -17,7 +17,7 @@ public partial class App : Application
     {
         // Without this, macOS shows the app as "Avalonia Application"
         // in the menu bar and the Force Quit list.
-        Name = "トレイランチャー";
+        Name = Strings.AppName;
         AvaloniaXamlLoader.Load(this);
     }
 
@@ -33,24 +33,24 @@ public partial class App : Application
 
             var tray = new TrayIcon
             {
-                ToolTipText = "トレイランチャー",
+                ToolTipText = Strings.AppName,
                 Icon = LoadIcon(),
             };
             tray.Clicked += (_, _) => ToggleWindow();
 
             var menu = new NativeMenu();
-            var openItem = new NativeMenuItem("開く / 閉じる");
+            var openItem = new NativeMenuItem(Strings.OpenClose);
             openItem.Click += (_, _) => ToggleWindow();
             menu.Items.Add(openItem);
             if (OperatingSystem.IsMacOS())
             {
-                var updateItem = new NativeMenuItem("更新を確認");
+                var updateItem = new NativeMenuItem(Strings.CheckForUpdates);
                 updateItem.Click += (_, _) => UpdateWindow.ShowManualCheck();
                 menu.Items.Add(updateItem);
             }
             if (OperatingSystem.IsWindows())
             {
-                _startupItem = new NativeMenuItem("Windows起動時に自動で開く")
+                _startupItem = new NativeMenuItem(Strings.LaunchAtStartup)
                 {
                     ToggleType = NativeMenuItemToggleType.CheckBox,
                     IsChecked = Settings.StartWithWindows,
@@ -64,7 +64,7 @@ public partial class App : Application
                 menu.Items.Add(_startupItem);
             }
             menu.Items.Add(new NativeMenuItemSeparator());
-            var exitItem = new NativeMenuItem("終了");
+            var exitItem = new NativeMenuItem(Strings.Quit);
             exitItem.Click += (_, _) => desktop.Shutdown();
             menu.Items.Add(exitItem);
             // macOS: TrayIcon.Clicked is not delivered to the app there
