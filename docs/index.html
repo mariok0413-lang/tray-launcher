@@ -52,8 +52,7 @@
     <p>
       他のバージョン：
       <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> ／
-      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac（Appleシリコン）</a> ／
-      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-x64.zip">Mac（Intel）</a>
+      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac（Appleシリコン）</a>
     </p>
     <p class="meta">バージョン v0.6.3 ／ インストール不要</p>
     <p class="meta">ダウンロード総数：<strong id="dl-total">集計中…</strong> 回</p>
@@ -74,7 +73,7 @@
   <section class="card">
     <h2>インストール手順（Mac）</h2>
     <ol>
-      <li>お使いのMacに合わせて、Appleシリコン版またはIntel版のzipをダウンロード</li>
+      <li>上のボタンからMac版のzipをダウンロード</li>
       <li>zipをダブルクリックして解凍し、出てきた <strong>TrayAccordion</strong>（アプリ）をダブルクリック</li>
       <li>メニューバー右上にアイコンが出ます。クリックするとパネルが開きます</li>
     </ol>
@@ -124,29 +123,7 @@
       return;
     }
     if (/Macintosh|Mac OS X/i.test(ua)) {
-      let chip = '';
-      try {
-        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
-          const v = await navigator.userAgentData.getHighEntropyValues(['architecture']);
-          if (v.architecture === 'arm') chip = 'arm';
-          else if (v.architecture === 'x86') chip = 'x64';
-        }
-      } catch (e) { /* ignore */ }
-      if (!chip) {
-        try {
-          const gl = document.createElement('canvas').getContext('webgl');
-          const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-          const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
-          if (/Intel|AMD|Radeon/i.test(r)) chip = 'x64';
-          else if (/Apple/i.test(r)) chip = 'arm';
-        } catch (e) { /* ignore */ }
-      }
-      if (!chip) chip = 'arm'; // 2020年以降のMacはほぼAppleシリコン
-      if (chip === 'arm') {
-        setBtn('tray-launcher-mac-arm64.zip', 'Mac版（Appleシリコン）をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
-      } else {
-        setBtn('tray-launcher-mac-x64.zip', 'Mac版（Intel）をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
-      }
+      setBtn('tray-launcher-mac-arm64.zip', 'Mac版をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
     }
   })();
 
