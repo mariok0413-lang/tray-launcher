@@ -53,6 +53,7 @@
       <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-x64.zip">Mac版（Intel）</a>
     </p>
     <p class="meta">バージョン v0.6.1 ／ インストール不要</p>
+    <p class="meta">ダウンロード総数：<strong id="dl-total">集計中…</strong> 回</p>
   </section>
 
   <section class="card">
@@ -100,5 +101,15 @@
 
   <footer>トレイランチャー v0.6.1</footer>
 </main>
+<script>
+  fetch('https://api.github.com/repos/mariok0413-lang/tray-launcher/releases')
+    .then(r => r.json())
+    .then(releases => {
+      let total = 0;
+      releases.forEach(rel => (rel.assets || []).forEach(a => { total += a.download_count || 0; }));
+      document.getElementById('dl-total').textContent = total.toLocaleString('ja-JP');
+    })
+    .catch(() => { document.getElementById('dl-total').textContent = '―'; });
+</script>
 </body>
 </html>
