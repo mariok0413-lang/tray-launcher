@@ -13,7 +13,13 @@ public partial class App : Application
     private NativeMenuItem? _startupItem;
     public Settings Settings { get; private set; } = new();
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        // Without this, macOS shows the app as "Avalonia Application"
+        // in the menu bar and the Force Quit list.
+        Name = "トレイランチャー";
+        AvaloniaXamlLoader.Load(this);
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -35,35 +41,39 @@ public partial class App : Application
             var menu = new NativeMenu();
             var openItem = new NativeMenuItem("開く / 閉じる");
             openItem.Click += (_, _) => ToggleWindow();
-            _startupItem = new NativeMenuItem("Windows起動時に自動で開く")
-            {
-                ToggleType = NativeMenuItemToggleType.CheckBox,
-                IsChecked = Settings.StartWithWindows,
-            };
-            _startupItem.Click += (_, _) =>
-            {
-                Settings.StartWithWindows = _startupItem.IsChecked;
-                Settings.Save();
-                ApplyStartupRegistration();
-            };
-            var exitItem = new NativeMenuItem("終了");
-            exitItem.Click += (_, _) => desktop.Shutdown();
             menu.Items.Add(openItem);
+            if (OperatingSystem.IsMacOS())
+            {
+                var updateItem = new NativeMenuItem("更新を確認");
+                updateItem.Click += (_, _) => UpdateWindow.ShowManualCheck();
+                menu.Items.Add(updateItem);
+            }
             if (OperatingSystem.IsWindows())
             {
+                _startupItem = new NativeMenuItem("Windows起動時に自動で開く")
+                {
+                    ToggleType = NativeMenuItemToggleType.CheckBox,
+                    IsChecked = Settings.StartWithWindows,
+                };
+                _startupItem.Click += (_, _) =>
+                {
+                    Settings.StartWithWindows = _startupItem.IsChecked;
+                    Settings.Save();
+                    ApplyStartupRegistration();
+                };
                 menu.Items.Add(_startupItem);
             }
             menu.Items.Add(new NativeMenuItemSeparator());
+            var exitItem = new NativeMenuItem("終了");
+            exitItem.Click += (_, _) => desktop.Shutdown();
             menu.Items.Add(exitItem);
-            // macOS: attaching a menu makes every click on the status item
-            // open the menu and swallows TrayIcon.Clicked, so the panel
-            // could not be toggled by clicking the icon. On macOS the icon
-            // click toggles the panel instead, and quitting lives in a
-            // button inside the panel. Windows keeps the right-click menu.
-            if (OperatingSystem.IsWindows())
-            {
-                tray.Menu = menu;
-            }
+            // macOS: TrayIcon.Clicked is not delivered to the app there
+            // (verified on a real Mac with v0.6.3-v0.6.5: the status item
+            // highlights on click but no event ever arrives), so macOS
+            // opens this menu on icon click and toggles the panel from
+            // the menu item, like v0.6.1 did. Windows toggles on icon
+            // click and shows this menu on right-click.
+            tray.Menu = menu;
 
             TrayIcon.SetIcons(this, new TrayIcons { tray });
 

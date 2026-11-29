@@ -21,6 +21,13 @@ public partial class MainWindow : Window
     // does not fight with tray-icon toggling.
     public DateTime LastToggleUtc { get; set; } = DateTime.MinValue;
 
+    // When the panel was last shown via ShowNearTray. The auto-hide on
+    // Deactivated ignores the moments right after showing: on macOS the
+    // app is a menu-bar agent (LSUIElement), so showing the panel does
+    // not make the app active and a stray Deactivated could otherwise
+    // hide the panel again almost immediately.
+    private DateTime _lastShownUtc = DateTime.MinValue;
+
     // Column-view state (Finder-style): _path[0] is the selected root
     // folder; each following element is the folder opened from the
     // previous column. Column 0 lists the roots; column k (k >= 1)
@@ -116,7 +123,8 @@ public partial class MainWindow : Window
             var t = DateTime.UtcNow;
             DispatcherTimer.RunOnce(() =>
             {
-                if (IsVisible && !IsActive && LastToggleUtc <= t && !_pickerOpen && !_menuOpen)
+                if (IsVisible && !IsActive && LastToggleUtc <= t && !_pickerOpen && !_menuOpen
+                    && DateTime.UtcNow - _lastShownUtc > TimeSpan.FromMilliseconds(800))
                     Hide();
             }, TimeSpan.FromMilliseconds(250));
         };
@@ -130,7 +138,9 @@ public partial class MainWindow : Window
 
     public void ShowNearTray()
     {
+        _lastShownUtc = DateTime.UtcNow;
         Show();
+        Activate();
         RepositionToRightEdge();
     }
 
