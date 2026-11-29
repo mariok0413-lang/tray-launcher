@@ -7,7 +7,7 @@
     <AssemblyName>TrayAccordion</AssemblyName>
     <RootNamespace>TrayAccordion</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>0.6.3</Version>
+    <Version>0.6.4</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.2.5" />

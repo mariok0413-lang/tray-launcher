@@ -98,6 +98,7 @@ public partial class MainWindow : Window
             };
         }
         AddFolderButton.Click += OnAddFolderClick;
+        UpdateCheckButton.Click += (_, _) => UpdateWindow.ShowManualCheck();
         QuitButton.IsVisible = OperatingSystem.IsMacOS();
         QuitButton.Click += (_, _) =>
         {

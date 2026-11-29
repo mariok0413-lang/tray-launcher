@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TrayAccordion.UpdateWindow"
+        Title="アップデート"
+        Width="440" Height="500"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel Margin="16">
+    <TextBlock x:Name="Headline" DockPanel.Dock="Top" FontSize="16" FontWeight="Bold"
+               Text="アップデートを確認しています…" />
+    <TextBlock x:Name="VersionLine" DockPanel.Dock="Top" Margin="0,6,0,0" FontSize="12" />
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Spacing="8">
+      <ProgressBar x:Name="Progress" Minimum="0" Maximum="100" IsVisible="False" />
+      <TextBlock x:Name="StatusLine" FontSize="12" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button x:Name="LaterButton" Content="あとで" Padding="14,6" />
+        <Button x:Name="UpdateButton" Content="ダウンロードして更新" Padding="14,6" IsVisible="False" />
+      </StackPanel>
+    </StackPanel>
+    <Border BorderBrush="#80808080" BorderThickness="1" CornerRadius="6" Margin="0,12,0,0" Padding="10">
+      <ScrollViewer>
+        <SelectableTextBlock x:Name="NotesText" TextWrapping="Wrap" FontSize="12" />
+      </ScrollViewer>
+    </Border>
+  </DockPanel>
+</Window>

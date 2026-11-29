@@ -66,6 +66,14 @@ public partial class App : Application
             }
 
             TrayIcon.SetIcons(this, new TrayIcons { tray });
+
+            // Silent update check a few seconds after launch; the window
+            // only appears when a newer release exists.
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(3000);
+                await UpdateWindow.CheckOnStartupAsync();
+            });
         }
         base.OnFrameworkInitializationCompleted();
     }
