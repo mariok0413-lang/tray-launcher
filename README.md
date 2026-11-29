@@ -1,5 +1,7 @@
 # トレイランチャー
 
+日本語 | [English](#english)
+
 トレイ常駐のフォルダ／ファイルランチャー（Windows / Mac）。
 Finderのカラム表示のような横アコーディオンで、フォルダを素早くたどれます。
 
@@ -11,7 +13,6 @@ Finderのカラム表示のような横アコーディオンで、フォルダ�
 
 - Windows: `tray-launcher.exe`（インストール不要の単体exe。ダブルクリックで起動します）
 - Mac（Appleシリコン）: `tray-launcher-mac-arm64.zip`
-- Mac（Intel）: `tray-launcher-mac-x64.zip`
 
 ## インストール手順
 
@@ -51,3 +52,60 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 
 現在のバージョン: v0.6.5
 ※ Mac版は v0.6.5 を最終版として配布し、今後の新機能開発は Windows版のみで行います。
+
+---
+
+# English
+
+# Tray Launcher
+
+A folder & file launcher that lives in your tray (Windows / Mac).
+Browse folders quickly with a horizontal accordion, like the column view in Finder.
+
+Project page: https://mariok0413-lang.github.io/tray-launcher/
+
+## Download
+
+Download the file for your OS from [Releases](../../releases).
+
+- Windows: `tray-launcher.exe` (a single portable exe — just double-click to run, no installation)
+- Mac (Apple Silicon): `tray-launcher-mac-arm64.zip`
+
+## How to install
+
+### Windows
+
+1. Download `tray-launcher.exe`
+2. Double-click to run (no installation). An icon appears in the system tray at the bottom right
+3. If Windows says "Windows protected your PC" the first time, click "More info" → "Run anyway" (the standard warning for unsigned apps)
+
+### Mac
+
+1. Download the zip and double-click to unzip it
+2. Double-click `TrayAccordion` (the app). An icon appears at the top right of the menu bar
+3. If macOS says the app is not opened the first time, go to System Settings → Privacy & Security → "Open Anyway" (the standard confirmation for unsigned apps)
+
+## Feedback & requests
+
+Please use the [feedback form](https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform).
+No account is needed. We don't reply to individual messages, but everything is read and used to improve the app.
+
+## How to use
+
+- Show or hide the panel: click the tray icon on Windows; on Mac, click the menu bar icon and choose "Open / Close" from the menu
+- Click a folder to open it, click again to close it
+- Hovering over a column expands it (two columns stay wide)
+- Click a file to open it
+- Right-click menu: "Open location" and more
+- Settings are saved in `%APPDATA%\TrayAccordion\settings.json` on Windows
+
+## Development
+
+Built with .NET 8 + Avalonia 11.
+
+```
+dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
+```
+
+Current version: v0.6.5
+* The Mac version is final at v0.6.5; new features will be developed for the Windows version only.
