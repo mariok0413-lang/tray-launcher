@@ -50,8 +50,8 @@ Finderのカラム表示のような横アコーディオンで、フォルダ�
 dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-現在のバージョン: v0.6.5
-※ Mac版は v0.6.5 を最終版として配布し、今後の新機能開発は Windows版のみで行います。
+現在のバージョン: v0.6.6
+※ Mac版も v0.6.6 を配布しています（公開前に実機で動作確認済み）。
 
 ---
 
@@ -107,5 +107,5 @@ Built with .NET 8 + Avalonia 11.
 dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-Current version: v0.6.5
-* The Mac version is final at v0.6.5; new features will be developed for the Windows version only.
+Current version: v0.6.6
+* The Mac version is also available at v0.6.6 (verified on a real Mac before release).
