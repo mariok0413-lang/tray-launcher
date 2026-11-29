@@ -49,5 +49,5 @@ Finderのカラム表示のような横アコーディオンで、フォルダ�
 dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 ```
 
-現在のバージョン: v0.6.1
-※ Mac版は v0.6.1 を最終版として配布し、今後の新機能開発は Windows版のみで行います。
+現在のバージョン: v0.6.2
+※ Mac版は v0.6.2 を最終版として配布し、今後の新機能開発は Windows版のみで行います。
