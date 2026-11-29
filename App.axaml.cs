@@ -55,7 +55,15 @@ public partial class App : Application
             }
             menu.Items.Add(new NativeMenuItemSeparator());
             menu.Items.Add(exitItem);
-            tray.Menu = menu;
+            // macOS: attaching a menu makes every click on the status item
+            // open the menu and swallows TrayIcon.Clicked, so the panel
+            // could not be toggled by clicking the icon. On macOS the icon
+            // click toggles the panel instead, and quitting lives in a
+            // button inside the panel. Windows keeps the right-click menu.
+            if (OperatingSystem.IsWindows())
+            {
+                tray.Menu = menu;
+            }
 
             TrayIcon.SetIcons(this, new TrayIcons { tray });
         }
@@ -75,8 +83,15 @@ public partial class App : Application
     public void ToggleWindow()
     {
         if (_window is null) return;
+        _window.LastToggleUtc = DateTime.UtcNow;
         if (_window.IsVisible) _window.Hide();
         else _window.ShowNearTray();
+    }
+
+    public void Quit()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.Shutdown();
     }
 
     private void ApplyStartupRegistration()

@@ -17,6 +17,10 @@ public partial class MainWindow : Window
     private bool _pickerOpen;
     private bool _menuOpen;
 
+    // Set by App.ToggleWindow so the delayed auto-hide on Deactivated
+    // does not fight with tray-icon toggling.
+    public DateTime LastToggleUtc { get; set; } = DateTime.MinValue;
+
     // Column-view state (Finder-style): _path[0] is the selected root
     // folder; each following element is the folder opened from the
     // previous column. Column 0 lists the roots; column k (k >= 1)
@@ -94,12 +98,26 @@ public partial class MainWindow : Window
             };
         }
         AddFolderButton.Click += OnAddFolderClick;
+        QuitButton.IsVisible = OperatingSystem.IsMacOS();
+        QuitButton.Click += (_, _) =>
+        {
+            if (Application.Current is App app) app.Quit();
+        };
         DragDrop.SetAllowDrop(this, true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
         Deactivated += (_, _) =>
         {
-            if (!_pickerOpen && !_menuOpen && IsVisible) Hide();
+            if (_pickerOpen || _menuOpen || !IsVisible) return;
+            // Delay the auto-hide slightly: a tray-icon click deactivates
+            // the window before the click event toggles it, and hiding
+            // immediately would make the toggle reopen the panel at once.
+            var t = DateTime.UtcNow;
+            DispatcherTimer.RunOnce(() =>
+            {
+                if (IsVisible && !IsActive && LastToggleUtc <= t && !_pickerOpen && !_menuOpen)
+                    Hide();
+            }, TimeSpan.FromMilliseconds(250));
         };
         KeyDown += (_, e) =>
         {
