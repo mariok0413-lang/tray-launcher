@@ -1,0 +1,9 @@
+bin/
+obj/
+.avalonia-build-tasks/
+publish*/
+stage*/
+signed*/
+mac-*/
+*.zip
+*.exe

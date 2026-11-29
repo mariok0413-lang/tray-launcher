@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TrayAccordion.MainWindow"
+        Title="トレイランチャー"
+        Width="380"
+        CanResize="False"
+        SystemDecorations="None"
+        Topmost="True"
+        ShowInTaskbar="False"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent">
+  <Border CornerRadius="12" Background="#F7F7F5" BorderBrush="#D8D8D2" BorderThickness="1"
+          BoxShadow="0 6 24 0 #33000000" Margin="4">
+    <DockPanel>
+      <Border DockPanel.Dock="Bottom" Padding="10,6" BorderBrush="#E2E2DC" BorderThickness="0,1,0,0">
+        <DockPanel>
+          <Button x:Name="AddFolderButton" Content="＋ フォルダを追加" Padding="10,4" FontSize="12" />
+          <TextBlock Text="トレイランチャー" Foreground="#8A8A82" FontSize="11"
+                     HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" MaxHeight="620">
+        <StackPanel x:Name="RootPanel" Spacing="6" Margin="8" />
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</Window>

@@ -1,0 +1,587 @@
+using System.Diagnostics;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+
+namespace TrayAccordion;
+
+public partial class MainWindow : Window
+{
+    private readonly Settings _settings;
+    private bool _pickerOpen;
+    private bool _menuOpen;
+
+    // Column-view state (Finder-style): _path[0] is the selected root
+    // folder; each following element is the folder opened from the
+    // previous column. Column 0 lists the roots; column k (k >= 1)
+    // shows the contents of _path[k - 1].
+    private readonly List<string> _path = new();
+    private ScrollViewer? _hscroll;
+    private DispatcherTimer? _hoverTimer;
+    private Action? _hoverAction;
+    private int _focus;
+    private readonly List<double> _colWidths = new();
+    private DispatcherTimer? _animTimer;
+    private List<(int idx, Border border, double from, double to)> _animCols = new();
+    private double _animWinFrom, _animWinTo;
+    private DateTime _animStart;
+
+    private static readonly IBrush PanelBrush = new SolidColorBrush(Color.Parse("#FFFFFF"));
+    private static readonly IBrush ColumnBrush = new SolidColorBrush(Color.Parse("#FAFAF7"));
+    private static readonly IBrush SelectedBrush = new SolidColorBrush(Color.Parse("#DCE9F7"));
+    private static readonly IBrush TextBrush = new SolidColorBrush(Color.Parse("#26261F"));
+    private static readonly IBrush SubTextBrush = new SolidColorBrush(Color.Parse("#8A8A82"));
+    private static readonly IBrush BorderBrush = new SolidColorBrush(Color.Parse("#D8D8CE"));
+
+    public MainWindow() : this(null) { }
+
+    public MainWindow(App? app)
+    {
+        _settings = app?.Settings ?? Settings.Load();
+        InitializeComponent();
+        BuildColumns();
+        AddFolderButton.Click += OnAddFolderClick;
+        Deactivated += (_, _) =>
+        {
+            if (!_pickerOpen && !_menuOpen && IsVisible) Hide();
+        };
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) Hide();
+        };
+    }
+
+    // ---------- window placement ----------
+
+    public void ShowNearTray()
+    {
+        Show();
+        RepositionToRightEdge();
+    }
+
+    private void RepositionToRightEdge()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            var screen = Screens.Primary;
+            if (screen is null) return;
+            var area = screen.WorkingArea;
+            var scaling = screen.Scaling;
+            var w = (int)(Bounds.Width * scaling);
+            var h = (int)(Bounds.Height * scaling);
+            // Windows: bottom-right above the taskbar. macOS: top-right below the menu bar.
+            var y = OperatingSystem.IsMacOS()
+                ? area.Y + 8
+                : area.Y + area.Height - h - 12;
+            Position = new PixelPoint(area.X + area.Width - w - 12, y);
+        }, DispatcherPriority.Render);
+    }
+
+    private void AnimateWidths(List<(int idx, Border border, double from, double to)> cols, double winFrom, double winTo)
+    {
+        _animTimer?.Stop();
+        _animCols = cols;
+        _animWinFrom = winFrom;
+        _animWinTo = winTo;
+        _animStart = DateTime.UtcNow;
+        if (_animTimer is null)
+        {
+            _animTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+            _animTimer.Tick += AnimTick;
+        }
+        _animTimer.Start();
+    }
+
+    private void AnimTick(object? sender, EventArgs e)
+    {
+        var t = (DateTime.UtcNow - _animStart).TotalMilliseconds / 320.0;
+        if (t >= 1) t = 1;
+        var eased = 1 - Math.Pow(1 - t, 5);
+        foreach (var (idx, border, from, to) in _animCols)
+        {
+            border.Width = from + (to - from) * eased;
+            if (idx < _colWidths.Count) _colWidths[idx] = border.Width;
+        }
+        Width = _animWinFrom + (_animWinTo - _animWinFrom) * eased;
+        PositionAtRightEdge(Width);
+        if (t >= 1) _animTimer?.Stop();
+    }
+
+    private void PositionAtRightEdge(double widthDip)
+    {
+        var screen = Screens.Primary;
+        if (screen is null) return;
+        var area = screen.WorkingArea;
+        var scaling = screen.Scaling;
+        var w = (int)(widthDip * scaling);
+        var h = (int)(Height * scaling);
+        var y = OperatingSystem.IsMacOS()
+            ? area.Y + 8
+            : area.Y + area.Height - h - 12;
+        Position = new PixelPoint(area.X + area.Width - w - 12, y);
+    }
+
+    // ---------- columns ----------
+
+    private void BuildColumns()
+    {
+        var numCols = 1 + _path.Count;
+        _focus = Math.Clamp(_focus, 0, numCols - 1);
+        var winStart = Math.Min(_focus, Math.Max(0, numCols - 2));
+        bool IsWide(int c) => c == winStart || c == winStart + 1;
+        var firstBuild = _colWidths.Count == 0;
+
+        RootPanel.Children.Clear();
+
+        var columns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0 };
+        var animCols = new List<(int idx, Border border, double from, double to)>();
+        // Mirrored layout: deepest column on the left, roots on the right
+        // (the panel hugs the right edge of the screen).
+        for (var c = numCols - 1; c >= 0; c--)
+        {
+            Control col = c == 0
+                ? MakeRootColumn(IsWide(0))
+                : MakeContentColumn(c, _path[c - 1], c < _path.Count ? _path[c] : null, IsWide(c));
+            if (col is Border border)
+            {
+                var target = IsWide(c) ? 210.0 : 54.0;
+                var from = firstBuild || c >= _colWidths.Count ? target : _colWidths[c];
+                border.Width = from;
+                animCols.Add((c, border, from, target));
+                if (!IsWide(c))
+                {
+                    var idx = c;
+                    border.PointerEntered += (_, _) => ArmHover(() =>
+                    {
+                        if (_focus != idx) { _focus = idx; BuildColumns(); }
+                    });
+                    border.PointerExited += (_, _) => DisarmHover();
+                }
+            }
+            columns.Children.Add(col);
+        }
+        while (_colWidths.Count < numCols) _colWidths.Add(54);
+        if (_colWidths.Count > numCols) _colWidths.RemoveRange(numCols, _colWidths.Count - numCols);
+        for (var c = 0; c < numCols; c++) _colWidths[c] = IsWide(c) ? 210.0 : 54.0;
+
+        _hscroll = new ScrollViewer
+        {
+            Content = columns,
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            Height = 384,
+        };
+        RootPanel.Children.Add(_hscroll);
+
+        var wideCount = Math.Min(2, numCols);
+        var winTarget = Math.Max(300, Math.Min(28 + (numCols - wideCount) * 58 + wideCount * 214, 1180));
+        Height = 430;
+        if (firstBuild)
+        {
+            Width = winTarget;
+            RepositionToRightEdge();
+        }
+        else
+        {
+            AnimateWidths(animCols, Width, winTarget);
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_hscroll is not null) _hscroll.Offset = new Vector(double.MaxValue, 0);
+        }, DispatcherPriority.Background);
+    }
+
+    private Control MakeRootColumn(bool focused)
+    {
+        if (!focused)
+        {
+            // Shrunken: icon-only strip. Names appear on hover.
+            var icons = new WrapPanel { Orientation = Orientation.Horizontal, Width = 50 };
+            foreach (var root in _settings.Roots)
+            {
+                if (!Directory.Exists(root)) continue;
+                var r = root;
+                var isOpen = _path.Count > 0 &&
+                    string.Equals(_path[0], r, StringComparison.OrdinalIgnoreCase);
+                icons.Children.Add(MakeIconTile(MakeFolderIcon(30), DisplayName(r), () =>
+                {
+                    _path.Clear();
+                    if (!isOpen) { _path.Add(r); _focus = 1; }
+                    else _focus = 0;
+                    BuildColumns();
+                }, MakeRootMenu(r), isOpen));
+            }
+            return WrapColumn(icons, 54);
+        }
+
+        var rows = new StackPanel { Spacing = 1 };
+        foreach (var root in _settings.Roots)
+        {
+            if (!Directory.Exists(root)) continue;
+            var r = root;
+            var isSelected = _path.Count > 0 &&
+                string.Equals(_path[0], r, StringComparison.OrdinalIgnoreCase);
+            rows.Children.Add(MakeRow(MakeFolderIcon(16), DisplayName(r), true, isSelected, () =>
+            {
+                if (isSelected) { _path.Clear(); _focus = 0; }
+                else { _path.Clear(); _path.Add(r); _focus = 1; }
+                BuildColumns();
+            }, MakeRootMenu(r)));
+        }
+        if (rows.Children.Count == 0)
+        {
+            rows.Children.Add(new TextBlock
+            {
+                Text = "（フォルダがありません）",
+                FontSize = 11.5,
+                Foreground = SubTextBrush,
+                Margin = new Thickness(8, 6),
+            });
+        }
+        return WrapColumn(rows, 210);
+    }
+
+    private Control MakeContentColumn(int level, string folderPath, string? selectedChild, bool focused)
+    {
+        List<string> dirs = new(), files = new();
+        try
+        {
+            dirs = Directory.GetDirectories(folderPath)
+                .Where(p => !IsHidden(p)).OrderBy(p => p).ToList();
+            files = Directory.GetFiles(folderPath)
+                .Where(p => !IsHidden(p)).OrderBy(p => p).ToList();
+        }
+        catch { /* unreadable folder: show empty */ }
+
+        void OpenOnly(string dir)
+        {
+            while (_path.Count > level) _path.RemoveAt(_path.Count - 1);
+            _path.Add(dir);
+            _focus = level + 1;
+            BuildColumns();
+        }
+
+        void Descend(string dir)
+        {
+            var isOpen = selectedChild is not null &&
+                string.Equals(selectedChild, dir, StringComparison.OrdinalIgnoreCase);
+            if (isOpen)
+            {
+                while (_path.Count > level) _path.RemoveAt(_path.Count - 1);
+                _focus = level;
+                BuildColumns();
+            }
+            else OpenOnly(dir);
+        }
+
+        if (!focused)
+        {
+            // Shrunken: icon-only strip. Names appear on hover.
+            var icons = new WrapPanel { Orientation = Orientation.Horizontal, Width = 50 };
+            foreach (var d in dirs.Take(300))
+            {
+                var dir = d;
+                var isOpen = selectedChild is not null &&
+                    string.Equals(selectedChild, dir, StringComparison.OrdinalIgnoreCase);
+                icons.Children.Add(MakeIconTile(MakeFolderIcon(30), DisplayName(dir), () => Descend(dir), MakeItemMenu(dir, true), isOpen));
+            }
+            foreach (var f in files.Take(300))
+            {
+                var file = f;
+                icons.Children.Add(MakeIconTile(MakeFileIcon(file, 30), Path.GetFileName(file), () =>
+                {
+                    OpenPath(file);
+                    Hide();
+                }, MakeItemMenu(file, false)));
+            }
+            if (dirs.Count == 0 && files.Count == 0)
+            {
+                icons.Children.Add(new TextBlock
+                {
+                    Text = "（空）",
+                    FontSize = 11,
+                    Foreground = SubTextBrush,
+                    Margin = new Thickness(6, 8),
+                });
+            }
+            return WrapColumn(icons, 54);
+        }
+
+        var rows = new StackPanel { Spacing = 1 };
+        foreach (var d in dirs.Take(300))
+        {
+            var dir = d;
+            var isSelected = selectedChild is not null &&
+                string.Equals(dir, selectedChild, StringComparison.OrdinalIgnoreCase);
+            rows.Children.Add(MakeRow(MakeFolderIcon(16), DisplayName(dir), true, isSelected,
+                () => Descend(dir), MakeItemMenu(dir, true)));
+        }
+        foreach (var f in files.Take(300))
+        {
+            var file = f;
+            rows.Children.Add(MakeRow(MakeFileIcon(file, 16), Path.GetFileName(file), false, false, () =>
+            {
+                OpenPath(file);
+                Hide();
+            }, MakeItemMenu(file, false)));
+        }
+        if (dirs.Count == 0 && files.Count == 0)
+        {
+            rows.Children.Add(new TextBlock
+            {
+                Text = "（空のフォルダ）",
+                FontSize = 11.5,
+                Foreground = SubTextBrush,
+                Margin = new Thickness(8, 6),
+            });
+        }
+        return WrapColumn(rows, 210);
+    }
+
+    private Control WrapColumn(Control content, double width)
+    {
+        var vscroll = new ScrollViewer
+        {
+            Content = content,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            Height = 380,
+        };
+        return new Border
+        {
+            Child = vscroll,
+            Width = width,
+            Background = ColumnBrush,
+            BorderBrush = BorderBrush,
+            BorderThickness = new Thickness(0, 0, 1, 0),
+        };
+    }
+
+    private void ArmHover(Action action)
+    {
+        _hoverAction = action;
+        if (_hoverTimer is null)
+        {
+            _hoverTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
+            _hoverTimer.Tick += (_, _) =>
+            {
+                _hoverTimer?.Stop();
+                _hoverAction?.Invoke();
+            };
+        }
+        _hoverTimer.Stop();
+        _hoverTimer.Start();
+    }
+
+    private void DisarmHover()
+    {
+        _hoverTimer?.Stop();
+        _hoverAction = null;
+    }
+
+    private Control MakeIconTile(Control icon, string name, Action onClick, ContextMenu? menu, bool selected = false)
+    {
+        icon.HorizontalAlignment = HorizontalAlignment.Center;
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        var btn = new Button
+        {
+            Content = icon,
+            Width = 48,
+            Height = 46,
+            Padding = new Thickness(4),
+            Background = selected
+                ? new SolidColorBrush(Color.Parse("#B9D6F2"))
+                : Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(8),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+        };
+        ToolTip.SetTip(btn, name);
+        btn.Click += (_, _) => onClick();
+        if (menu is not null) btn.ContextMenu = menu;
+        return btn;
+    }
+
+    private Control MakeRow(Control icon, string name, bool isFolder, bool isSelected,
+        Action onClick, ContextMenu? menu)
+    {
+        var title = new TextBlock
+        {
+            Text = name,
+            FontSize = 12,
+            Foreground = TextBrush,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+        Grid.SetColumn(icon, 0);
+        Grid.SetColumn(title, 1);
+        title.Margin = new Thickness(6, 0, 4, 0);
+        grid.Children.Add(icon);
+        grid.Children.Add(title);
+        if (isFolder)
+        {
+            var chevron = new TextBlock
+            {
+                Text = "›",
+                FontSize = 13,
+                Foreground = SubTextBrush,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(chevron, 2);
+            grid.Children.Add(chevron);
+        }
+        var btn = new Button
+        {
+            Content = grid,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Background = isSelected ? SelectedBrush : Brushes.Transparent,
+            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(6, 3),
+            BorderThickness = new Thickness(0),
+            Margin = new Thickness(2, 0),
+        };
+        ToolTip.SetTip(btn, name);
+        btn.Click += (_, _) => onClick();
+        if (menu is not null) btn.ContextMenu = menu;
+        return btn;
+    }
+
+    private static string OpenLocationLabel() =>
+        OperatingSystem.IsMacOS() ? "Finderで場所を開く" : "エクスプローラーで場所を開く";
+
+    private ContextMenu MakeItemMenu(string path, bool isFolder)
+    {
+        var openItem = new MenuItem { Header = OpenLocationLabel() };
+        openItem.Click += (_, _) => OpenPath(isFolder ? path : Path.GetDirectoryName(path) ?? path);
+        var menu = new ContextMenu { Items = { openItem } };
+        menu.Opened += (_, _) => _menuOpen = true;
+        menu.Closed += (_, _) => _menuOpen = false;
+        return menu;
+    }
+
+    private ContextMenu MakeRootMenu(string root)
+    {
+        var openItem = new MenuItem { Header = OpenLocationLabel() };
+        openItem.Click += (_, _) => OpenPath(root);
+        var removeItem = new MenuItem { Header = "このフォルダを一覧から外す" };
+        removeItem.Click += (_, _) =>
+        {
+            _settings.Roots.Remove(root);
+            _settings.Save();
+            if (_path.Count > 0 && string.Equals(_path[0], root, StringComparison.OrdinalIgnoreCase))
+                _path.Clear();
+            BuildColumns();
+        };
+        var menu = new ContextMenu { Items = { openItem, removeItem } };
+        menu.Opened += (_, _) => _menuOpen = true;
+        menu.Closed += (_, _) => _menuOpen = false;
+        return menu;
+    }
+
+    private static string DisplayName(string path)
+    {
+        var name = new DirectoryInfo(path).Name;
+        return string.IsNullOrEmpty(name) ? path : name;
+    }
+
+    private static bool IsHidden(string path)
+    {
+        try
+        {
+            var attr = File.GetAttributes(path);
+            return attr.HasFlag(FileAttributes.Hidden) || attr.HasFlag(FileAttributes.System);
+        }
+        catch { return true; }
+    }
+
+    private static void OpenPath(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch { /* ignore */ }
+    }
+
+    // ---------- icons (drawn shapes) ----------
+
+    private static Control MakeFolderIcon(double size)
+    {
+        var path = new Avalonia.Controls.Shapes.Path
+        {
+            Data = StreamGeometry.Parse("M3 5.5 C3 4.7 3.7 4 4.5 4 L9 4 L11 6.5 L19.5 6.5 C20.3 6.5 21 7.2 21 8 L21 18.5 C21 19.3 20.3 20 19.5 20 L4.5 20 C3.7 20 3 19.3 3 18.5 Z"),
+            Fill = new SolidColorBrush(Color.Parse("#F5B921")),
+            Stroke = new SolidColorBrush(Color.Parse("#D99A06")),
+            StrokeThickness = 0.8,
+            Width = size,
+            Height = size,
+            Stretch = Stretch.Uniform,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        return path;
+    }
+
+    private static Control MakeFileIcon(string filePath, double size)
+    {
+        var ext = Path.GetExtension(filePath).ToLowerInvariant();
+        var color = ext switch
+        {
+            ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" or ".webp" or ".svg" => "#43A047",
+            ".mp3" or ".wav" or ".flac" or ".m4a" => "#8E24AA",
+            ".mp4" or ".mov" or ".mkv" or ".avi" or ".webm" => "#E53935",
+            ".zip" or ".7z" or ".rar" or ".tar" or ".gz" => "#6D4C41",
+            ".pdf" => "#D32F2F",
+            ".doc" or ".docx" or ".txt" or ".md" => "#1E88E5",
+            ".xls" or ".xlsx" or ".csv" => "#2E7D32",
+            ".exe" or ".msi" => "#546E7A",
+            _ => "#90A4AE",
+        };
+        var grid = new Grid { Width = size, Height = size };
+        var page = new Avalonia.Controls.Shapes.Path
+        {
+            Data = StreamGeometry.Parse("M7 3 L15 3 L19 7 L19 21 L7 21 Z M15 3 L15 7 L19 7"),
+            Fill = new SolidColorBrush(Color.Parse(color)),
+            Stroke = Brushes.White,
+            StrokeThickness = 0.6,
+            Stretch = Stretch.Uniform,
+        };
+        grid.Children.Add(page);
+        return grid;
+    }
+
+    // ---------- add folder ----------
+
+    private async void OnAddFolderClick(object? sender, RoutedEventArgs e)
+    {
+        _pickerOpen = true;
+        try
+        {
+            var picked = await StorageProvider.OpenFolderPickerAsync(
+                new FolderPickerOpenOptions { AllowMultiple = false, Title = "一覧に追加するフォルダ" });
+            var folder = picked.FirstOrDefault();
+            if (folder is not null)
+            {
+                var path = folder.Path.LocalPath;
+                if (!_settings.Roots.Contains(path))
+                {
+                    _settings.Roots.Add(path);
+                    _settings.Save();
+                    BuildColumns();
+                }
+            }
+        }
+        finally
+        {
+            _pickerOpen = false;
+            Activate();
+        }
+    }
+}

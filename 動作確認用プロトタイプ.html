@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>トレイランチャー 動作確認用プロトタイプ（伸び縮みカラム版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    background: linear-gradient(135deg, #3a4a6b 0%, #7a5c8f 55%, #c97b5a 100%);
+    min-height: 100vh; color: #1c1c1e; padding: 18px;
+  }
+  .menubar {
+    max-width: 960px; margin: 0 auto 14px; height: 30px;
+    background: rgba(30,30,34,.55); border-radius: 8px; color: #f2f2f7;
+    display: flex; align-items: center; justify-content: flex-end; padding: 0 12px; gap: 14px;
+    font-size: 13px; backdrop-filter: blur(6px);
+  }
+  .menubar .tray { cursor: pointer; padding: 3px 7px; border-radius: 6px; font-size: 15px; }
+  .menubar .tray:hover, .menubar .tray.on { background: rgba(255,255,255,.25); }
+  .note {
+    max-width: 960px; margin: 0 auto 14px; background: rgba(255,255,255,.92);
+    border-radius: 10px; padding: 12px 16px; font-size: 13px; line-height: 1.7;
+  }
+  .stage { max-width: 960px; margin: 0 auto; display: flex; justify-content: flex-end; }
+  .panel {
+    width: 300px; max-width: 97vw; background: rgba(250,250,252,.97);
+    border: 1px solid #c9c9ce; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,.45); transition: width .32s cubic-bezier(.22,1,.36,1);
+  }
+  .panel.hidden { display: none; }
+  .cols { display: flex; flex-direction: row-reverse; overflow-x: auto; padding: 6px; min-height: 380px; }
+  .col {
+    flex: none; height: 368px; overflow-y: auto; overflow-x: hidden;
+    border-right: 1px solid #d8d8ce; background: #fafaf7; padding: 3px 2px;
+    transition: width .32s cubic-bezier(.22,1,.36,1);
+  }
+  .col:last-child { border-right: none; }
+  .row {
+    display: flex; align-items: center; gap: 7px; width: 100%;
+    padding: 6px 7px; background: none; border: none; border-radius: 6px;
+    cursor: pointer; font-size: 12.5px; color: #26261f; text-align: left; white-space: nowrap;
+  }
+  .row:hover { background: #ececf1; }
+  .row.sel { background: #dce9f7; }
+  .row .nm { overflow: hidden; text-overflow: ellipsis; }
+  .row .chev { margin-left: auto; color: #8a8a82; font-size: 12px; }
+  .tile {
+    width: 48px; height: 46px; padding: 4px; background: none; border: none; border-radius: 8px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .tile:hover { background: #e0e0d8; }
+  .tile.sel { background: #B9D6F2; }
+  .empty { font-size: 11.5px; color: #8a8a82; padding: 8px 6px; white-space: nowrap; }
+  .footer { border-top: 1px solid #e2e2e8; padding: 6px; }
+  .addbtn {
+    width: 100%; padding: 9px; background: none; border: none; border-radius: 9px;
+    font-size: 13.5px; color: #1c1c1e; cursor: pointer; text-align: left;
+  }
+  .addbtn:hover { background: #ececf1; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: rgba(28,28,30,.92); color: #fff; font-size: 13px; padding: 10px 16px;
+    border-radius: 10px; opacity: 0; pointer-events: none; transition: all .25s; z-index: 9;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .folder-icon { width: 30px; height: 23px; position: relative; flex: none; }
+  .folder-icon::before {
+    content: ""; position: absolute; left: 1px; top: 0; width: 12px; height: 5px;
+    background: #e8b93c; border-radius: 3px 5px 0 0;
+  }
+  .folder-icon::after {
+    content: ""; position: absolute; left: 0; top: 4px; width: 30px; height: 19px;
+    background: linear-gradient(#ffd968, #f5bc2e); border-radius: 4px;
+  }
+  .folder-icon.small { transform: scale(.58); transform-origin: left center; margin-right: -12px; }
+  .file-icon {
+    width: 25px; height: 32px; border-radius: 4px; position: relative; flex: none;
+    display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px;
+  }
+  .file-icon span { font-size: 7.5px; font-weight: 700; color: #fff; }
+  .file-icon::before {
+    content: ""; position: absolute; right: 0; top: 0; border-style: solid;
+    border-width: 0 8px 8px 0; border-color: transparent rgba(255,255,255,.55) transparent transparent;
+  }
+  .file-icon.small { transform: scale(.58); transform-origin: left center; margin-right: -10px; }
+</style>
+</head>
+<body>
+
+<div class="menubar">
+  <span>🔋</span><span>📶</span>
+  <span class="tray on" id="trayIcon" title="トレイランチャー">📁</span>
+  <span>11/28（土）23:05</span>
+</div>
+
+<div class="note">
+  <strong>動作確認用プロトタイプ v10（動きに緩急をつけた）</strong><br>
+  ・Finderのカラム表示みたいに、階層が列で開きます（デスクトップなどの大元も列のひとつです）<br>
+  ・<strong>広がっている列</strong>は名前が見えて、他の列は<strong>縮んでアイコンだけ</strong>の帯になります<br>
+  ・広がる列は<strong>2枚</strong>です（今の列と、その次の列。前後のフォルダやファイルが見渡せます）<br>
+  ・列の開閉の動きに<strong>緩急（イージング）</strong>を付けて、なめらかにしました<br>
+  ・フォルダを<strong>開く・閉じるはクリックだけ</strong>です<br>
+  ・<strong>縮んだ列にマウスを乗せる（ホバー）と、その列が広がります</strong>。ホバーでは開閉しません（誤爆防止）<br>
+  ・開いているフォルダのアイコンをもう一度押すと、そのフォルダが閉じてひとつ上に戻ります<br>
+  ・列の並びを左右反転しました（大元が右、深い階層ほど左へ開きます）<br>
+  ※ 中身はサンプルです。実際のアプリでは自分のフォルダの中身が表示されます。
+</div>
+
+<div class="stage">
+  <div class="panel" id="panel">
+    <div class="cols" id="cols"></div>
+    <div class="footer"><button class="addbtn" id="addBtn">＋ フォルダを追加</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// node: { dirs: {name: node}, files: [{n, k}] }
+const TREE = {
+  "デスクトップ": { dirs: {
+      "仕事メモ": { dirs: {}, files: [ {n:"アイデア.txt", k:"txt"}, {n:"TODO.docx", k:"doc"} ] }
+    }, files: [ {n:"スクリーンショット.png", k:"img"}, {n:"買い物リスト.txt", k:"txt"} ] },
+  "ドキュメント": { dirs: {
+      "家計": { dirs: {
+          "2026": { dirs: {}, files: [ {n:"11月の家計.xlsx", k:"xls"}, {n:"レシート.pdf", k:"pdf"} ] },
+          "2025": { dirs: {}, files: [ {n:"まとめ.xlsx", k:"xls"} ] }
+        }, files: [ {n:"今月のメモ.txt", k:"txt"} ] },
+      "確定申告 2026": { dirs: {}, files: [ {n:"領収書.pdf", k:"pdf"}, {n:"源泉徴収票.pdf", k:"pdf"} ] }
+    }, files: [ {n:"議事録.docx", k:"doc"}, {n:"請求書.pdf", k:"pdf"}, {n:"予算表.xlsx", k:"xls"} ] },
+  "ダウンロード": { dirs: {}, files: [ {n:"トレイランチャーMac版.zip", k:"zip"}, {n:"installer.dmg", k:"app"}, {n:"動画サンプル.mp4", k:"mov"} ] },
+  "ピクチャ": { dirs: {
+      "スクリーンショット": { dirs: {}, files: [ {n:"画面1.png", k:"img"}, {n:"画面2.png", k:"img"} ] }
+    }, files: [ {n:"IMG_1024.jpg", k:"img"}, {n:"IMG_1025.jpg", k:"img"} ] },
+  "ミュージック": { dirs: {}, files: [ {n:"お気に入り.mp3", k:"mus"}, {n:"ドライブ用.m4a", k:"mus"} ] },
+  "ビデオ": { dirs: {}, files: [ {n:"画面録画 2026-11-28.mov", k:"mov"} ] }
+};
+const ROOTS = Object.keys(TREE);
+const COLORS = { img:"#3f9e4d", mus:"#8e44ad", mov:"#d23b3b", zip:"#8a6844", pdf:"#d23b3b", doc:"#2b6cb0", xls:"#2f855a", app:"#6b7280", txt:"#5a6b7d" };
+const LABELS = { img:"IMG", mus:"MP3", mov:"MOV", zip:"ZIP", pdf:"PDF", doc:"DOC", xls:"XLS", app:"APP", txt:"TXT" };
+
+const colsEl = document.getElementById('cols');
+const panel = document.getElementById('panel');
+const toast = document.getElementById('toast');
+let toastTimer = null;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+function folderIcon(small) {
+  const d = document.createElement('div');
+  d.className = 'folder-icon' + (small ? ' small' : '');
+  return d;
+}
+function fileIcon(item, small) {
+  const d = document.createElement('div');
+  d.className = 'file-icon' + (small ? ' small' : '');
+  d.style.background = COLORS[item.k] || '#5a6b7d';
+  const s = document.createElement('span');
+  s.textContent = LABELS[item.k] || '';
+  d.appendChild(s);
+  return d;
+}
+function nodeAt(path) { // path: [rootName, ...subNames]
+  let node = TREE[path[0]];
+  for (let i = 1; i < path.length; i++) node = node.dirs[path[i]];
+  return node;
+}
+
+// state.path[0] = root name; the rest are subfolder names.
+// Columns: 0 = roots, k>=1 shows contents of path[0..k-1].
+const state = { path: [], focus: 0 };
+
+function openFile(name) {
+  showToast('本物では「' + name + '」が開きます（プロトタイプでは開きません）');
+  panel.classList.add('hidden');
+  document.getElementById('trayIcon').classList.remove('on');
+}
+
+let focusTimer = null;
+function hoverFocus(el, idx) {
+  el.addEventListener('mouseenter', () => {
+    clearTimeout(focusTimer);
+    focusTimer = setTimeout(() => {
+      if (el.isConnected && state.focus !== idx) { state.focus = idx; render(); }
+    }, 200);
+  });
+  el.addEventListener('mouseleave', () => clearTimeout(focusTimer));
+}
+
+function render() {
+  const prevWidths = [...colsEl.children].map(el => el.offsetWidth);
+  const newCols = [];
+  colsEl.innerHTML = '';
+  const numCols = 1 + state.path.length;
+  const focusedIdx = Math.min(state.focus, numCols - 1);
+  const winStart = Math.min(focusedIdx, Math.max(0, numCols - 2));
+
+  for (let c = 0; c < numCols; c++) {
+    const focused = c === winStart || c === winStart + 1;
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.style.width = (focused ? 210 : 54) + 'px';
+    newCols.push(col);
+    if (!focused) hoverFocus(col, c);
+
+    if (c === 0) {
+      // roots column
+      ROOTS.forEach(name => {
+        if (focused) {
+          const row = document.createElement('button');
+          row.className = 'row' + (state.path[0] === name ? ' sel' : '');
+          row.appendChild(folderIcon(true));
+          const nm = document.createElement('span');
+          nm.className = 'nm'; nm.textContent = name;
+          row.appendChild(nm);
+          const ch = document.createElement('span');
+          ch.className = 'chev'; ch.textContent = '›';
+          row.appendChild(ch);
+          row.addEventListener('click', () => {
+            if (state.path[0] === name) { state.path = []; state.focus = 0; }
+            else { state.path = [name]; state.focus = 1; }
+            render();
+          });
+          col.appendChild(row);
+        } else {
+          const tile = document.createElement('button');
+          tile.className = 'tile' + (state.path[0] === name ? ' sel' : '');
+          tile.title = name;
+          tile.appendChild(folderIcon(false));
+          tile.addEventListener('click', () => {
+            if (state.path[0] === name) { state.path = []; state.focus = 0; }
+            else { state.path = [name]; state.focus = 1; }
+            render();
+          });
+          col.appendChild(tile);
+        }
+      });
+    } else {
+      const node = nodeAt(state.path.slice(0, c));
+      const selected = c < state.path.length ? state.path[c] : null;
+      Object.keys(node.dirs).sort((a, b) => a.localeCompare(b, 'ja')).forEach(name => {
+        if (focused) {
+          const row = document.createElement('button');
+          row.className = 'row' + (selected === name ? ' sel' : '');
+          row.appendChild(folderIcon(true));
+          const nm = document.createElement('span');
+          nm.className = 'nm'; nm.textContent = name;
+          row.appendChild(nm);
+          const ch = document.createElement('span');
+          ch.className = 'chev'; ch.textContent = '›';
+          row.appendChild(ch);
+          row.addEventListener('click', () => {
+            if (selected === name) { state.path = state.path.slice(0, c); state.focus = c; }
+            else { state.path = [...state.path.slice(0, c), name]; state.focus = c + 1; }
+            render();
+          });
+          col.appendChild(row);
+        } else {
+          const tile = document.createElement('button');
+          tile.className = 'tile' + (selected === name ? ' sel' : '');
+          tile.title = name;
+          tile.appendChild(folderIcon(false));
+          tile.addEventListener('click', () => {
+            if (selected === name) { state.path = state.path.slice(0, c); state.focus = c; }
+            else { state.path = [...state.path.slice(0, c), name]; state.focus = c + 1; }
+            render();
+          });
+          col.appendChild(tile);
+        }
+      });
+      [...node.files].sort((a, b) => a.n.localeCompare(b.n, 'ja')).forEach(it => {
+        if (focused) {
+          const row = document.createElement('button');
+          row.className = 'row';
+          row.appendChild(fileIcon(it, true));
+          const nm = document.createElement('span');
+          nm.className = 'nm'; nm.textContent = it.n;
+          row.appendChild(nm);
+          row.addEventListener('click', () => openFile(it.n));
+          col.appendChild(row);
+        } else {
+          const tile = document.createElement('button');
+          tile.className = 'tile';
+          tile.title = it.n;
+          tile.appendChild(fileIcon(it, false));
+          tile.addEventListener('click', () => openFile(it.n));
+          col.appendChild(tile);
+        }
+      });
+      if (!Object.keys(node.dirs).length && !node.files.length) {
+        const e = document.createElement('div');
+        e.className = 'empty';
+        e.textContent = focused ? '（空のフォルダ）' : '（空）';
+        col.appendChild(e);
+      }
+    }
+    colsEl.appendChild(col);
+  }
+
+  if (prevWidths.length) {
+    newCols.forEach((el, c) => {
+      const target = parseInt(el.style.width, 10);
+      const from = prevWidths[c] !== undefined ? prevWidths[c] : 54;
+      if (from !== target) {
+        el.style.width = from + 'px';
+        void el.offsetWidth;
+        el.style.width = target + 'px';
+      }
+    });
+  }
+
+  let wideCount = 0;
+  for (let c = 0; c < numCols; c++) if (c === winStart || c === winStart + 1) wideCount++;
+  panel.style.width = Math.min(28 + (numCols - wideCount) * 58 + wideCount * 214, 1100) + 'px';
+  colsEl.scrollLeft = colsEl.scrollWidth;
+}
+
+render();
+
+document.getElementById('trayIcon').addEventListener('click', (e) => {
+  panel.classList.toggle('hidden');
+  e.currentTarget.classList.toggle('on', !panel.classList.contains('hidden'));
+});
+document.getElementById('addBtn').addEventListener('click', () => {
+  showToast('本物ではフォルダを選ぶ画面が開きます');
+});
+</script>
+</body>
+</html>
