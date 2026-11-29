@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Styling;
 using Avalonia.Threading;
 
 namespace TrayAccordion;
@@ -31,12 +32,50 @@ public partial class MainWindow : Window
     private double _animWinFrom, _animWinTo;
     private DateTime _animStart;
 
-    private static readonly IBrush PanelBrush = new SolidColorBrush(Color.Parse("#FFFFFF"));
-    private static readonly IBrush ColumnBrush = new SolidColorBrush(Color.Parse("#FAFAF7"));
-    private static readonly IBrush SelectedBrush = new SolidColorBrush(Color.Parse("#DCE9F7"));
-    private static readonly IBrush TextBrush = new SolidColorBrush(Color.Parse("#26261F"));
-    private static readonly IBrush SubTextBrush = new SolidColorBrush(Color.Parse("#8A8A82"));
-    private static readonly IBrush BorderBrush = new SolidColorBrush(Color.Parse("#D8D8CE"));
+    // Palette follows the OS appearance (light / dark). Fields are
+    // refreshed by ApplyPalette() whenever the theme variant changes.
+    private IBrush PanelBrush = new SolidColorBrush(Color.Parse("#FFFFFF"));
+    private IBrush ColumnBrush = new SolidColorBrush(Color.Parse("#FAFAF7"));
+    private IBrush SelectedBrush = new SolidColorBrush(Color.Parse("#DCE9F7"));
+    private IBrush OpenTileBrush = new SolidColorBrush(Color.Parse("#B9D6F2"));
+    private IBrush TextBrush = new SolidColorBrush(Color.Parse("#26261F"));
+    private IBrush SubTextBrush = new SolidColorBrush(Color.Parse("#8A8A82"));
+    private IBrush BorderBrush = new SolidColorBrush(Color.Parse("#D8D8CE"));
+
+    private bool IsDark => ActualThemeVariant == ThemeVariant.Dark;
+
+    private static IBrush B(string hex) => new SolidColorBrush(Color.Parse(hex));
+
+    private void ApplyPalette()
+    {
+        if (IsDark)
+        {
+            PanelBrush = B("#232323");
+            ColumnBrush = B("#2A2A2A");
+            SelectedBrush = B("#2F4D6E");
+            OpenTileBrush = B("#3A6390");
+            TextBrush = B("#F0F0EA");
+            SubTextBrush = B("#9B9B93");
+            BorderBrush = B("#45453F");
+            OuterBorder.Background = B("#1E1E1E");
+            OuterBorder.BorderBrush = B("#454545");
+            FooterBorder.BorderBrush = B("#3A3A36");
+        }
+        else
+        {
+            PanelBrush = B("#FFFFFF");
+            ColumnBrush = B("#FAFAF7");
+            SelectedBrush = B("#DCE9F7");
+            OpenTileBrush = B("#B9D6F2");
+            TextBrush = B("#26261F");
+            SubTextBrush = B("#8A8A82");
+            BorderBrush = B("#D8D8CE");
+            OuterBorder.Background = B("#F7F7F5");
+            OuterBorder.BorderBrush = B("#D8D8D2");
+            FooterBorder.BorderBrush = B("#E2E2DC");
+        }
+        FooterLabel.Foreground = SubTextBrush;
+    }
 
     public MainWindow() : this(null) { }
 
@@ -44,8 +83,20 @@ public partial class MainWindow : Window
     {
         _settings = app?.Settings ?? Settings.Load();
         InitializeComponent();
+        ApplyPalette();
         BuildColumns();
+        if (Application.Current is not null)
+        {
+            Application.Current.ActualThemeVariantChanged += (_, _) =>
+            {
+                ApplyPalette();
+                BuildColumns();
+            };
+        }
         AddFolderButton.Click += OnAddFolderClick;
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DropEvent, OnDrop);
         Deactivated += (_, _) =>
         {
             if (!_pickerOpen && !_menuOpen && IsVisible) Hide();
@@ -395,7 +446,7 @@ public partial class MainWindow : Window
             Height = 46,
             Padding = new Thickness(4),
             Background = selected
-                ? new SolidColorBrush(Color.Parse("#B9D6F2"))
+                ? OpenTileBrush
                 : Brushes.Transparent,
             BorderThickness = new Thickness(0),
             CornerRadius = new CornerRadius(8),
@@ -558,6 +609,37 @@ public partial class MainWindow : Window
     }
 
     // ---------- add folder ----------
+
+    // Dropping folders anywhere on the window adds them to the root list.
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = e.Data.Contains(DataFormats.Files)
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        var files = e.Data.GetFiles();
+        if (files is null) return;
+        var added = false;
+        foreach (var item in files)
+        {
+            var path = item.Path.LocalPath;
+            if (Directory.Exists(path) && !_settings.Roots.Contains(path))
+            {
+                _settings.Roots.Add(path);
+                added = true;
+            }
+        }
+        if (added)
+        {
+            _settings.Save();
+            BuildColumns();
+        }
+        e.Handled = true;
+    }
 
     private async void OnAddFolderClick(object? sender, RoutedEventArgs e)
     {
