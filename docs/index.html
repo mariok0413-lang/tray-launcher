@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>トレイランチャー | タスクトレイ常駐のフォルダランチャー（Windows）</title>
+<meta name="description" content="タスクトレイ常駐のフォルダ／ファイルランチャー。横アコーディオンでフォルダを素早くたどれます。無料・インストール不要。">
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 16px 64px;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    color: #1c2733; background: #f6f8fa; line-height: 1.8;
+  }
+  main { max-width: 680px; margin: 0 auto; }
+  header { text-align: center; padding: 56px 0 8px; }
+  h1 { font-size: 2rem; margin: 0 0 8px; letter-spacing: .02em; }
+  .tagline { color: #4a5a6a; margin: 0; }
+  .card {
+    background: #fff; border: 1px solid #dde4ea; border-radius: 12px;
+    padding: 24px; margin-top: 24px;
+  }
+  .download { text-align: center; }
+  .btn {
+    display: inline-block; margin-top: 8px; padding: 16px 36px;
+    background: #1f7a3d; color: #fff; font-size: 1.15rem; font-weight: 700;
+    border-radius: 999px; text-decoration: none;
+  }
+  .btn:hover { background: #1a6834; }
+  .meta { color: #5a6a78; font-size: .9rem; margin-top: 12px; }
+  h2 { font-size: 1.15rem; margin: 0 0 8px; }
+  ul, ol { margin: 8px 0 0; padding-left: 1.4em; }
+  li { margin: 4px 0; }
+  a { color: #0b5cad; }
+  .warn { background: #fff8e6; border-color: #eed9a0; }
+  footer { text-align: center; color: #7a8794; font-size: .85rem; margin-top: 40px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>トレイランチャー</h1>
+    <p class="tagline">タスクトレイ常駐のフォルダ／ファイルランチャー（Windows専用）<br>
+    横アコーディオンで、フォルダを素早くたどれます。</p>
+  </header>
+
+  <section class="card download">
+    <a class="btn" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">ダウンロード（無料）</a>
+    <p class="meta">バージョン v0.6.1 ／ Windows 10・11 ／ インストール不要の単体exe（約72MB）</p>
+  </section>
+
+  <section class="card">
+    <h2>使い方</h2>
+    <ol>
+      <li>上のボタンから <strong>tray-launcher.exe</strong> をダウンロード</li>
+      <li>ダウンロードしたファイルをダブルクリックするだけで起動します（インストールは不要です）</li>
+      <li>画面右下のタスクトレイにアイコンが出ます。クリックするとパネルが開きます</li>
+    </ol>
+  </section>
+
+  <section class="card warn">
+    <h2>初回起動時の注意</h2>
+    <p>初めて起動するときに「WindowsによってPCが保護されました」と表示されることがあります。
+    これは署名のない個人制作アプリに出る通常の警告です。その場合は
+    <strong>「詳細情報」→「実行」</strong> の順に押してください。</p>
+  </section>
+
+  <section class="card">
+    <h2>できること</h2>
+    <ul>
+      <li>フォルダをクリックで開く／もう一度クリックで閉じる</li>
+      <li>列にマウスを乗せると、その列が広がります（広がる列は2枚）</li>
+      <li>ファイルをクリックすると開きます</li>
+      <li>右クリックメニューから「場所を開く」</li>
+      <li>「Windows起動時に自動で開く」設定あり（トレイアイコンの右クリックから）</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>感想・要望</h2>
+    <p><a href="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform">ご意見・ご要望フォーム</a>
+    からお送りください。アカウント不要で送信できます。
+    いただいた内容への返信は行いませんが、今後の改善の参考にさせていただきます。</p>
+    <p>開発の様子やソースコードは <a href="https://github.com/mariok0413-lang/tray-launcher">GitHub</a> で公開しています。</p>
+  </section>
+
+  <footer>トレイランチャー v0.6.1</footer>
+</main>
+</body>
+</html>
