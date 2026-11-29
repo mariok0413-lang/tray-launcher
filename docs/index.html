@@ -47,10 +47,13 @@
 
   <section class="card download">
     <h2>ダウンロード（無料）</h2>
-    <p><a class="btn" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows版をダウンロード</a></p>
+    <p><a class="btn" id="dl-primary" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows版をダウンロード</a></p>
+    <p class="meta" id="dl-note"></p>
     <p>
-      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac版（Appleシリコン）</a> ／
-      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-x64.zip">Mac版（Intel）</a>
+      他のバージョン：
+      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> ／
+      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac（Appleシリコン）</a> ／
+      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-x64.zip">Mac（Intel）</a>
     </p>
     <p class="meta">バージョン v0.6.3 ／ インストール不要</p>
     <p class="meta">ダウンロード総数：<strong id="dl-total">集計中…</strong> 回</p>
@@ -105,6 +108,48 @@
   <footer>トレイランチャー v0.6.3</footer>
 </main>
 <script>
+  // 環境に合わせてメインボタンを切り替える（判定できない場合はWindows版のまま）
+  (async () => {
+    const DL = 'https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/';
+    const btn = document.getElementById('dl-primary');
+    const note = document.getElementById('dl-note');
+    const ua = navigator.userAgent || '';
+    const setBtn = (file, label, noteText) => {
+      btn.href = DL + file;
+      btn.textContent = label;
+      note.textContent = noteText;
+    };
+    if (/Windows/i.test(ua)) {
+      setBtn('tray-launcher.exe', 'Windows版をダウンロード', 'お使いのWindowsに合わせて表示しています');
+      return;
+    }
+    if (/Macintosh|Mac OS X/i.test(ua)) {
+      let chip = '';
+      try {
+        if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+          const v = await navigator.userAgentData.getHighEntropyValues(['architecture']);
+          if (v.architecture === 'arm') chip = 'arm';
+          else if (v.architecture === 'x86') chip = 'x64';
+        }
+      } catch (e) { /* ignore */ }
+      if (!chip) {
+        try {
+          const gl = document.createElement('canvas').getContext('webgl');
+          const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+          const r = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : '';
+          if (/Intel|AMD|Radeon/i.test(r)) chip = 'x64';
+          else if (/Apple/i.test(r)) chip = 'arm';
+        } catch (e) { /* ignore */ }
+      }
+      if (!chip) chip = 'arm'; // 2020年以降のMacはほぼAppleシリコン
+      if (chip === 'arm') {
+        setBtn('tray-launcher-mac-arm64.zip', 'Mac版（Appleシリコン）をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
+      } else {
+        setBtn('tray-launcher-mac-x64.zip', 'Mac版（Intel）をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
+      }
+    }
+  })();
+
   fetch('https://api.github.com/repos/mariok0413-lang/tray-launcher/releases')
     .then(r => r.json())
     .then(releases => {
