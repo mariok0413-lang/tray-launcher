@@ -6,6 +6,7 @@ public sealed class Settings
 {
     public List<string> Roots { get; set; } = new();
     public bool StartWithWindows { get; set; }
+    public bool LocationNoticeShown { get; set; }
 
     private static string Dir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TrayAccordion");

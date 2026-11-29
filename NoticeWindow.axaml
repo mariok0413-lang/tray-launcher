@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="TrayAccordion.NoticeWindow"
+        Title="お知らせ"
+        Width="440" Height="300"
+        CanResize="False"
+        WindowStartupLocation="CenterScreen">
+  <DockPanel Margin="16">
+    <TextBlock x:Name="Headline" DockPanel.Dock="Top" FontSize="16" FontWeight="Bold" />
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="OkButton" Padding="14,6" />
+      </StackPanel>
+    </StackPanel>
+    <TextBlock x:Name="BodyText" Margin="0,12,0,0" TextWrapping="Wrap" FontSize="13" />
+  </DockPanel>
+</Window>

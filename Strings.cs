@@ -44,6 +44,11 @@ public static class Strings
     public static string Applying => S("更新を適用しています…", "Applying the update…");
     public static string UpdateFailed(string message) =>
         S($"更新に失敗しました: {message}", $"Update failed: {message}");
+    public static string GotIt => S("分かった", "Got it");
+    public static string LocationNoticeTitle => S("置き場所のお知らせ", "About the app's location");
+    public static string LocationNoticeBody => S(
+        "今アプリが置かれている場所（ダウンロードフォルダなど）では、OSの保護のためアプリ内アップデートが使えません。\n\nそのまま使うこともできますが、自動でアップデートしたい場合は、アプリをホームフォルダなどに移動して起動し直してください。",
+        "In the app's current location (such as the Downloads folder), OS protection prevents in-app updates.\n\nYou can keep using it as it is, but if you want automatic updates, move the app to a place such as your home folder and relaunch it.");
     public static string UpdateBlockedLocation => S("この場所では自動アップデートができません", "Automatic update isn't available from this location");
     public static string UpdateBlockedLocationDetail => S(
         "アプリが置かれているフォルダに書き込めないため、自動で入れ替えできません。アプリをホームフォルダなど、書き込める場所に移動して起動し直してから、もう一度更新してください。\n\nダウンロードフォルダやデスクトップは、macOSの保護でアプリ自身が書き込めないことがあります。移動せずに更新する場合は、紹介ページから新しい版をダウンロードして手動で入れ替えてください。",

@@ -77,11 +77,22 @@ public partial class App : Application
 
             TrayIcon.SetIcons(this, new TrayIcons { tray });
 
-            // Silent update check a few seconds after launch; the window
-            // only appears when a newer release exists.
+            // A few seconds after launch: if the app sits in a folder it
+            // cannot write to (Downloads etc.), explain once that in-app
+            // updates need the app to live somewhere writable. Otherwise
+            // run the silent update check; its window only appears when a
+            // newer release exists.
             _ = Task.Run(async () =>
             {
                 await Task.Delay(3000);
+                if (!Settings.LocationNoticeShown && !Updater.CheckInstallLocationWritable())
+                {
+                    Settings.LocationNoticeShown = true;
+                    Settings.Save();
+                    await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
+                        () => new NoticeWindow().Show());
+                    return;
+                }
                 await UpdateWindow.CheckOnStartupAsync();
             });
         }
