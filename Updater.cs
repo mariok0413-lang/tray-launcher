@@ -34,16 +34,58 @@ public static class Updater
     // leaves evidence the user can find and share. Set when an install
     // starts; the macOS swap script appends to the same file.
     private static string? _logPath;
+    private static string? _tempLogPath;
 
     private static void Log(string message)
     {
+        var line = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}\n";
         try
         {
-            if (_logPath is null) return;
-            File.AppendAllText(_logPath,
-                $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}\n");
+            if (_logPath is not null) File.AppendAllText(_logPath, line);
         }
         catch { /* logging must never break the update itself */ }
+        try
+        {
+            if (_tempLogPath is not null) File.AppendAllText(_tempLogPath, line);
+        }
+        catch { /* logging must never break the update itself */ }
+    }
+
+    /// <summary>
+    /// The folder the app itself lives in must be writable for a
+    /// self-replace (macOS protects Downloads/Desktop/Documents, and
+    /// /Applications is admin-owned). Probe with a throwaway file so the
+    /// user can be told before anything is downloaded.
+    /// </summary>
+    public static bool CheckInstallLocationWritable()
+    {
+        try
+        {
+            var processPath = Environment.ProcessPath;
+            if (processPath == null) return true; // cannot tell; keep old behavior
+            string location;
+            if (OperatingSystem.IsMacOS())
+            {
+                var bundle = Path.GetFullPath(Path.Combine(
+                    Path.GetDirectoryName(processPath)!, "..", ".."));
+                if (!bundle.EndsWith(".app", StringComparison.OrdinalIgnoreCase))
+                    return true;
+                location = Path.GetDirectoryName(bundle)!;
+            }
+            else
+            {
+                location = Path.GetDirectoryName(processPath)!;
+            }
+            var probe = Path.Combine(location,
+                ".tray-write-test-" + Guid.NewGuid().ToString("N"));
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     // Returns update info when a newer release exists on GitHub, else null.
@@ -149,6 +191,9 @@ public static class Updater
 
             _logPath = Path.Combine(Path.GetDirectoryName(bundle)!,
                 "TrayLauncher-update-log.txt");
+            var tempRoot = Path.Combine(Path.GetTempPath(), "tray-launcher-update");
+            Directory.CreateDirectory(tempRoot);
+            _tempLogPath = Path.Combine(tempRoot, "TrayLauncher-update-log.txt");
             Log($"mac install start: version={CurrentVersion} bundle={bundle}");
 
             var extractDir = Path.Combine(Path.GetTempPath(), "tray-launcher-update", "extract");

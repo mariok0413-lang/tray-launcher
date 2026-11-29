@@ -44,4 +44,8 @@ public static class Strings
     public static string Applying => S("更新を適用しています…", "Applying the update…");
     public static string UpdateFailed(string message) =>
         S($"更新に失敗しました: {message}", $"Update failed: {message}");
+    public static string UpdateBlockedLocation => S("この場所では自動アップデートができません", "Automatic update isn't available from this location");
+    public static string UpdateBlockedLocationDetail => S(
+        "アプリが置かれているフォルダに書き込めないため、自動で入れ替えできません。アプリをホームフォルダなど、書き込める場所に移動して起動し直してから、もう一度更新してください。\n\nダウンロードフォルダやデスクトップは、macOSの保護でアプリ自身が書き込めないことがあります。移動せずに更新する場合は、紹介ページから新しい版をダウンロードして手動で入れ替えてください。",
+        "The app can't replace itself because its folder isn't writable. Move the app to a writable place such as your home folder, relaunch it, and try the update again.\n\nFolders like Downloads or Desktop may be protected by macOS so the app itself can't write there. To update without moving it, download the new version from the project page and replace it manually.");
 }

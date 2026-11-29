@@ -80,6 +80,12 @@ public partial class UpdateWindow : Window
     private async void OnUpdateClick(object? sender, RoutedEventArgs e)
     {
         if (_info is null || _busy) return;
+        if (!Updater.CheckInstallLocationWritable())
+        {
+            StatusLine.Text = Strings.UpdateBlockedLocation;
+            NotesText.Text = Strings.UpdateBlockedLocationDetail;
+            return;
+        }
         _busy = true;
         UpdateButton.IsEnabled = false;
         LaterButton.IsEnabled = false;
