@@ -119,6 +119,17 @@ final class LauncherModel: ObservableObject {
         }
     }
 
+    // Drag & drop: dropping a folder anywhere on the panel adds it as a root.
+    func addRoot(url: URL) {
+        var isDir: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { return }
+        let standardized = url.standardizedFileURL
+        if !roots.contains(standardized) {
+            roots.append(standardized)
+            saveRoots()
+        }
+    }
+
     func removeRoot(_ item: LauncherItem) {
         roots.removeAll { $0 == item.url }
         path = []

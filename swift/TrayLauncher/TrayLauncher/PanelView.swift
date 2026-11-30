@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct PanelView: View {
     @ObservedObject var model: LauncherModel
@@ -26,6 +27,8 @@ struct PanelView: View {
             HStack {
                 Button("フォルダを追加") { model.addRoot() }
                     .buttonStyle(.plain)
+                Button("更新を確認") { Updater.checkManually() }
+                    .buttonStyle(.plain)
                 Spacer()
                 Button("閉じる") { onHide() }
                     .buttonStyle(.plain)
@@ -39,6 +42,15 @@ struct PanelView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.12), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .padding(1)
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            for provider in providers {
+                _ = provider.loadObject(ofClass: NSURL.self) { object, _ in
+                    guard let url = object as? URL else { return }
+                    DispatchQueue.main.async { model.addRoot(url: url) }
+                }
+            }
+            return true
+        }
     }
 
     private var displayColumns: [Int] {

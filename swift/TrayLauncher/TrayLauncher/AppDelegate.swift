@@ -56,6 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let toggle = NSMenuItem(title: "開く / 閉じる", action: #selector(togglePanelAction), keyEquivalent: "")
         toggle.target = self
         menu.addItem(toggle)
+        let update = NSMenuItem(title: "更新を確認", action: #selector(checkForUpdatesAction), keyEquivalent: "")
+        update.target = self
+        menu.addItem(update)
         menu.addItem(.separator())
         let quit = NSMenuItem(title: "終了", action: #selector(quitAction), keyEquivalent: "q")
         quit.target = self
@@ -65,6 +68,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func togglePanelAction() {
         togglePanel()
+    }
+
+    @objc private func checkForUpdatesAction() {
+        Updater.checkManually()
     }
 
     @objc private func quitAction() {
