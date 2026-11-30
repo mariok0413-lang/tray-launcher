@@ -30,6 +30,9 @@ struct PanelView: View {
                     .buttonStyle(.plain)
                 Button("更新を確認") { Updater.checkManually() }
                     .buttonStyle(.plain)
+                Text("v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?")")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Button("閉じる") { onHide() }
                     .buttonStyle(.plain)
