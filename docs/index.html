@@ -17,11 +17,6 @@
   header { text-align: center; padding: 56px 0 8px; }
   h1 { font-size: 2rem; margin: 0 0 8px; letter-spacing: .02em; }
   .tagline { color: #4a5a6a; margin: 0; }
-  .card {
-    background: #fff; border: 1px solid #dde4ea; border-radius: 12px;
-    padding: 24px; margin-top: 24px;
-  }
-  .download { text-align: center; }
   .btn {
     display: inline-block; margin-top: 8px; padding: 16px 36px;
     background: #1f7a3d; color: #fff; font-size: 1.15rem; font-weight: 700;
@@ -29,11 +24,9 @@
   }
   .btn:hover { background: #1a6834; }
   .meta { color: #5a6a78; font-size: .9rem; margin-top: 12px; }
-  h2 { font-size: 1.15rem; margin: 0 0 8px; }
   ul, ol { margin: 8px 0 0; padding-left: 1.4em; }
   li { margin: 4px 0; }
   a { color: #0b5cad; }
-  .warn { background: #fff8e6; border-color: #eed9a0; }
   footer { text-align: center; color: #7a8794; font-size: .85rem; margin-top: 40px; }
   .langbar { text-align: right; padding-top: 16px; }
   .langbar button {
@@ -43,6 +36,64 @@
   }
   .langbar button.active { background: #1c2733; color: #fff; border-color: #1c2733; }
   .formframe { width: 100%; height: 840px; border: 0; }
+  .download { text-align: center; }
+
+  /* 階層ツリー＋その場で展開するアコーディオン */
+  .tree {
+    position: relative; margin-top: 28px;
+    background: #fff; border: 1px solid #dde4ea; border-radius: 12px;
+    padding: 10px 18px 10px 44px;
+  }
+  .tree::before {
+    content: ""; position: absolute; left: 26px; top: 22px; bottom: 22px;
+    width: 2px; background: #e3d9c6;
+  }
+  .acc { position: relative; }
+  .acc + .acc { border-top: 1px solid #eef2f5; }
+  .acc-head {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 14px 8px; margin: 0;
+    background: none; border: 0; cursor: pointer; text-align: left;
+    font: inherit; font-size: 1.12rem; font-weight: 700; color: #1c2733;
+    border-radius: 8px;
+  }
+  .acc-head::before {
+    content: ""; position: absolute; left: -25px; top: 50%;
+    width: 11px; height: 11px; margin-top: -6px;
+    border: 2px solid #7ba05b; border-radius: 50%; background: #fff;
+  }
+  .acc.open > .acc-head::before { background: #7ba05b; }
+  .acc-head .chev { margin-left: auto; color: #7ba05b; transition: transform .3s; font-size: .95rem; }
+  .acc.open > .acc-head .chev { transform: rotate(180deg); }
+  .acc-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .38s ease; }
+  .acc.open > .acc-panel, .subacc.open > .acc-panel { grid-template-rows: 1fr; }
+  .acc-inner { overflow: hidden; min-height: 0; padding: 0 8px; }
+  .acc.open > .acc-panel > .acc-inner { padding-bottom: 16px; }
+
+  /* 深い層（入れ子） */
+  .subacc { position: relative; margin: 6px 0 6px 6px; padding-left: 22px; }
+  .subacc::before {
+    content: ""; position: absolute; left: 6px; top: 16px; bottom: 10px;
+    width: 2px; background: #e3d9c6;
+  }
+  .subacc-head {
+    position: relative; display: flex; align-items: center; gap: 8px;
+    width: 100%; padding: 9px 8px; margin: 0;
+    background: none; border: 0; cursor: pointer; text-align: left;
+    font: inherit; font-size: 1rem; font-weight: 700; color: #33424f;
+    border-radius: 8px;
+  }
+  .subacc-head::before {
+    content: ""; position: absolute; left: -21px; top: 50%;
+    width: 8px; height: 8px; margin-top: -5px;
+    border: 2px solid #a3b18a; border-radius: 50%; background: #fff;
+  }
+  .subacc.open > .subacc-head::before { background: #a3b18a; }
+  .subacc-head .chev { margin-left: auto; color: #a3b18a; transition: transform .3s; font-size: .85rem; }
+  .subacc.open > .subacc-head .chev { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .acc-panel, .acc-head .chev, .subacc-head .chev { transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -59,67 +110,83 @@
     横アコーディオンで、フォルダを素早くたどれます。</p>
   </header>
 
-  <section class="card download">
-    <h2>ダウンロード（無料）</h2>
-    <p><a class="btn" id="dl-primary-ja" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows版をダウンロード</a></p>
-    <p class="meta" id="dl-note-ja"></p>
-    <p>
-      他のバージョン：
-      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> ／
-      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac（Appleシリコン）</a>
-    </p>
-    <p class="meta">バージョン v0.6.10 ／ インストール不要</p>
-    <p class="meta">ダウンロード総数：<strong id="dl-total-ja">集計中…</strong> 回</p>
-  </section>
+  <div class="tree">
+    <section class="acc open">
+      <button type="button" class="acc-head" aria-expanded="true">⬇ ダウンロード（無料）<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner download">
+        <p><a class="btn" id="dl-primary-ja" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows版をダウンロード</a></p>
+        <p class="meta" id="dl-note-ja"></p>
+        <p>
+          他のバージョン：
+          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> ／
+          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac（Appleシリコン）</a>
+        </p>
+        <p class="meta">バージョン v0.6.10 ／ インストール不要</p>
+        <p class="meta">ダウンロード総数：<strong id="dl-total-ja">集計中…</strong> 回</p>
+      </div></div>
+    </section>
 
-  <section class="card">
-    <h2>インストール手順（Windows）</h2>
-    <ol>
-      <li>上のボタンから <strong>tray-launcher.exe</strong> をダウンロード</li>
-      <li>ダウンロードしたファイルをダブルクリックするだけで起動します（インストールは不要です）</li>
-      <li>画面右下のタスクトレイにアイコンが出ます。クリックするとパネルが開きます</li>
-    </ol>
-    <p>初回起動時に「WindowsによってPCが保護されました」と表示されることがあります。
-    これは署名のない個人制作アプリに出る通常の警告です。その場合は
-    <strong>「詳細情報」→「実行」</strong> の順に押してください。</p>
-  </section>
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">🧭 インストール手順<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Windows<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ol>
+              <li>上のボタンから <strong>tray-launcher.exe</strong> をダウンロード</li>
+              <li>ダウンロードしたファイルをダブルクリックするだけで起動します（インストールは不要です）</li>
+              <li>画面右下のタスクトレイにアイコンが出ます。クリックするとパネルが開きます</li>
+            </ol>
+            <p>初回起動時に「WindowsによってPCが保護されました」と表示されることがあります。
+            これは署名のない個人制作アプリに出る通常の警告です。その場合は
+            <strong>「詳細情報」→「実行」</strong> の順に押してください。</p>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ol>
+              <li>上のボタンからMac版のzipをダウンロード</li>
+              <li>zipをダブルクリックして解凍し、出てきた <strong>TrayAccordion</strong>（アプリ）を<strong>ホームフォルダなど、ダウンロードフォルダ以外の場所</strong>に置いてからダブルクリック（ダウンロードフォルダの中では、macOSの保護のためアプリ内アップデートが適用できません）</li>
+              <li>メニューバー右上にアイコンが出ます。アイコンをクリックして出るメニューの「開く / 閉じる」でパネルを出し入れします</li>
+            </ol>
+            <p>初回起動時に「"TrayAccordion"は開いていません」と表示されることがあります。
+            これは署名のない個人制作アプリに出る通常の確認です。その場合は
+            <strong>システム設定 → プライバシーとセキュリティ → 「このまま開く」</strong> を押してください。</p>
+          </div></div>
+        </section>
+      </div></div>
+    </section>
 
-  <section class="card">
-    <h2>インストール手順（Mac）</h2>
-    <ol>
-      <li>上のボタンからMac版のzipをダウンロード</li>
-      <li>zipをダブルクリックして解凍し、出てきた <strong>TrayAccordion</strong>（アプリ）を<strong>ホームフォルダなど、ダウンロードフォルダ以外の場所</strong>に置いてからダブルクリック（ダウンロードフォルダの中では、macOSの保護のためアプリ内アップデートが適用できません）</li>
-      <li>メニューバー右上にアイコンが出ます。アイコンをクリックして出るメニューの「開く / 閉じる」でパネルを出し入れします</li>
-    </ol>
-    <p>初回起動時に「"TrayAccordion"は開いていません」と表示されることがあります。
-    これは署名のない個人制作アプリに出る通常の確認です。その場合は
-    <strong>システム設定 → プライバシーとセキュリティ → 「このまま開く」</strong> を押してください。</p>
-  </section>
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">✨ できること<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <ul>
+          <li>Windowsではタスクトレイのアイコンのクリックで、Macではメニューバーのアイコンのメニューから、パネルを出し入れできます</li>
+          <li>新しいバージョンが出ると、アプリがお知らせしてその場で更新できます（起動時の自動確認＋パネルの「更新を確認」ボタン）</li>
+          <li>フォルダをクリックで開く／もう一度クリックで閉じる</li>
+          <li>フォルダをパネルにドラッグ＆ドロップすると一覧に追加できます</li>
+          <li>OSのダークモードに合わせて配色が切り替わります</li>
+          <li>OSの表示言語に合わせて、メニューやボタンの言語が日本語／英語に自動で切り替わります</li>
+          <li>列にマウスを乗せると、その列が広がります（広がる列は2枚）</li>
+          <li>ファイルをクリックすると開きます</li>
+          <li>右クリックメニューから「場所を開く」</li>
+          <li>「Windows起動時に自動で開く」設定あり（トレイアイコンの右クリックから）</li>
+        </ul>
+      </div></div>
+    </section>
 
-  <section class="card">
-    <h2>できること</h2>
-    <ul>
-      <li>Windowsではタスクトレイのアイコンのクリックで、Macではメニューバーのアイコンのメニューから、パネルを出し入れできます</li>
-      <li>新しいバージョンが出ると、アプリがお知らせしてその場で更新できます（起動時の自動確認＋パネルの「更新を確認」ボタン）</li>
-      <li>フォルダをクリックで開く／もう一度クリックで閉じる</li>
-      <li>フォルダをパネルにドラッグ＆ドロップすると一覧に追加できます</li>
-      <li>OSのダークモードに合わせて配色が切り替わります</li>
-      <li>OSの表示言語に合わせて、メニューやボタンの言語が日本語／英語に自動で切り替わります</li>
-      <li>列にマウスを乗せると、その列が広がります（広がる列は2枚）</li>
-      <li>ファイルをクリックすると開きます</li>
-      <li>右クリックメニューから「場所を開く」</li>
-      <li>「Windows起動時に自動で開く」設定あり（トレイアイコンの右クリックから）</li>
-    </ul>
-  </section>
-
-  <section class="card">
-    <h2>感想・要望</h2>
-    <p>下のフォームから、その場でお送りいただけます。アカウント不要で送信できます。
-    いただいた内容への返信は行いませんが、今後の改善の参考にさせていただきます。</p>
-    <iframe class="formframe" src="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform?embedded=true" loading="lazy" title="ご意見・ご要望フォーム"></iframe>
-    <p class="meta">フォームが表示されない場合は <a href="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform">こちら</a> からどうぞ。</p>
-    <p>開発の様子やソースコードは <a href="https://github.com/mariok0413-lang/tray-launcher">GitHub</a> で公開しています。</p>
-  </section>
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">💬 感想・要望<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <p>下のフォームから、その場でお送りいただけます。アカウント不要で送信できます。
+        いただいた内容への返信は行いませんが、今後の改善の参考にさせていただきます。</p>
+        <iframe class="formframe" src="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform?embedded=true" loading="lazy" title="ご意見・ご要望フォーム"></iframe>
+        <p class="meta">フォームが表示されない場合は <a href="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform">こちら</a> からどうぞ。</p>
+        <p>開発の様子やソースコードは <a href="https://github.com/mariok0413-lang/tray-launcher">GitHub</a> で公開しています。</p>
+      </div></div>
+    </section>
+  </div>
 
   <footer>トレイランチャー v0.6.10</footer>
   </div>
@@ -131,68 +198,84 @@
     Browse folders quickly with a horizontal accordion.</p>
   </header>
 
-  <section class="card download">
-    <h2>Download (Free)</h2>
-    <p><a class="btn" id="dl-primary-en" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Download for Windows</a></p>
-    <p class="meta" id="dl-note-en"></p>
-    <p>
-      Other versions:
-      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> /
-      <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac (Apple Silicon)</a>
-    </p>
-    <p class="meta">Version v0.6.10 / No installation required</p>
-    <p class="meta">Total downloads: <strong id="dl-total-en">Counting…</strong></p>
-  </section>
+  <div class="tree">
+    <section class="acc open">
+      <button type="button" class="acc-head" aria-expanded="true">⬇ Download (Free)<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner download">
+        <p><a class="btn" id="dl-primary-en" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Download for Windows</a></p>
+        <p class="meta" id="dl-note-en"></p>
+        <p>
+          Other versions:
+          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> /
+          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac (Apple Silicon)</a>
+        </p>
+        <p class="meta">Version v0.6.10 / No installation required</p>
+        <p class="meta">Total downloads: <strong id="dl-total-en">Counting…</strong></p>
+      </div></div>
+    </section>
 
-  <section class="card">
-    <h2>How to install (Windows)</h2>
-    <ol>
-      <li>Download <strong>tray-launcher.exe</strong> from the button above</li>
-      <li>Just double-click the downloaded file to run it (no installation needed)</li>
-      <li>An icon appears in the system tray at the bottom right. Click it to open the panel</li>
-    </ol>
-    <p>The first time you run it, Windows may say "Windows protected your PC".
-    This is the standard warning shown for unsigned apps made by individuals. If you see it,
-    click <strong>"More info" → "Run anyway"</strong>.</p>
-  </section>
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">🧭 How to install<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Windows<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ol>
+              <li>Download <strong>tray-launcher.exe</strong> from the button above</li>
+              <li>Just double-click the downloaded file to run it (no installation needed)</li>
+              <li>An icon appears in the system tray at the bottom right. Click it to open the panel</li>
+            </ol>
+            <p>The first time you run it, Windows may say "Windows protected your PC".
+            This is the standard warning shown for unsigned apps made by individuals. If you see it,
+            click <strong>"More info" → "Run anyway"</strong>.</p>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ol>
+              <li>Download the Mac zip from the button above</li>
+              <li>Double-click the zip to unzip it, place <strong>TrayAccordion</strong> (the app) <strong>outside the Downloads folder</strong> (for example in your home folder), then double-click it. (Inside the Downloads folder, macOS protection prevents in-app updates from being applied.)</li>
+              <li>An icon appears at the top right of the menu bar. Click it and use "Open / Close" in the menu to show or hide the panel</li>
+            </ol>
+            <p>The first time you open it, macOS may say the app is not opened.
+            This is the standard confirmation shown for unsigned apps made by individuals. If you see it,
+            go to <strong>System Settings → Privacy &amp; Security → "Open Anyway"</strong>.</p>
+          </div></div>
+        </section>
+      </div></div>
+    </section>
 
-  <section class="card">
-    <h2>How to install (Mac)</h2>
-    <ol>
-      <li>Download the Mac zip from the button above</li>
-      <li>Double-click the zip to unzip it, place <strong>TrayAccordion</strong> (the app) <strong>outside the Downloads folder</strong> (for example in your home folder), then double-click it. (Inside the Downloads folder, macOS protection prevents in-app updates from being applied.)</li>
-      <li>An icon appears at the top right of the menu bar. Click it and use "Open / Close" in the menu to show or hide the panel</li>
-    </ol>
-    <p>The first time you open it, macOS may say the app is not opened.
-    This is the standard confirmation shown for unsigned apps made by individuals. If you see it,
-    go to <strong>System Settings → Privacy &amp; Security → "Open Anyway"</strong>.</p>
-  </section>
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">✨ Features<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <ul>
+          <li>Show or hide the panel from the tray icon: click on Windows, or use the icon's menu on Mac</li>
+          <li>When a new version is released, the app lets you know and updates right there (automatic check at launch, plus a "Check for updates" button in the panel)</li>
+          <li>Click a folder to open it, click again to close it</li>
+          <li>Drag &amp; drop folders onto the panel to add them to the list</li>
+          <li>Colors follow your OS dark mode setting</li>
+          <li>Menus and buttons automatically follow your OS language (Japanese / English)</li>
+          <li>Hovering over a column expands it (two columns stay wide)</li>
+          <li>Click a file to open it</li>
+          <li>"Open location" from the right-click menu</li>
+          <li>Optional "Launch at Windows startup" setting (from the tray icon's right-click menu)</li>
+        </ul>
+      </div></div>
+    </section>
 
-  <section class="card">
-    <h2>Features</h2>
-    <ul>
-      <li>Show or hide the panel from the tray icon: click on Windows, or use the icon's menu on Mac</li>
-      <li>When a new version is released, the app lets you know and updates right there (automatic check at launch, plus a "Check for updates" button in the panel)</li>
-      <li>Click a folder to open it, click again to close it</li>
-      <li>Drag &amp; drop folders onto the panel to add them to the list</li>
-      <li>Colors follow your OS dark mode setting</li>
-      <li>Menus and buttons automatically follow your OS language (Japanese / English)</li>
-      <li>Hovering over a column expands it (two columns stay wide)</li>
-      <li>Click a file to open it</li>
-      <li>"Open location" from the right-click menu</li>
-      <li>Optional "Launch at Windows startup" setting (from the tray icon's right-click menu)</li>
-    </ul>
-  </section>
-
-  <section class="card">
-    <h2>Feedback &amp; requests</h2>
-    <p>Use the form below to send your thoughts right here.
-    No account is needed. We don't reply to individual messages,
-    but everything is read and used to improve the app.</p>
-    <iframe class="formframe" src="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform?embedded=true" loading="lazy" title="Feedback form"></iframe>
-    <p class="meta">If the form doesn't appear, use <a href="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform">this link</a> instead.</p>
-    <p>Development and source code are public on <a href="https://github.com/mariok0413-lang/tray-launcher">GitHub</a>.</p>
-  </section>
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">💬 Feedback &amp; requests<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <p>Use the form below to send your thoughts right here.
+        No account is needed. We don't reply to individual messages,
+        but everything is read and used to improve the app.</p>
+        <iframe class="formframe" src="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform?embedded=true" loading="lazy" title="Feedback form"></iframe>
+        <p class="meta">If the form doesn't appear, use <a href="https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform">this link</a> instead.</p>
+        <p>Development and source code are public on <a href="https://github.com/mariok0413-lang/tray-launcher">GitHub</a>.</p>
+      </div></div>
+    </section>
+  </div>
 
   <footer>Tray Launcher v0.6.10</footer>
   </div>
@@ -222,6 +305,15 @@
     document.getElementById('lang-en').addEventListener('click', () => apply('en'));
     apply(initial);
   })();
+
+  // 階層ツリーのアコーディオン開閉（その場で展開し、画面は移動しない）
+  document.querySelectorAll('.acc-head, .subacc-head').forEach((head) => {
+    head.addEventListener('click', () => {
+      const box = head.parentElement;
+      const open = box.classList.toggle('open');
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
 
   // 環境に合わせてメインボタンを切り替える（判定できない場合はWindows版のまま）
   (async () => {
