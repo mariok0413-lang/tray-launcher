@@ -42,15 +42,9 @@ struct PanelView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.12), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .padding(1)
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            for provider in providers {
-                _ = provider.loadObject(ofClass: NSURL.self) { object, _ in
-                    guard let url = object as? URL else { return }
-                    DispatchQueue.main.async { model.addRoot(url: url) }
-                }
-            }
-            return true
-        }
+        // NOTE: ファイルドロップの受け取りは AppKit 側の DropTargetView が担う。
+        // ここで .onDrop を付けると NSHostingView がドラッグ先に割り込み、
+        // ドロップしても何も起きなくなるため付けないこと。
     }
 
     private var displayColumns: [Int] {

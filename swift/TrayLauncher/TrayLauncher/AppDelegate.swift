@@ -28,8 +28,23 @@ final class DropTargetView: NSView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: nil) as? [URL],
-              !urls.isEmpty else { return false }
+        let pb = sender.draggingPasteboard
+        var urls: [URL] = []
+        if let objects = pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] {
+            urls = objects
+        }
+        if urls.isEmpty, let items = pb.pasteboardItems {
+            for item in items {
+                if let str = item.string(forType: .fileURL), let url = URL(string: str) {
+                    urls.append(url)
+                }
+            }
+        }
+        if urls.isEmpty,
+           let names = pb.propertyList(forType: NSPasteboard.PasteboardType("NSFilenamesPboardType")) as? [String] {
+            urls = names.map { URL(fileURLWithPath: $0) }
+        }
+        guard !urls.isEmpty else { return false }
         onDropURLs?(urls)
         return true
     }
