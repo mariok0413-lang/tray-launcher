@@ -5,6 +5,7 @@ struct PanelView: View {
     @ObservedObject var model: LauncherModel
     var onHide: () -> Void
     @State private var hoverTask: Task<Void, Never>?
+    @State private var selectedURL: URL?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -108,9 +109,14 @@ struct PanelView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .background(model.isOpenChild(item, inColumn: col) ? Color.blue.opacity(0.18) : Color.clear)
+        .background(rowBackground(item, col: col))
         .clipShape(RoundedRectangle(cornerRadius: 6))
-        .onTapGesture { activate(item, col: col, fromStrip: false) }
+        // Finder方式: クリック=選択（ドラッグの開始も兼ねる）、ダブルクリック=開く。
+        // クリックで即開くと、押す動作がドラッグ開始と取り合いになって
+        // アイテムを掴めなくなるため、この役割分担にする。
+        .onTapGesture(count: 2) { activate(item, col: col, fromStrip: false) }
+        .onTapGesture(count: 1) { selectedURL = item.url }
+        .draggable(item.url)
         .contextMenu { itemMenu(item, col: col) }
     }
 
@@ -134,8 +140,15 @@ struct PanelView: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
             .onTapGesture { activate(item, col: col, fromStrip: true) }
+            .draggable(item.url)
             .help(item.name)
             .contextMenu { itemMenu(item, col: col) }
+    }
+
+    private func rowBackground(_ item: LauncherItem, col: Int) -> Color {
+        if selectedURL == item.url { return Color.blue.opacity(0.32) }
+        if model.isOpenChild(item, inColumn: col) { return Color.blue.opacity(0.18) }
+        return Color.clear
     }
 
     private func activate(_ item: LauncherItem, col: Int, fromStrip: Bool) {
