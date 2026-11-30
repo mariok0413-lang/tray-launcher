@@ -111,13 +111,16 @@ struct PanelView: View {
         .contentShape(Rectangle())
         .background(rowBackground(item, col: col))
         .clipShape(RoundedRectangle(cornerRadius: 6))
-        // Finder方式: クリック=選択（ドラッグの開始も兼ねる）、ダブルクリック=開く。
-        // クリックで即開くと、押す動作がドラッグ開始と取り合いになって
-        // アイテムを掴めなくなるため、この役割分担にする。
-        .onTapGesture(count: 2) { activate(item, col: col, fromStrip: false) }
-        .onTapGesture(count: 1) { selectedURL = item.url }
-        .draggable(item.url)
-        .contextMenu { itemMenu(item, col: col) }
+        // Finder方式: クリック=選択、ダブルクリック=開く、押して動かす=ドラッグ。
+        // 処理は AppKit の DragSourceView が担う（SwiftUI のドラッグ系は使わない）。
+        .overlay {
+            DragSourceView(
+                url: item.url,
+                onSingleClick: { selectedURL = item.url },
+                onDoubleClick: { activate(item, col: col, fromStrip: false) },
+                menuItems: menuItems(for: item, col: col)
+            )
+        }
     }
 
     private func stripColumn(_ col: Int) -> some View {
@@ -139,10 +142,14 @@ struct PanelView: View {
             .background(model.isOpenChild(item, inColumn: col) ? Color.blue.opacity(0.3) : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
-            .onTapGesture { activate(item, col: col, fromStrip: true) }
-            .draggable(item.url)
             .help(item.name)
-            .contextMenu { itemMenu(item, col: col) }
+            .overlay {
+                DragSourceView(
+                    url: item.url,
+                    onSingleClick: { activate(item, col: col, fromStrip: true) },
+                    menuItems: menuItems(for: item, col: col)
+                )
+            }
     }
 
     private func rowBackground(_ item: LauncherItem, col: Int) -> Color {
@@ -164,15 +171,13 @@ struct PanelView: View {
         }
     }
 
-    @ViewBuilder
-    private func itemMenu(_ item: LauncherItem, col: Int) -> some View {
-        Button("場所を開く") {
-            NSWorkspace.shared.open(item.url.deletingLastPathComponent())
-        }
+    private func menuItems(for item: LauncherItem, col: Int) -> [(title: String, action: () -> Void)] {
+        var items: [(title: String, action: () -> Void)] = [
+            (title: "場所を開く", action: { NSWorkspace.shared.open(item.url.deletingLastPathComponent()) })
+        ]
         if col == 0 {
-            Button("このフォルダを一覧から外す") {
-                model.removeRoot(item)
-            }
+            items.append((title: "このフォルダを一覧から外す", action: { model.removeRoot(item) }))
         }
+        return items
     }
 }
