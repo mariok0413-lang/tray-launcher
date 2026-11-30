@@ -119,20 +119,53 @@ final class LauncherModel: ObservableObject {
         }
     }
 
-    // Drag & drop: dropping a folder anywhere on the panel adds it as a root.
-    // Finder aliases are resolved to the folder they point at.
-    func addRoot(url: URL) {
-        var target = url
-        if let resolved = try? URL(resolvingAliasFileAt: url, options: []) {
-            target = resolved
+    /// The deepest currently open folder (target for drops on empty panel areas).
+    var focusedFolder: URL? { path.last }
+
+    /// Finder semantics: same volume = move, different volume = copy.
+    static func dragOperation(for urls: [URL], into dest: URL) -> NSDragOperation {
+        guard let first = urls.first else { return [] }
+        let srcVol = (try? first.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject
+        let dstVol = (try? dest.resourceValues(forKeys: [.volumeIdentifierKey]))?.volumeIdentifier as? NSObject
+        if let srcVol, let dstVol, srcVol == dstVol { return .move }
+        return .copy
+    }
+
+    /// Drag & drop in this app means the same as in Finder: dropping items on a
+    /// folder moves them into it. (Registering a new root is the button's job.)
+    func moveItems(_ urls: [URL], into dest: URL) {
+        let fm = FileManager.default
+        var destIsDir: ObjCBool = false
+        guard fm.fileExists(atPath: dest.path, isDirectory: &destIsDir), destIsDir.boolValue else { return }
+        let destStd = dest.standardizedFileURL
+        for src in urls {
+            let std = src.standardizedFileURL
+            if std == destStd { continue }                                  // onto itself
+            if destStd.path.hasPrefix(std.path + "/") { continue }          // into its own subfolder
+            if std.deletingLastPathComponent() == destStd { continue }      // already there
+            var target = dest.appendingPathComponent(src.lastPathComponent)
+            if fm.fileExists(atPath: target.path) {
+                let isDir = (try? src.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
+                let base = isDir ? src.lastPathComponent : src.deletingPathExtension().lastPathComponent
+                let ext = isDir ? "" : src.pathExtension
+                var n = 2
+                while fm.fileExists(atPath: target.path) {
+                    let name = ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)"
+                    target = dest.appendingPathComponent(name)
+                    n += 1
+                }
+            }
+            do {
+                if Self.dragOperation(for: [src], into: dest) == .move {
+                    try fm.moveItem(at: src, to: target)
+                } else {
+                    try fm.copyItem(at: src, to: target)
+                }
+            } catch {
+                // Skip items that fail; the rest still land.
+            }
         }
-        var isDir: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: target.path, isDirectory: &isDir), isDir.boolValue else { return }
-        let standardized = target.standardizedFileURL
-        if !roots.contains(standardized) {
-            roots.append(standardized)
-            saveRoots()
-        }
+        refresh()
     }
 
     func removeRoot(_ item: LauncherItem) {

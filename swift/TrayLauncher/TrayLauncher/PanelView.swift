@@ -46,7 +46,7 @@ struct PanelView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.12), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .padding(1)
-        // NOTE: ファイルドロップの受け取りは AppKit 側の DropTargetView が担う。
+        // NOTE: ファイルドロップの受け取りは AppKit 側（各行の DragView と DropTargetView）が担う。
         // ここで .onDrop を付けると NSHostingView がドラッグ先に割り込み、
         // ドロップしても何も起きなくなるため付けないこと。
     }
@@ -121,7 +121,13 @@ struct PanelView: View {
                 url: item.url,
                 onSingleClick: { selectedURL = item.url },
                 onDoubleClick: { activate(item, col: col, fromStrip: false) },
-                menuItems: menuItems(for: item, col: col)
+                menuItems: menuItems(for: item, col: col),
+                dropFolder: dropDestination(for: item, col: col),
+                onDropMove: { urls in
+                    if let dest = dropDestination(for: item, col: col) {
+                        model.moveItems(urls, into: dest)
+                    }
+                }
             )
         }
     }
@@ -150,9 +156,22 @@ struct PanelView: View {
                 DragSourceView(
                     url: item.url,
                     onSingleClick: { activate(item, col: col, fromStrip: true) },
-                    menuItems: menuItems(for: item, col: col)
+                    menuItems: menuItems(for: item, col: col),
+                    dropFolder: dropDestination(for: item, col: col),
+                    onDropMove: { urls in
+                        if let dest = dropDestination(for: item, col: col) {
+                            model.moveItems(urls, into: dest)
+                        }
+                    }
                 )
             }
+    }
+
+    /// Dropping on a folder lands inside it; dropping on a file lands in the
+    /// folder that contains it. (Column 0 lists roots, which are all folders.)
+    private func dropDestination(for item: LauncherItem, col: Int) -> URL? {
+        if item.isDirectory { return item.url }
+        return col > 0 ? model.path[col - 1] : nil
     }
 
     private func rowBackground(_ item: LauncherItem, col: Int) -> Color {

@@ -3,11 +3,14 @@ import SwiftUI
 import Combine
 
 /// AppKit-level drop target wrapping the SwiftUI panel content.
-/// SwiftUI's onDrop alone proved unreliable inside this non-activating
-/// panel, so drops are also registered here through the pasteboard,
-/// which is the canonical route for Finder file drags.
+/// It catches drops on areas not covered by an item view (empty column
+/// space, footer); those land in the currently open folder. Drops on a
+/// specific item are handled by that item's DragView instead, which knows
+/// its folder. SwiftUI's onDrop is not used anywhere: its drag sessions
+/// did not conclude cleanly on the user's machine.
 final class DropTargetView: NSView {
     var onDropURLs: (([URL]) -> Void)?
+    var operationForURLs: (([URL]) -> NSDragOperation)?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -20,7 +23,9 @@ final class DropTargetView: NSView {
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        sender.draggingPasteboard.canReadObject(forClasses: [NSURL.self], options: nil) ? .copy : []
+        let urls = DragURLs.read(from: sender.draggingPasteboard)
+        guard !urls.isEmpty else { return [] }
+        return operationForURLs?(urls) ?? .copy
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
@@ -28,22 +33,7 @@ final class DropTargetView: NSView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let pb = sender.draggingPasteboard
-        var urls: [URL] = []
-        if let objects = pb.readObjects(forClasses: [NSURL.self], options: nil) as? [URL] {
-            urls = objects
-        }
-        if urls.isEmpty, let items = pb.pasteboardItems {
-            for item in items {
-                if let str = item.string(forType: .fileURL), let url = URL(string: str) {
-                    urls.append(url)
-                }
-            }
-        }
-        if urls.isEmpty,
-           let names = pb.propertyList(forType: NSPasteboard.PasteboardType("NSFilenamesPboardType")) as? [String] {
-            urls = names.map { URL(fileURLWithPath: $0) }
-        }
+        let urls = DragURLs.read(from: sender.draggingPasteboard)
         guard !urls.isEmpty else { return false }
         onDropURLs?(urls)
         return true
@@ -83,7 +73,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }))
         let dropView = DropTargetView()
         dropView.onDropURLs = { [weak self] urls in
-            urls.forEach { self?.model.addRoot(url: $0) }
+            guard let self, let dest = self.model.focusedFolder else { return }
+            self.model.moveItems(urls, into: dest)
+        }
+        dropView.operationForURLs = { [weak self] urls in
+            guard let self, let dest = self.model.focusedFolder else { return [] }
+            return LauncherModel.dragOperation(for: urls, into: dest)
         }
         hosting.frame = dropView.bounds
         hosting.autoresizingMask = [.width, .height]

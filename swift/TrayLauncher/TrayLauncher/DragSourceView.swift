@@ -9,11 +9,36 @@ import SwiftUI
 /// (.draggable / .onDrop) left drag sessions unconcluded on the user's
 /// machine, which jammed ALL dragging system-wide until this app quit.
 /// Pasteboard-based AppKit dragging concludes cleanly, so use it instead.
+/// Reads file URLs from a dragging pasteboard: modern NSURL objects first,
+/// then per-item fileURL strings, then the legacy filenames type.
+enum DragURLs {
+    static func read(from pasteboard: NSPasteboard) -> [URL] {
+        if let objects = pasteboard.readObjects(forClasses: [NSURL.self], options: nil) as? [NSURL] {
+            let urls = objects.map { $0 as URL }
+            if !urls.isEmpty { return urls }
+        }
+        var urls: [URL] = []
+        for item in pasteboard.pasteboardItems ?? [] {
+            if let str = item.string(forType: .fileURL), let u = URL(string: str) {
+                urls.append(u)
+            }
+        }
+        if !urls.isEmpty { return urls }
+        if let names = pasteboard.propertyList(forType: NSPasteboard.PasteboardType("NSFilenamesPboardType")) as? [String] {
+            return names.map { URL(fileURLWithPath: $0) }
+        }
+        return []
+    }
+}
+
 struct DragSourceView: NSViewRepresentable {
     let url: URL
     var onSingleClick: () -> Void
     var onDoubleClick: (() -> Void)?
     var menuItems: [(title: String, action: () -> Void)] = []
+    /// When set, this item also accepts drops: dropped files move into this folder.
+    var dropFolder: URL?
+    var onDropMove: (([URL]) -> Void)?
 
     func makeNSView(context: Context) -> DragView {
         let view = DragView()
@@ -29,6 +54,9 @@ struct DragSourceView: NSViewRepresentable {
         view.url = url
         view.onSingleClick = onSingleClick
         view.onDoubleClick = onDoubleClick
+        view.dropFolder = dropFolder
+        view.onDropMove = onDropMove
+        view.updateDropRegistration()
         if menuItems.isEmpty {
             view.menu = nil
         } else {
@@ -53,6 +81,43 @@ final class DragView: NSView, NSDraggingSource {
     var url: URL?
     var onSingleClick: (() -> Void)?
     var onDoubleClick: (() -> Void)?
+    var dropFolder: URL?
+    var onDropMove: (([URL]) -> Void)?
+
+    func updateDropRegistration() {
+        if dropFolder != nil {
+            registerForDraggedTypes([.fileURL])
+        } else {
+            unregisterDraggedTypes()
+        }
+    }
+
+    // MARK: Drop destination (Finder-style move into the folder)
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        dropOperation(sender)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        dropOperation(sender)
+    }
+
+    private func dropOperation(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard let dropFolder else { return [] }
+        let urls = DragURLs.read(from: sender.draggingPasteboard)
+        guard !urls.isEmpty else { return [] }
+        return LauncherModel.dragOperation(for: urls, into: dropFolder)
+    }
+
+    override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { true }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard dropFolder != nil, let onDropMove else { return false }
+        let urls = DragURLs.read(from: sender.draggingPasteboard)
+        guard !urls.isEmpty else { return false }
+        onDropMove(urls)
+        return true
+    }
 
     private var downPoint: NSPoint?
     private var downEvent: NSEvent?
