@@ -2,6 +2,39 @@ import AppKit
 import SwiftUI
 import Combine
 
+/// AppKit-level drop target wrapping the SwiftUI panel content.
+/// SwiftUI's onDrop alone proved unreliable inside this non-activating
+/// panel, so drops are also registered here through the pasteboard,
+/// which is the canonical route for Finder file drags.
+final class DropTargetView: NSView {
+    var onDropURLs: (([URL]) -> Void)?
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        registerForDraggedTypes([.fileURL])
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        registerForDraggedTypes([.fileURL])
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        sender.draggingPasteboard.canReadObject(forClasses: [NSURL.self], options: nil) ? .copy : []
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        draggingEntered(sender)
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: nil) as? [URL],
+              !urls.isEmpty else { return false }
+        onDropURLs?(urls)
+        return true
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var panel: NSPanel!
@@ -30,9 +63,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
-        panel.contentView = NSHostingView(rootView: PanelView(model: model, onHide: { [weak self] in
+        let hosting = NSHostingView(rootView: PanelView(model: model, onHide: { [weak self] in
             self?.hidePanel()
         }))
+        let dropView = DropTargetView()
+        dropView.onDropURLs = { [weak self] urls in
+            urls.forEach { self?.model.addRoot(url: $0) }
+        }
+        hosting.frame = dropView.bounds
+        hosting.autoresizingMask = [.width, .height]
+        dropView.addSubview(hosting)
+        panel.contentView = dropView
 
         model.objectWillChange
             .sink { [weak self] _ in
@@ -115,12 +156,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private var pendingHide: DispatchWorkItem?
+
     private func installMonitor() {
         removeMonitor()
-        // Hide on mouse-UP outside, not on mouse-down: a drag that starts
-        // in Finder begins with a mouse-down outside the panel, and hiding
-        // at that moment would leave nothing to drop the folder onto.
-        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { [weak self] _ in
+        // Hide on outside mouse-down, but deferred: a drag that starts in
+        // Finder also begins with a mouse-down outside the panel. If the
+        // button is still held when the delay elapses, a drag (or a press
+        // about to become one) is in progress, so the panel stays open
+        // and can receive the drop.
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             guard let self, self.panel.isVisible else { return }
             let mouse = NSEvent.mouseLocation
             if self.panel.frame.contains(mouse) { return }
@@ -128,11 +173,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let rect = window.convertToScreen(button.convert(button.bounds, to: nil))
                 if rect.contains(mouse) { return }
             }
-            self.hidePanel()
+            self.pendingHide?.cancel()
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.panel.isVisible else { return }
+                if NSEvent.pressedMouseButtons != 0 { return }
+                if self.panel.frame.contains(NSEvent.mouseLocation) { return }
+                self.hidePanel()
+            }
+            self.pendingHide = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45, execute: work)
         }
     }
 
     private func removeMonitor() {
+        pendingHide?.cancel()
+        pendingHide = nil
         if let monitor = outsideClickMonitor {
             NSEvent.removeMonitor(monitor)
             outsideClickMonitor = nil

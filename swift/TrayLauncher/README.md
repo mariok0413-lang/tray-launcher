@@ -1,4 +1,4 @@
-# トレイランチャー Swift版（v0.2.1）
+# トレイランチャー Swift版（v0.2.2）
 
 Mac専用のSwift（SwiftUI + AppKit）版トレイランチャーです。実験用のβです。
 
