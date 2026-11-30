@@ -120,10 +120,15 @@ final class LauncherModel: ObservableObject {
     }
 
     // Drag & drop: dropping a folder anywhere on the panel adds it as a root.
+    // Finder aliases are resolved to the folder they point at.
     func addRoot(url: URL) {
+        var target = url
+        if let resolved = try? URL(resolvingAliasFileAt: url, options: []) {
+            target = resolved
+        }
         var isDir: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), isDir.boolValue else { return }
-        let standardized = url.standardizedFileURL
+        guard FileManager.default.fileExists(atPath: target.path, isDirectory: &isDir), isDir.boolValue else { return }
+        let standardized = target.standardizedFileURL
         if !roots.contains(standardized) {
             roots.append(standardized)
             saveRoots()
