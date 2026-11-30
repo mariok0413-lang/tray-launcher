@@ -117,7 +117,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func installMonitor() {
         removeMonitor()
-        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+        // Hide on mouse-UP outside, not on mouse-down: a drag that starts
+        // in Finder begins with a mouse-down outside the panel, and hiding
+        // at that moment would leave nothing to drop the folder onto.
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseUp, .rightMouseUp]) { [weak self] _ in
             guard let self, self.panel.isVisible else { return }
             let mouse = NSEvent.mouseLocation
             if self.panel.frame.contains(mouse) { return }
