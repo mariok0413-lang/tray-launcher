@@ -14,26 +14,31 @@ Finderのカラム表示のような横アコーディオンで、フォルダ�
 - Windows: `tray-launcher.exe`（インストール不要の単体exe。ダブルクリックで起動します）
 - Mac（Appleシリコン）: `tray-launcher-mac-arm64.zip`
 
-## インストール手順
+<details>
+<summary>インストール手順</summary>
 
-### Windows
+<details>
+<summary>Windows</summary>
 
 1. `tray-launcher.exe` をダウンロード
 2. ダブルクリックで起動（インストール不要）。画面右下のタスクトレイにアイコンが出ます
 3. 初回起動時に「WindowsによってPCが保護されました」と表示される場合は、「詳細情報」→「実行」を押してください（署名なしexeのため表示される通常の警告です）
 
-### Mac
+</details>
+
+<details>
+<summary>Mac</summary>
 
 1. zipをダウンロードしてダブルクリックで解凍
 2. 出てきた `TrayAccordion`（アプリ）をダブルクリック。メニューバー右上にアイコンが出ます
 3. 初回起動時に「"TrayAccordion"は開いていません」と表示される場合は、システム設定 → プライバシーとセキュリティ → 「このまま開く」を押してください（署名なしアプリのため表示される通常の確認です）
 
-## 感想・要望
+</details>
 
-[ご意見・ご要望フォーム](https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform) からお送りください。
-アカウント不要で送信できます。いただいた内容への返信は行いませんが、今後の改善の参考にさせていただきます。
+</details>
 
-## 使い方
+<details>
+<summary>使い方</summary>
 
 - パネルの出し入れ: Windowsはトレイアイコンをクリック、Macはメニューバーのアイコンをクリックして出るメニューの「開く / 閉じる」から
 - フォルダをクリックで開く／もう一度クリックで閉じる
@@ -42,7 +47,18 @@ Finderのカラム表示のような横アコーディオンで、フォルダ�
 - 右クリックメニュー：「場所を開く」など
 - 設定は `%APPDATA%\TrayAccordion\settings.json` に保存されます
 
-## 開発
+</details>
+
+<details>
+<summary>感想・要望</summary>
+
+[ご意見・ご要望フォーム](https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform) からお送りください。
+アカウント不要で送信できます。いただいた内容への返信は行いませんが、今後の改善の参考にさせていただきます。
+
+</details>
+
+<details>
+<summary>開発</summary>
 
 .NET 8 + Avalonia 11 で作られています。
 
@@ -52,6 +68,8 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 
 現在のバージョン: v0.6.10
 ※ Mac版も v0.6.10 を配布しています（公開前に実機で動作確認済み）。
+
+</details>
 
 ---
 
@@ -71,26 +89,31 @@ Download the file for your OS from [Releases](../../releases).
 - Windows: `tray-launcher.exe` (a single portable exe — just double-click to run, no installation)
 - Mac (Apple Silicon): `tray-launcher-mac-arm64.zip`
 
-## How to install
+<details>
+<summary>How to install</summary>
 
-### Windows
+<details>
+<summary>Windows</summary>
 
 1. Download `tray-launcher.exe`
 2. Double-click to run (no installation). An icon appears in the system tray at the bottom right
 3. If Windows says "Windows protected your PC" the first time, click "More info" → "Run anyway" (the standard warning for unsigned apps)
 
-### Mac
+</details>
+
+<details>
+<summary>Mac</summary>
 
 1. Download the zip and double-click to unzip it
 2. Double-click `TrayAccordion` (the app). An icon appears at the top right of the menu bar
 3. If macOS says the app is not opened the first time, go to System Settings → Privacy & Security → "Open Anyway" (the standard confirmation for unsigned apps)
 
-## Feedback & requests
+</details>
 
-Please use the [feedback form](https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform).
-No account is needed. We don't reply to individual messages, but everything is read and used to improve the app.
+</details>
 
-## How to use
+<details>
+<summary>How to use</summary>
 
 - Show or hide the panel: click the tray icon on Windows; on Mac, click the menu bar icon and choose "Open / Close" from the menu
 - Click a folder to open it, click again to close it
@@ -99,7 +122,18 @@ No account is needed. We don't reply to individual messages, but everything is r
 - Right-click menu: "Open location" and more
 - Settings are saved in `%APPDATA%\TrayAccordion\settings.json` on Windows
 
-## Development
+</details>
+
+<details>
+<summary>Feedback & requests</summary>
+
+Please use the [feedback form](https://docs.google.com/forms/d/e/1FAIpQLSdO30ZSlOnP3uACFJAu2nFLrerVbeKMPJvq6UD7ZQxXKNicZQ/viewform).
+No account is needed. We don't reply to individual messages, but everything is read and used to improve the app.
+
+</details>
+
+<details>
+<summary>Development</summary>
 
 Built with .NET 8 + Avalonia 11.
 
@@ -109,3 +143,5 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 
 Current version: v0.6.10
 * The Mac version is also available at v0.6.10 (verified on a real Mac before release).
+
+</details>
