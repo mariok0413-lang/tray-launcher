@@ -41,11 +41,31 @@ final class LauncherModel: ObservableObject {
     }
 
     var panelWidth: CGFloat {
-        var w: CGFloat = 18
+        // Must match PanelView exactly: 1pt padding on each side, the column
+        // widths, and a 1pt divider between columns. dropFolder(atViewX:)
+        // relies on this layout being slack-free.
+        var w: CGFloat = 2
         for c in 0..<numCols {
             w += isWide(c) ? Self.wideWidth : Self.stripWidth
         }
+        w += CGFloat(max(0, numCols - 1))
         return w
+    }
+
+    /// Which folder a drop at panel-content x-coordinate belongs to, walking
+    /// columns from the right edge (column 0 is rightmost). Column 0 is the
+    /// root list — its tiles handle their own drops, so it returns nil and
+    /// the caller falls back to the focused folder.
+    func dropFolder(atViewX x: CGFloat, viewWidth: CGFloat) -> URL? {
+        var cursor = viewWidth - 1
+        for c in 0..<numCols {
+            cursor -= isWide(c) ? Self.wideWidth : Self.stripWidth
+            if x >= cursor {
+                return c == 0 ? nil : path[c - 1]
+            }
+            cursor -= 1 // divider
+        }
+        return nil
     }
 
     func refresh() {

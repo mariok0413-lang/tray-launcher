@@ -122,8 +122,13 @@ enum Updater {
                 try? FileManager.default.removeItem(atPath: dmgPath)
                 try FileManager.default.moveItem(at: downloaded, to: URL(fileURLWithPath: dmgPath))
                 await MainActor.run {
-                    launchInstaller(dmgPath: dmgPath, destAppPath: bundlePath)
-                    NSApp.terminate(nil)
+                    if launchInstaller(dmgPath: dmgPath, destAppPath: bundlePath) {
+                        NSApp.terminate(nil)
+                    } else {
+                        busy = false
+                        showAlert(title: "更新に失敗しました",
+                                  message: "更新用プログラムを起動できませんでした。もう一度お試しください。")
+                    }
                 }
             } catch {
                 await MainActor.run {
@@ -137,7 +142,10 @@ enum Updater {
 
     /// Launches a detached helper that waits for this process to exit,
     /// swaps the app bundle with the one inside the DMG, and relaunches.
-    private static func launchInstaller(dmgPath: String, destAppPath: String) {
+    /// Returns false when the helper could not be started at all, so the
+    /// caller keeps the app running instead of quitting into nothing.
+    @discardableResult
+    private static func launchInstaller(dmgPath: String, destAppPath: String) -> Bool {
         let script = """
         #!/bin/sh
         PID="$1"; DMG="$2"; DEST="$3"
@@ -160,14 +168,23 @@ enum Updater {
         open "$DEST"
         """
         let scriptPath = NSTemporaryDirectory() + "tl-install.sh"
-        try? script.write(toFile: scriptPath, atomically: true, encoding: .utf8)
+        do {
+            try script.write(toFile: scriptPath, atomically: true, encoding: .utf8)
+        } catch {
+            return false
+        }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = [scriptPath,
                              String(ProcessInfo.processInfo.processIdentifier),
                              dmgPath,
                              destAppPath]
-        try? process.run()
+        do {
+            try process.run()
+            return true
+        } catch {
+            return false
+        }
     }
 
     // MARK: - Alerts

@@ -4,13 +4,16 @@ import Combine
 
 /// AppKit-level drop target wrapping the SwiftUI panel content.
 /// It catches drops on areas not covered by an item view (empty column
-/// space, footer); those land in the currently open folder. Drops on a
+/// space, footer); those land in the folder of the column under the
+/// cursor, falling back to the currently open folder. Drops on a
 /// specific item are handled by that item's DragView instead, which knows
 /// its folder. SwiftUI's onDrop is not used anywhere: its drag sessions
 /// did not conclude cleanly on the user's machine.
 final class DropTargetView: NSView {
-    var onDropURLs: (([URL]) -> Void)?
-    var operationForURLs: (([URL]) -> NSDragOperation)?
+    /// Maps a drop point (view coordinates + view width) to the folder the
+    /// drop belongs to: the column under the cursor, or the focused folder.
+    var resolveFolder: ((NSPoint, CGFloat) -> URL?)?
+    var onDropMove: (([URL], URL) -> Void)?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -22,10 +25,17 @@ final class DropTargetView: NSView {
         registerForDraggedTypes([.fileURL])
     }
 
-    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    private func destination(_ sender: NSDraggingInfo) -> (urls: [URL], folder: URL)? {
         let urls = DragURLs.read(from: sender.draggingPasteboard)
-        guard !urls.isEmpty else { return [] }
-        return operationForURLs?(urls) ?? .copy
+        guard !urls.isEmpty,
+              let folder = resolveFolder?(convert(sender.draggingLocation, from: nil), bounds.width)
+        else { return nil }
+        return (urls, folder)
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard let dest = destination(sender) else { return [] }
+        return LauncherModel.dragOperation(for: dest.urls, into: dest.folder)
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
@@ -33,9 +43,8 @@ final class DropTargetView: NSView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let urls = DragURLs.read(from: sender.draggingPasteboard)
-        guard !urls.isEmpty else { return false }
-        onDropURLs?(urls)
+        guard let dest = destination(sender) else { return false }
+        onDropMove?(dest.urls, dest.folder)
         return true
     }
 }
@@ -72,13 +81,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.hidePanel()
         }))
         let dropView = DropTargetView()
-        dropView.onDropURLs = { [weak self] urls in
-            guard let self, let dest = self.model.focusedFolder else { return }
-            self.model.moveItems(urls, into: dest)
+        dropView.resolveFolder = { [weak self] point, viewWidth in
+            guard let self else { return nil }
+            return self.model.dropFolder(atViewX: point.x, viewWidth: viewWidth)
+                ?? self.model.focusedFolder
         }
-        dropView.operationForURLs = { [weak self] urls in
-            guard let self, let dest = self.model.focusedFolder else { return [] }
-            return LauncherModel.dragOperation(for: urls, into: dest)
+        dropView.onDropMove = { [weak self] urls, folder in
+            self?.model.moveItems(urls, into: folder)
         }
         hosting.frame = dropView.bounds
         hosting.autoresizingMask = [.width, .height]

@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct PanelView: View {
     @ObservedObject var model: LauncherModel
@@ -19,7 +18,7 @@ struct PanelView: View {
                     }
                 }
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
             .animation(.easeOut(duration: 0.3), value: model.focus)
             .animation(.easeOut(duration: 0.3), value: model.path)
 
