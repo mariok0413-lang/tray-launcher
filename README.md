@@ -18,7 +18,7 @@ Finderのカラム表示のような横アコーディオンで、フォルダ�
 <summary>インストール手順</summary>
 
 <details>
-<summary>Windows</summary>
+<summary>&nbsp;&nbsp;&nbsp;&nbsp;Windows</summary>
 
 1. `tray-launcher.exe` をダウンロード
 2. ダブルクリックで起動（インストール不要）。画面右下のタスクトレイにアイコンが出ます
@@ -27,7 +27,7 @@ Finderのカラム表示のような横アコーディオンで、フォルダ�
 </details>
 
 <details>
-<summary>Mac</summary>
+<summary>&nbsp;&nbsp;&nbsp;&nbsp;Mac</summary>
 
 1. zipをダウンロードしてダブルクリックで解凍
 2. 出てきた `TrayAccordion`（アプリ）をダブルクリック。メニューバー右上にアイコンが出ます
@@ -93,7 +93,7 @@ Download the file for your OS from [Releases](../../releases).
 <summary>How to install</summary>
 
 <details>
-<summary>Windows</summary>
+<summary>&nbsp;&nbsp;&nbsp;&nbsp;Windows</summary>
 
 1. Download `tray-launcher.exe`
 2. Double-click to run (no installation). An icon appears in the system tray at the bottom right
@@ -102,7 +102,7 @@ Download the file for your OS from [Releases](../../releases).
 </details>
 
 <details>
-<summary>Mac</summary>
+<summary>&nbsp;&nbsp;&nbsp;&nbsp;Mac</summary>
 
 1. Download the zip and double-click to unzip it
 2. Double-click `TrayAccordion` (the app). An icon appears at the top right of the menu bar
