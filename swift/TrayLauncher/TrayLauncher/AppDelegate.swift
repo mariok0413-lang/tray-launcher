@@ -87,7 +87,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ?? self.model.focusedFolder
         }
         dropView.onDropMove = { [weak self] urls, folder in
-            self?.model.moveItems(urls, into: folder)
+            guard let self else { return }
+            self.model.moveItems(urls, into: folder)
+            // Refresh on the receive side too, so the destination folder's
+            // column reflects the drop right away (see PanelView).
+            self.model.refresh()
         }
         hosting.frame = dropView.bounds
         hosting.autoresizingMask = [.width, .height]

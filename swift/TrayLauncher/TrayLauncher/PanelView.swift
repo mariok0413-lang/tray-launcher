@@ -135,6 +135,11 @@ struct PanelView: View {
                 onDropMove: { urls in
                     if let dest = dropDestination(for: item, col: col) {
                         model.moveItems(urls, into: dest)
+                        // Refresh on the receive side too: in testing, the
+                        // destination folder's column kept showing its old
+                        // listing (e.g. "空です") after a successful drop,
+                        // so don't rely on moveItems' own refresh alone.
+                        model.refresh()
                     }
                 },
                 onDragEnded: { _ in model.refresh() }
@@ -171,6 +176,8 @@ struct PanelView: View {
                     onDropMove: { urls in
                         if let dest = dropDestination(for: item, col: col) {
                             model.moveItems(urls, into: dest)
+                            // Same receive-side refresh as the wide rows.
+                            model.refresh()
                         }
                     },
                     onDragEnded: { _ in model.refresh() }
