@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct PanelView: View {
@@ -71,7 +72,16 @@ struct PanelView: View {
                 hoverTask = Task {
                     try? await Task.sleep(for: .milliseconds(200))
                     if !Task.isCancelled {
-                        await MainActor.run { model.setFocus(col) }
+                        await MainActor.run {
+                            // While any mouse button is held, a drag (ours or
+                            // another app's, e.g. Finder's passing over the
+                            // panel) is in progress. Rearranging columns
+                            // mid-drag makes the layout jump around under the
+                            // cursor, so only refocus on a plain hover.
+                            if NSEvent.pressedMouseButtons == 0 {
+                                model.setFocus(col)
+                            }
+                        }
                     }
                 }
             }
@@ -126,7 +136,8 @@ struct PanelView: View {
                     if let dest = dropDestination(for: item, col: col) {
                         model.moveItems(urls, into: dest)
                     }
-                }
+                },
+                onDragEnded: { _ in model.refresh() }
             )
         }
     }
@@ -161,7 +172,8 @@ struct PanelView: View {
                         if let dest = dropDestination(for: item, col: col) {
                             model.moveItems(urls, into: dest)
                         }
-                    }
+                    },
+                    onDragEnded: { _ in model.refresh() }
                 )
             }
     }

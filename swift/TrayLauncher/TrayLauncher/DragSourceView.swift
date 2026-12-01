@@ -39,6 +39,9 @@ struct DragSourceView: NSViewRepresentable {
     /// When set, this item also accepts drops: dropped files move into this folder.
     var dropFolder: URL?
     var onDropMove: (([URL]) -> Void)?
+    /// Called when a drag started from this item ends with an operation
+    /// (i.e. the drop actually happened somewhere).
+    var onDragEnded: ((NSDragOperation) -> Void)?
 
     func makeNSView(context: Context) -> DragView {
         let view = DragView()
@@ -56,6 +59,7 @@ struct DragSourceView: NSViewRepresentable {
         view.onDoubleClick = onDoubleClick
         view.dropFolder = dropFolder
         view.onDropMove = onDropMove
+        view.onDragEnded = onDragEnded
         view.updateDropRegistration()
         if menuItems.isEmpty {
             view.menu = nil
@@ -83,6 +87,7 @@ final class DragView: NSView, NSDraggingSource {
     var onDoubleClick: (() -> Void)?
     var dropFolder: URL?
     var onDropMove: (([URL]) -> Void)?
+    var onDragEnded: ((NSDragOperation) -> Void)?
 
     func updateDropRegistration() {
         if dropFolder != nil {
@@ -161,5 +166,17 @@ final class DragView: NSView, NSDraggingSource {
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         [.copy, .move, .link]
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        // A completed drag-out changes the source folder on disk (Finder
+        // performs the move during its own drop handling, before this
+        // callback), but nothing else tells the model, so its cached
+        // listing kept showing the dragged item in its old column until
+        // the panel was reopened. Notify on any completed operation —
+        // a refresh after a copy is a no-op in effect, since the source
+        // folder is unchanged then.
+        guard operation != [] else { return }
+        onDragEnded?(operation)
     }
 }
