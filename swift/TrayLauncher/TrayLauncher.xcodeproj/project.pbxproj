@@ -181,7 +181,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "トレイランチャーβ";
+				INFOPLIST_KEY_CFBundleDisplayName = StowBoard;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -190,9 +190,9 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.11;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.traylauncher;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = StowBoard;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -207,7 +207,7 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "トレイランチャーβ";
+				INFOPLIST_KEY_CFBundleDisplayName = StowBoard;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -216,9 +216,9 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 0.2.11;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.traylauncher;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = StowBoard;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;

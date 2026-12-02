@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "folder.fill", accessibilityDescription: "トレイランチャー")
+            button.image = NSImage(systemSymbolName: "folder.fill", accessibilityDescription: "StowBoard")
             button.image?.isTemplate = true
             button.action = #selector(statusItemClicked(_:))
             button.target = self

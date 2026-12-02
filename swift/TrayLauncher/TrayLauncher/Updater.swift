@@ -3,12 +3,12 @@ import AppKit
 /// In-app updater for the Swift version.
 /// Releases live in the same GitHub repository as the Avalonia version,
 /// tagged "swift-v<version>", with the installer DMG attached as
-/// "TrayLauncher.dmg". Only those releases are considered, so the
+/// "StowBoard.dmg". Only those releases are considered, so the
 /// Avalonia v0.6.x releases never interfere.
 enum Updater {
     private static let releasesURL = URL(string: "https://api.github.com/repos/mariok0413-lang/tray-launcher/releases?per_page=30")!
     private static let tagPrefix = "swift-v"
-    private static let dmgAssetName = "TrayLauncher.dmg"
+    private static let dmgAssetName = "StowBoard.dmg"
     private static var busy = false
 
     static var currentVersion: String {
