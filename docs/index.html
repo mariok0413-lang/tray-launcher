@@ -23,6 +23,10 @@
     border-radius: 999px; text-decoration: none;
   }
   .btn:hover { background: #1a6834; }
+  .btn.sub {
+    padding: 10px 26px; font-size: 1rem; background: #2b5ea7;
+  }
+  .btn.sub:hover { background: #244f8c; }
   .meta { color: #5a6a78; font-size: .9rem; margin-top: 12px; }
   ul, ol { margin: 8px 0 0; padding-left: 1.4em; }
   li { margin: 4px 0; }
@@ -105,7 +109,7 @@
 
   <div id="content-ja">
   <header>
-    <h1>トレイランチャー</h1>
+    <h1>トレイランチャー / StowBoard</h1>
     <p class="tagline">トレイ常駐のフォルダ／ファイルランチャー（Windows / Mac）<br>
     横アコーディオンで、フォルダを素早くたどれます。<br>
     Mac版は「StowBoard（ストウボード）」という名前になりました。</p>
@@ -129,10 +133,85 @@
     </section>
 
     <section class="acc">
-      <button type="button" class="acc-head" aria-expanded="false">🧭 インストール手順<span class="chev">▾</span></button>
+      <button type="button" class="acc-head" aria-expanded="false">🍎 StowBoard（Mac版）<span class="chev">▾</span></button>
       <div class="acc-panel"><div class="acc-inner">
         <section class="subacc">
-          <button type="button" class="subacc-head" aria-expanded="false">Windows<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="false">どんなアプリか<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <p>メニューバーに常駐する、Mac専用のフォルダランチャーです。アイコンをクリックすると画面の右端にパネル（ドロワー）が出て、フォルダの階層を横並びの列（ミラーカラム）でたどれます。しまう・取り出すがワンクリック。Swiftで作ったMacネイティブのアプリです。</p>
+            <ul>
+              <li>メニューバーのアイコンをクリックして、パネルを出し入れ（トグル）できます</li>
+              <li>操作はFinderと同じ方式：クリック＝選択、ダブルクリック＝開く</li>
+              <li>パネルの中でファイルを掴んで、別のフォルダへドラッグ＆ドロップで移動できます（ダイレクトマニピュレーション）</li>
+              <li>新しいバージョンが出ると、アプリがお知らせしてその場で更新できます（アップデーター内蔵）</li>
+              <li>パネルの下部に、いま使っているバージョンが表示されます</li>
+              <li>OSのダークモードに合わせて配色が切り替わります</li>
+            </ul>
+            <p><a class="btn sub" href="https://github.com/mariok0413-lang/tray-launcher/releases/download/swift-v1.0.0/StowBoard.dmg">StowBoard をダウンロード（v1.0.0）</a></p>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">インストール方法<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ol>
+              <li>上のボタンから <strong>StowBoard.dmg</strong> をダウンロードして開きます</li>
+              <li>開いた画面で <strong>StowBoard</strong> を「アプリケーション」フォルダへドラッグします</li>
+              <li>アプリケーションフォルダから StowBoard を開きます。メニューバー右上にアイコンが出て、クリックでパネルを出し入れできます</li>
+            </ol>
+            <p>初回起動時に「開発元を確認できないため開けません」と表示されることがあります。
+            これは署名のない個人制作アプリに出る通常の確認です。その場合は StowBoard を
+            <strong>右クリック →「開く」</strong> の順に操作してください（2回目からは普通に開けます）。</p>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">使い方<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ol>
+              <li>メニューバーのアイコンをクリックするとパネルが開きます。もう一度クリックするか、パネルの外をクリックすると閉じます</li>
+              <li>フォルダをクリックすると、その中身が隣の列に開きます。閉じたいフォルダは、もう一度クリックします</li>
+              <li>列にマウスを乗せると、その列にフォーカスが移ります</li>
+              <li>ファイルはダブルクリックで開きます</li>
+              <li>ファイルを掴んで、移動先のフォルダの列や帯に落とすと、そのフォルダへ移動します</li>
+              <li>パネル下部の「フォルダを追加」ボタンから、表示したいフォルダを登録できます</li>
+              <li>項目を右クリックすると、メニュー（場所を開くなど）が出ます</li>
+            </ol>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">その他<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>現在のバージョン：StowBoard v1.0.0（正式リリース）。開発中の名前は「トレイランチャーβ」でした</li>
+              <li>既知の制限：パネルを開いたままFinder側でファイルを移動すると、パネルの表示が古いままになることがあります。パネルを閉じて開き直すと最新の状態になります（ファイル自体に影響はありません）</li>
+              <li>対応環境：Appleシリコン／Intel両対応のMac</li>
+            </ul>
+          </div></div>
+        </section>
+      </div></div>
+    </section>
+
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">🪟 トレイランチャー（Windows版）<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">どんなアプリか<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <p>タスクトレイに常駐する、Windows用のフォルダランチャーです。トレイのアイコンをクリックすると画面の右端にパネルが出て、フォルダの階層を横アコーディオンでたどれます。インストール不要で、ダウンロードしたファイルをダブルクリックするだけですぐ使えます。</p>
+            <ul>
+              <li>フォルダをクリックで開く／もう一度クリックで閉じる</li>
+              <li>列にマウスを乗せると、その列が広がります（広がる列は2枚）</li>
+              <li>フォルダの追加は、パネルへのドラッグ＆ドロップでできます</li>
+              <li>ファイルをクリックすると開きます</li>
+              <li>新しいバージョンが出ると、アプリがお知らせしてその場で更新できます（起動時の自動確認＋パネルの「更新を確認」ボタン）</li>
+              <li>OSのダークモードに合わせて配色が切り替わります</li>
+              <li>OSの表示言語に合わせて、メニューやボタンの言語が日本語／英語に自動で切り替わります</li>
+              <li>「Windows起動時に自動で開く」設定あり（トレイアイコンの右クリックから）</li>
+            </ul>
+            <p><a class="btn sub" href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher.exe">トレイランチャーをダウンロード（v0.6.10）</a></p>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">インストール方法<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ol>
               <li>上のボタンから <strong>tray-launcher.exe</strong> をダウンロード</li>
@@ -145,37 +224,29 @@
           </div></div>
         </section>
         <section class="subacc">
-          <button type="button" class="subacc-head" aria-expanded="false">Mac<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="false">使い方<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ol>
-              <li>上のボタンから <strong>StowBoard.dmg</strong> をダウンロードして開きます</li>
-              <li>開いた画面で <strong>StowBoard</strong> を「アプリケーション」フォルダへドラッグします</li>
-              <li>アプリケーションフォルダから StowBoard を開きます。メニューバー右上にアイコンが出て、クリックでパネルを出し入れできます</li>
+              <li>タスクトレイのアイコンをクリックするとパネルが開きます</li>
+              <li>フォルダをクリックすると、その中身が隣の列に開きます。閉じたいフォルダは、もう一度クリックします</li>
+              <li>列にマウスを乗せると、その列が広がります</li>
+              <li>ファイルはクリックで開きます</li>
+              <li>フォルダをパネルへドラッグ＆ドロップすると、表示するフォルダとして追加されます</li>
+              <li>項目を右クリックすると、メニュー（場所を開くなど）が出ます</li>
             </ol>
-            <p>初回起動時に「開発元を確認できないため開けません」と表示されることがあります。
-            これは署名のない個人制作アプリに出る通常の確認です。その場合は StowBoard を
-            <strong>右クリック →「開く」</strong> の順に操作してください（2回目からは普通に開けます）。</p>
           </div></div>
         </section>
-      </div></div>
-    </section>
-
-    <section class="acc">
-      <button type="button" class="acc-head" aria-expanded="false">✨ できること<span class="chev">▾</span></button>
-      <div class="acc-panel"><div class="acc-inner">
-        <ul>
-          <li>Windowsではタスクトレイのアイコンのクリックで、Macではメニューバーのアイコンのメニューから、パネルを出し入れできます</li>
-          <li>新しいバージョンが出ると、アプリがお知らせしてその場で更新できます（起動時の自動確認＋パネルの「更新を確認」ボタン）</li>
-          <li>フォルダをクリックで開く／もう一度クリックで閉じる</li>
-          <li>フォルダの追加は、Windows版ではパネルへのドラッグ＆ドロップ、Mac版（StowBoard）では「フォルダを追加」ボタンから</li>
-          <li>Mac版（StowBoard）では、パネルの中でファイルをドラッグして、フォルダの間を移動できます</li>
-          <li>OSのダークモードに合わせて配色が切り替わります</li>
-          <li>OSの表示言語に合わせて、メニューやボタンの言語が日本語／英語に自動で切り替わります</li>
-          <li>列にマウスを乗せると、その列が広がります（広がる列は2枚）</li>
-          <li>ファイルをクリックすると開きます</li>
-          <li>右クリックメニューから「場所を開く」</li>
-          <li>「Windows起動時に自動で開く」設定あり（トレイアイコンの右クリックから）</li>
-        </ul>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">その他<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>現在のバージョン：トレイランチャー v0.6.10</li>
+              <li>Mac版について：Macでは後継の <strong>StowBoard</strong>（上の項目）がおすすめです。旧Mac版（トレイランチャー v0.6.10、Appleシリコン用）も引き続きダウンロードできます：
+                <a href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher-mac-arm64.zip">旧Mac版をダウンロード</a>
+              </li>
+            </ul>
+          </div></div>
+        </section>
       </div></div>
     </section>
 
@@ -196,7 +267,7 @@
 
   <div id="content-en" hidden>
   <header>
-    <h1>Tray Launcher</h1>
+    <h1>Tray Launcher / StowBoard</h1>
     <p class="tagline">A folder &amp; file launcher that lives in your tray (Windows / Mac)<br>
     Browse folders quickly with a horizontal accordion.<br>
     The Mac version has a new name: <strong>StowBoard</strong>.</p>
@@ -220,10 +291,85 @@
     </section>
 
     <section class="acc">
-      <button type="button" class="acc-head" aria-expanded="false">🧭 How to install<span class="chev">▾</span></button>
+      <button type="button" class="acc-head" aria-expanded="false">🍎 StowBoard (for Mac)<span class="chev">▾</span></button>
       <div class="acc-panel"><div class="acc-inner">
         <section class="subacc">
-          <button type="button" class="subacc-head" aria-expanded="false">Windows<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="false">What it is<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <p>A folder launcher for Mac that lives in your menu bar. Click the icon and a panel (a drawer) slides out at the right edge of the screen, letting you browse folder hierarchies in side-by-side columns (Miller columns). Stow and retrieve in one click. Built natively for Mac with Swift.</p>
+            <ul>
+              <li>Click the menu bar icon to toggle the panel open and closed</li>
+              <li>Works the Finder way: click to select, double-click to open</li>
+              <li>Drag files inside the panel and drop them into another folder to move them (direct manipulation)</li>
+              <li>When a new version is released, the app lets you know and updates right there (built-in updater)</li>
+              <li>The version you are running is shown at the bottom of the panel</li>
+              <li>Colors follow your OS dark mode setting</li>
+            </ul>
+            <p><a class="btn sub" href="https://github.com/mariok0413-lang/tray-launcher/releases/download/swift-v1.0.0/StowBoard.dmg">Download StowBoard (v1.0.0)</a></p>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">How to install<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ol>
+              <li>Download <strong>StowBoard.dmg</strong> from the button above and open it</li>
+              <li>Drag <strong>StowBoard</strong> into the Applications folder in the window that appears</li>
+              <li>Open StowBoard from the Applications folder. An icon appears at the top right of the menu bar; click it to show or hide the panel</li>
+            </ol>
+            <p>The first time you open it, macOS may say it cannot be opened because the developer cannot be verified.
+            This is the standard confirmation shown for unsigned apps made by individuals. If you see it,
+            <strong>right-click StowBoard and choose "Open"</strong> (from the second time on, it opens normally).</p>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">How to use<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ol>
+              <li>Click the menu bar icon to open the panel. Click it again, or click outside the panel, to close it</li>
+              <li>Click a folder to see its contents in the next column. Click it again to close it</li>
+              <li>Hovering over a column moves the focus to that column</li>
+              <li>Double-click a file to open it</li>
+              <li>Drag a file onto a folder's column or strip to move it into that folder</li>
+              <li>Use the "Add folder" button at the bottom of the panel to register folders you want to see</li>
+              <li>Right-click an item for a menu (such as "Open location")</li>
+            </ol>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Notes<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>Current version: StowBoard v1.0.0 (first stable release). During development it was called "Tray Launcher β"</li>
+              <li>Known limitation: if you move files in Finder while the panel is open, the panel's display may become out of date. Closing and reopening the panel refreshes it (your files are not affected)</li>
+              <li>Works on both Apple silicon and Intel Macs</li>
+            </ul>
+          </div></div>
+        </section>
+      </div></div>
+    </section>
+
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">🪟 Tray Launcher (for Windows)<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">What it is<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <p>A folder launcher for Windows that lives in your system tray. Click the tray icon and a panel appears at the right edge of the screen, letting you browse folder hierarchies with a horizontal accordion. No installation needed: just double-click the downloaded file.</p>
+            <ul>
+              <li>Click a folder to open it, click again to close it</li>
+              <li>Hovering over a column expands it (two columns stay wide)</li>
+              <li>Add folders by drag &amp; drop onto the panel</li>
+              <li>Click a file to open it</li>
+              <li>When a new version is released, the app lets you know and updates right there (automatic check at launch, plus a "Check for updates" button in the panel)</li>
+              <li>Colors follow your OS dark mode setting</li>
+              <li>Menus and buttons automatically follow your OS language (Japanese / English)</li>
+              <li>Optional "Launch at Windows startup" setting (from the tray icon's right-click menu)</li>
+            </ul>
+            <p><a class="btn sub" href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher.exe">Download Tray Launcher (v0.6.10)</a></p>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">How to install<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ol>
               <li>Download <strong>tray-launcher.exe</strong> from the button above</li>
@@ -236,37 +382,29 @@
           </div></div>
         </section>
         <section class="subacc">
-          <button type="button" class="subacc-head" aria-expanded="false">Mac<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="false">How to use<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ol>
-              <li>Download <strong>StowBoard.dmg</strong> from the button above and open it</li>
-              <li>Drag <strong>StowBoard</strong> into the Applications folder in the window that appears</li>
-              <li>Open StowBoard from the Applications folder. An icon appears at the top right of the menu bar; click it to show or hide the panel</li>
+              <li>Click the tray icon to open the panel</li>
+              <li>Click a folder to see its contents in the next column. Click it again to close it</li>
+              <li>Hovering over a column expands it</li>
+              <li>Click a file to open it</li>
+              <li>Drag &amp; drop a folder onto the panel to add it</li>
+              <li>Right-click an item for a menu (such as "Open location")</li>
             </ol>
-            <p>The first time you open it, macOS may say it cannot be opened because the developer cannot be verified.
-            This is the standard confirmation shown for unsigned apps made by individuals. If you see it,
-            <strong>right-click StowBoard and choose "Open"</strong> (from the second time on, it opens normally).</p>
           </div></div>
         </section>
-      </div></div>
-    </section>
-
-    <section class="acc">
-      <button type="button" class="acc-head" aria-expanded="false">✨ Features<span class="chev">▾</span></button>
-      <div class="acc-panel"><div class="acc-inner">
-        <ul>
-          <li>Show or hide the panel from the tray icon: click on Windows, or use the icon's menu on Mac</li>
-          <li>When a new version is released, the app lets you know and updates right there (automatic check at launch, plus a "Check for updates" button in the panel)</li>
-          <li>Click a folder to open it, click again to close it</li>
-          <li>Add folders by drag &amp; drop onto the panel (Windows), or with the "Add folder" button (Mac / StowBoard)</li>
-          <li>On Mac (StowBoard), drag files inside the panel to move them between folders</li>
-          <li>Colors follow your OS dark mode setting</li>
-          <li>Menus and buttons automatically follow your OS language (Japanese / English)</li>
-          <li>Hovering over a column expands it (two columns stay wide)</li>
-          <li>Click a file to open it</li>
-          <li>"Open location" from the right-click menu</li>
-          <li>Optional "Launch at Windows startup" setting (from the tray icon's right-click menu)</li>
-        </ul>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Notes<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>Current version: Tray Launcher v0.6.10</li>
+              <li>On Mac, the successor <strong>StowBoard</strong> (above) is recommended. The older Mac build (Tray Launcher v0.6.10, for Apple silicon) is still available:
+                <a href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher-mac-arm64.zip">Download the older Mac build</a>
+              </li>
+            </ul>
+          </div></div>
+        </section>
       </div></div>
     </section>
 
