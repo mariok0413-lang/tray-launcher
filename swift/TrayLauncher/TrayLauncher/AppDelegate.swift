@@ -14,6 +14,10 @@ final class DropTargetView: NSView {
     /// drop belongs to: the column under the cursor, or the focused folder.
     var resolveFolder: ((NSPoint, CGFloat) -> URL?)?
     var onDropMove: (([URL], URL) -> Void)?
+    /// The カスタム column (far left) plays by different rules: drops there
+    /// register shortcuts instead of moving files.
+    var isCustomArea: ((NSPoint, CGFloat) -> Bool)?
+    var onDropAddCustom: (([URL]) -> Void)?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -33,7 +37,15 @@ final class DropTargetView: NSView {
         return (urls, folder)
     }
 
+    private func customURLs(_ sender: NSDraggingInfo) -> [URL]? {
+        let point = convert(sender.draggingLocation, from: nil)
+        guard isCustomArea?(point, bounds.width) == true else { return nil }
+        let urls = DragURLs.read(from: sender.draggingPasteboard)
+        return urls.isEmpty ? nil : urls
+    }
+
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        if customURLs(sender) != nil { return .link }
         guard let dest = destination(sender) else { return [] }
         return LauncherModel.dragOperation(for: dest.urls, into: dest.folder)
     }
@@ -43,6 +55,10 @@ final class DropTargetView: NSView {
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        if let urls = customURLs(sender) {
+            onDropAddCustom?(urls)
+            return true
+        }
         guard let dest = destination(sender) else { return false }
         onDropMove?(dest.urls, dest.folder)
         return true
@@ -92,6 +108,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Refresh on the receive side too, so the destination folder's
             // column reflects the drop right away (see PanelView).
             self.model.refresh()
+        }
+        dropView.isCustomArea = { [weak self] point, _ in
+            guard let self else { return false }
+            return self.model.isCustomArea(atViewX: point.x)
+        }
+        dropView.onDropAddCustom = { [weak self] urls in
+            self?.model.addCustomItems(urls)
         }
         hosting.frame = dropView.bounds
         hosting.autoresizingMask = [.width, .height]

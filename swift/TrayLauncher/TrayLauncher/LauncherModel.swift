@@ -12,6 +12,9 @@ final class LauncherModel: ObservableObject {
     @Published var roots: [URL] = []
     @Published var path: [URL] = []
     @Published var focus: Int = 0
+    /// User-curated shortcuts shown in the fixed カスタム column (far left).
+    /// The list holds plain file URLs; removing an entry never touches the file.
+    @Published var customItems: [URL] = []
 
     private var iconCache: [String: NSImage] = [:]
     private var contentsCache: [String: [LauncherItem]] = [:]
@@ -30,6 +33,9 @@ final class LauncherModel: ObservableObject {
             ]
             roots = dirs.compactMap { fm.urls(for: $0, in: .userDomainMask).first }
         }
+        if let savedCustom = UserDefaults.standard.array(forKey: "customItems") as? [String] {
+            customItems = savedCustom.map { URL(fileURLWithPath: $0) }
+        }
     }
 
     var numCols: Int { path.count + 1 }
@@ -44,12 +50,20 @@ final class LauncherModel: ObservableObject {
         // Must match PanelView exactly: 1pt padding on each side, the column
         // widths, and a 1pt divider between columns. dropFolder(atViewX:)
         // relies on this layout being slack-free.
-        var w: CGFloat = 2
+        // The fixed カスタム column (always wide) plus its divider come first.
+        var w: CGFloat = 2 + Self.wideWidth + 1
         for c in 0..<numCols {
             w += isWide(c) ? Self.wideWidth : Self.stripWidth
         }
         w += CGFloat(max(0, numCols - 1))
         return w
+    }
+
+    /// Whether a panel-content x-coordinate falls on the カスタム column
+    /// (the leftmost wide column, after the 1pt leading padding). Drops
+    /// there register shortcuts instead of moving files.
+    func isCustomArea(atViewX x: CGFloat) -> Bool {
+        x < 1 + Self.wideWidth
     }
 
     /// Which folder a drop at panel-content x-coordinate belongs to, walking
@@ -197,5 +211,54 @@ final class LauncherModel: ObservableObject {
 
     private func saveRoots() {
         UserDefaults.standard.set(roots.map { $0.path }, forKey: "roots")
+    }
+
+    // MARK: - カスタム column
+
+    func customLauncherItems() -> [LauncherItem] {
+        customItems.map { url in
+            let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
+            return LauncherItem(url: url, isDirectory: isDir)
+        }
+    }
+
+    /// Register dropped files/apps/folders as shortcuts. Duplicates are
+    /// skipped; the files themselves are never moved or copied.
+    func addCustomItems(_ urls: [URL]) {
+        var added = false
+        for url in urls where !customItems.contains(url) {
+            customItems.append(url)
+            added = true
+        }
+        if added { saveCustomItems() }
+    }
+
+    func addCustomViaPanel() {
+        let openPanel = NSOpenPanel()
+        openPanel.canChooseDirectories = true
+        openPanel.canChooseFiles = true
+        openPanel.allowsMultipleSelection = true
+        openPanel.prompt = "追加"
+        if openPanel.runModal() == .OK {
+            addCustomItems(openPanel.urls)
+        }
+    }
+
+    /// Remove a shortcut from the list. The file itself is untouched.
+    func removeCustomItem(_ item: LauncherItem) {
+        customItems.removeAll { $0 == item.url }
+        saveCustomItems()
+    }
+
+    func moveCustomItem(_ item: LauncherItem, up: Bool) {
+        guard let i = customItems.firstIndex(of: item.url) else { return }
+        let j = up ? i - 1 : i + 1
+        guard customItems.indices.contains(j) else { return }
+        customItems.swapAt(i, j)
+        saveCustomItems()
+    }
+
+    private func saveCustomItems() {
+        UserDefaults.standard.set(customItems.map { $0.path }, forKey: "customItems")
     }
 }

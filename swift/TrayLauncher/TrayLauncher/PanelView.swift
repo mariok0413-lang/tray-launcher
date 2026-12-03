@@ -10,6 +10,10 @@ struct PanelView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
+                customColumn()
+                Rectangle()
+                    .fill(Color.primary.opacity(0.08))
+                    .frame(width: 1)
                 ForEach(displayColumns, id: \.self) { col in
                     columnView(col)
                     if col != 0 {
@@ -53,6 +57,91 @@ struct PanelView: View {
 
     private var displayColumns: [Int] {
         Array((0..<model.numCols).reversed())
+    }
+
+    // MARK: - カスタム column (fixed, far left)
+
+    private func customColumn() -> some View {
+        let items = model.customLauncherItems()
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("カスタム")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button {
+                    model.addCustomViaPanel()
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.caption)
+                }
+                .buttonStyle(.plain)
+                .help("アプリやファイルを追加")
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if items.isEmpty {
+                        Text("アプリやファイルを\nここにドロップすると\n追加されます")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(10)
+                    }
+                    ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                        customRow(item, index: index, count: items.count)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .frame(width: LauncherModel.wideWidth)
+    }
+
+    private func customRow(_ item: LauncherItem, index: Int, count: Int) -> some View {
+        HStack(spacing: 6) {
+            Image(nsImage: model.icon(for: item, size: 20))
+            Text(item.name)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .background(selectedURL == item.url ? Color.blue.opacity(0.32) : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        // Finder方式は通常の列と同じ。ドロップの受け取りは行単位では行わず、
+        // 列の余白へのドロップ（ショートカット登録）を DropTargetView が担う。
+        .overlay {
+            DragSourceView(
+                url: item.url,
+                onSingleClick: { selectedURL = item.url },
+                onDoubleClick: {
+                    NSWorkspace.shared.open(item.url)
+                    onHide()
+                },
+                menuItems: customMenuItems(for: item, index: index, count: count),
+                onDragEnded: { _ in model.refresh() }
+            )
+        }
+    }
+
+    private func customMenuItems(for item: LauncherItem, index: Int, count: Int) -> [(title: String, action: () -> Void)] {
+        var items: [(title: String, action: () -> Void)] = [
+            (title: "場所を開く", action: { NSWorkspace.shared.open(item.url.deletingLastPathComponent()) })
+        ]
+        if index > 0 {
+            items.append((title: "上へ", action: { model.moveCustomItem(item, up: true) }))
+        }
+        if index < count - 1 {
+            items.append((title: "下へ", action: { model.moveCustomItem(item, up: false) }))
+        }
+        items.append((title: "カスタムから外す", action: { model.removeCustomItem(item) }))
+        return items
     }
 
     @ViewBuilder
