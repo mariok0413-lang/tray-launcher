@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>トレイランチャー | トレイ常駐のフォルダランチャー（Windows / Mac）</title>
-<meta name="description" content="トレイ常駐のフォルダ／ファイルランチャー。横アコーディオンでフォルダを素早くたどれます。無料・インストール不要。">
+<title>トレイランチャー / StowBoard | トレイ常駐のフォルダランチャー（Windows / Mac）</title>
+<meta name="description" content="トレイ常駐のフォルダ／ファイルランチャー。横アコーディオンでフォルダを素早くたどれます。Windows版はトレイランチャー、Mac版はStowBoard（ストウボード）。無料。">
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
@@ -107,21 +107,23 @@
   <header>
     <h1>トレイランチャー</h1>
     <p class="tagline">トレイ常駐のフォルダ／ファイルランチャー（Windows / Mac）<br>
-    横アコーディオンで、フォルダを素早くたどれます。</p>
+    横アコーディオンで、フォルダを素早くたどれます。<br>
+    Mac版は「StowBoard（ストウボード）」という名前になりました。</p>
   </header>
 
   <div class="tree">
     <section class="acc open">
       <button type="button" class="acc-head" aria-expanded="true">⬇ ダウンロード（無料）<span class="chev">▾</span></button>
       <div class="acc-panel"><div class="acc-inner download">
-        <p><a class="btn" id="dl-primary-ja" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows版をダウンロード</a></p>
+        <p><a class="btn" id="dl-primary-ja" href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher.exe">Windows版をダウンロード</a></p>
         <p class="meta" id="dl-note-ja"></p>
         <p>
           他のバージョン：
-          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> ／
-          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac（Appleシリコン）</a>
+          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher.exe">Windows（トレイランチャー）</a> ／
+          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/download/swift-v1.0.0/StowBoard.dmg">Mac（StowBoard）</a>
         </p>
-        <p class="meta">バージョン v0.6.10 ／ インストール不要</p>
+        <p class="meta">Windows版：トレイランチャー v0.6.10（インストール不要）／ Mac版：StowBoard v1.0.0</p>
+        <p class="meta">※ Mac版は名前が変わりました。これまでの「トレイランチャー（Mac版）」は、正式リリースに合わせて <strong>StowBoard（ストウボード）</strong> になりました。Windows版は引き続き「トレイランチャー」です。</p>
         <p class="meta">ダウンロード総数：<strong id="dl-total-ja">集計中…</strong> 回</p>
       </div></div>
     </section>
@@ -146,13 +148,13 @@
           <button type="button" class="subacc-head" aria-expanded="false">Mac<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ol>
-              <li>上のボタンからMac版のzipをダウンロード</li>
-              <li>zipをダブルクリックして解凍し、出てきた <strong>TrayAccordion</strong>（アプリ）を<strong>ホームフォルダなど、ダウンロードフォルダ以外の場所</strong>に置いてからダブルクリック（ダウンロードフォルダの中では、macOSの保護のためアプリ内アップデートが適用できません）</li>
-              <li>メニューバー右上にアイコンが出ます。アイコンをクリックして出るメニューの「開く / 閉じる」でパネルを出し入れします</li>
+              <li>上のボタンから <strong>StowBoard.dmg</strong> をダウンロードして開きます</li>
+              <li>開いた画面で <strong>StowBoard</strong> を「アプリケーション」フォルダへドラッグします</li>
+              <li>アプリケーションフォルダから StowBoard を開きます。メニューバー右上にアイコンが出て、クリックでパネルを出し入れできます</li>
             </ol>
-            <p>初回起動時に「"TrayAccordion"は開いていません」と表示されることがあります。
-            これは署名のない個人制作アプリに出る通常の確認です。その場合は
-            <strong>システム設定 → プライバシーとセキュリティ → 「このまま開く」</strong> を押してください。</p>
+            <p>初回起動時に「開発元を確認できないため開けません」と表示されることがあります。
+            これは署名のない個人制作アプリに出る通常の確認です。その場合は StowBoard を
+            <strong>右クリック →「開く」</strong> の順に操作してください（2回目からは普通に開けます）。</p>
           </div></div>
         </section>
       </div></div>
@@ -165,7 +167,8 @@
           <li>Windowsではタスクトレイのアイコンのクリックで、Macではメニューバーのアイコンのメニューから、パネルを出し入れできます</li>
           <li>新しいバージョンが出ると、アプリがお知らせしてその場で更新できます（起動時の自動確認＋パネルの「更新を確認」ボタン）</li>
           <li>フォルダをクリックで開く／もう一度クリックで閉じる</li>
-          <li>フォルダをパネルにドラッグ＆ドロップすると一覧に追加できます</li>
+          <li>フォルダの追加は、Windows版ではパネルへのドラッグ＆ドロップ、Mac版（StowBoard）では「フォルダを追加」ボタンから</li>
+          <li>Mac版（StowBoard）では、パネルの中でファイルをドラッグして、フォルダの間を移動できます</li>
           <li>OSのダークモードに合わせて配色が切り替わります</li>
           <li>OSの表示言語に合わせて、メニューやボタンの言語が日本語／英語に自動で切り替わります</li>
           <li>列にマウスを乗せると、その列が広がります（広がる列は2枚）</li>
@@ -188,28 +191,30 @@
     </section>
   </div>
 
-  <footer>トレイランチャー v0.6.10</footer>
+  <footer>トレイランチャー v0.6.10（Windows）／ StowBoard v1.0.0（Mac）</footer>
   </div>
 
   <div id="content-en" hidden>
   <header>
     <h1>Tray Launcher</h1>
     <p class="tagline">A folder &amp; file launcher that lives in your tray (Windows / Mac)<br>
-    Browse folders quickly with a horizontal accordion.</p>
+    Browse folders quickly with a horizontal accordion.<br>
+    The Mac version has a new name: <strong>StowBoard</strong>.</p>
   </header>
 
   <div class="tree">
     <section class="acc open">
       <button type="button" class="acc-head" aria-expanded="true">⬇ Download (Free)<span class="chev">▾</span></button>
       <div class="acc-panel"><div class="acc-inner download">
-        <p><a class="btn" id="dl-primary-en" href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Download for Windows</a></p>
+        <p><a class="btn" id="dl-primary-en" href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher.exe">Download for Windows</a></p>
         <p class="meta" id="dl-note-en"></p>
         <p>
           Other versions:
-          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher.exe">Windows</a> /
-          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/tray-launcher-mac-arm64.zip">Mac (Apple Silicon)</a>
+          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher.exe">Windows (Tray Launcher)</a> /
+          <a href="https://github.com/mariok0413-lang/tray-launcher/releases/download/swift-v1.0.0/StowBoard.dmg">Mac (StowBoard)</a>
         </p>
-        <p class="meta">Version v0.6.10 / No installation required</p>
+        <p class="meta">Windows: Tray Launcher v0.6.10 (no installation required) / Mac: StowBoard v1.0.0</p>
+        <p class="meta">Note: the Mac version has been renamed. What used to be "Tray Launcher for Mac" is now <strong>StowBoard</strong> as of its first stable release. The Windows version keeps the name Tray Launcher.</p>
         <p class="meta">Total downloads: <strong id="dl-total-en">Counting…</strong></p>
       </div></div>
     </section>
@@ -234,13 +239,13 @@
           <button type="button" class="subacc-head" aria-expanded="false">Mac<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ol>
-              <li>Download the Mac zip from the button above</li>
-              <li>Double-click the zip to unzip it, place <strong>TrayAccordion</strong> (the app) <strong>outside the Downloads folder</strong> (for example in your home folder), then double-click it. (Inside the Downloads folder, macOS protection prevents in-app updates from being applied.)</li>
-              <li>An icon appears at the top right of the menu bar. Click it and use "Open / Close" in the menu to show or hide the panel</li>
+              <li>Download <strong>StowBoard.dmg</strong> from the button above and open it</li>
+              <li>Drag <strong>StowBoard</strong> into the Applications folder in the window that appears</li>
+              <li>Open StowBoard from the Applications folder. An icon appears at the top right of the menu bar; click it to show or hide the panel</li>
             </ol>
-            <p>The first time you open it, macOS may say the app is not opened.
+            <p>The first time you open it, macOS may say it cannot be opened because the developer cannot be verified.
             This is the standard confirmation shown for unsigned apps made by individuals. If you see it,
-            go to <strong>System Settings → Privacy &amp; Security → "Open Anyway"</strong>.</p>
+            <strong>right-click StowBoard and choose "Open"</strong> (from the second time on, it opens normally).</p>
           </div></div>
         </section>
       </div></div>
@@ -253,7 +258,8 @@
           <li>Show or hide the panel from the tray icon: click on Windows, or use the icon's menu on Mac</li>
           <li>When a new version is released, the app lets you know and updates right there (automatic check at launch, plus a "Check for updates" button in the panel)</li>
           <li>Click a folder to open it, click again to close it</li>
-          <li>Drag &amp; drop folders onto the panel to add them to the list</li>
+          <li>Add folders by drag &amp; drop onto the panel (Windows), or with the "Add folder" button (Mac / StowBoard)</li>
+          <li>On Mac (StowBoard), drag files inside the panel to move them between folders</li>
           <li>Colors follow your OS dark mode setting</li>
           <li>Menus and buttons automatically follow your OS language (Japanese / English)</li>
           <li>Hovering over a column expands it (two columns stay wide)</li>
@@ -277,15 +283,15 @@
     </section>
   </div>
 
-  <footer>Tray Launcher v0.6.10</footer>
+  <footer>Tray Launcher v0.6.10 (Windows) / StowBoard v1.0.0 (Mac)</footer>
   </div>
 </main>
 <script>
   // 言語切り替え：保存済みの選択 > ブラウザの言語（日本語なら日本語、それ以外は英語）
   (() => {
     const TITLES = {
-      ja: 'トレイランチャー | トレイ常駐のフォルダランチャー（Windows / Mac）',
-      en: 'Tray Launcher | A tray-resident folder launcher (Windows / Mac)'
+      ja: 'トレイランチャー / StowBoard | トレイ常駐のフォルダランチャー（Windows / Mac）',
+      en: 'Tray Launcher / StowBoard | A tray-resident folder launcher (Windows / Mac)'
     };
     const apply = (lang) => {
       document.getElementById('content-ja').hidden = lang !== 'ja';
@@ -317,23 +323,24 @@
 
   // 環境に合わせてメインボタンを切り替える（判定できない場合はWindows版のまま）
   (async () => {
-    const DL = 'https://github.com/mariok0413-lang/tray-launcher/releases/latest/download/';
+    const WIN_URL = 'https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.10/tray-launcher.exe';
+    const MAC_URL = 'https://github.com/mariok0413-lang/tray-launcher/releases/download/swift-v1.0.0/StowBoard.dmg';
     const ua = navigator.userAgent || '';
-    const setBtn = (suffix, file, label, noteText) => {
+    const setBtn = (suffix, url, label, noteText) => {
       const btn = document.getElementById('dl-primary-' + suffix);
       const note = document.getElementById('dl-note-' + suffix);
-      btn.href = DL + file;
+      btn.href = url;
       btn.textContent = label;
       note.textContent = noteText;
     };
     if (/Windows/i.test(ua)) {
-      setBtn('ja', 'tray-launcher.exe', 'Windows版をダウンロード', 'お使いのWindowsに合わせて表示しています');
-      setBtn('en', 'tray-launcher.exe', 'Download for Windows', 'Shown for your Windows PC');
+      setBtn('ja', WIN_URL, 'Windows版をダウンロード', 'お使いのWindowsに合わせて表示しています');
+      setBtn('en', WIN_URL, 'Download for Windows', 'Shown for your Windows PC');
       return;
     }
     if (/Macintosh|Mac OS X/i.test(ua)) {
-      setBtn('ja', 'tray-launcher-mac-arm64.zip', 'Mac版をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
-      setBtn('en', 'tray-launcher-mac-arm64.zip', 'Download for Mac', 'Shown for your Mac. If that\'s not right, use "Other versions" below');
+      setBtn('ja', MAC_URL, 'Mac版 StowBoard をダウンロード', 'お使いのMacに合わせて表示しています。違う場合は下の「他のバージョン」からどうぞ');
+      setBtn('en', MAC_URL, 'Download StowBoard for Mac', 'Shown for your Mac. If that\'s not right, use "Other versions" below');
     }
   })();
 
