@@ -222,13 +222,25 @@ final class LauncherModel: ObservableObject {
         }
     }
 
+    /// URLs read from a drag pasteboard can carry a file-reference form
+    /// (verified 2026-12-03: such an item shows fine, but Finder refuses
+    /// it as a drag source — the drag travels, no target ever highlights).
+    /// Convert to a plain path-based URL before the address is kept.
+    static func normalizedFileURL(_ url: URL) -> URL {
+        let pathURL = (url as NSURL).filePathURL as URL? ?? url
+        return pathURL.standardizedFileURL
+    }
+
     /// Register dropped files/apps/folders as shortcuts. Duplicates are
     /// skipped; the files themselves are never moved or copied.
     func addCustomItems(_ urls: [URL]) {
         var added = false
-        for url in urls where !customItems.contains(url) {
-            customItems.append(url)
-            added = true
+        for raw in urls {
+            let url = Self.normalizedFileURL(raw)
+            if !customItems.contains(url) {
+                customItems.append(url)
+                added = true
+            }
         }
         if added { saveCustomItems() }
     }
