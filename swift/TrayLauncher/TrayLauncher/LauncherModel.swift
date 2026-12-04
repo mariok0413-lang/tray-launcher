@@ -1,11 +1,25 @@
 import AppKit
 import Combine
+import SwiftUI
 
 struct LauncherItem: Identifiable {
     let url: URL
     let isDirectory: Bool
     var id: String { url.path }
     var name: String { url.lastPathComponent }
+}
+
+/// One memo in the メモ tab. The title shown in the list is the first
+/// line of the text; the rest is the body, revealed by expanding the
+/// row (accordion style, as the user sketched: メモ１ → 本文).
+struct MemoItem: Codable, Identifiable, Equatable {
+    var id: UUID
+    var text: String
+    var title: String {
+        let firstLine = text.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? ""
+        let trimmed = firstLine.trimmingCharacters(in: .whitespaces)
+        return trimmed.isEmpty ? "無題のメモ" : trimmed
+    }
 }
 
 final class LauncherModel: ObservableObject {
@@ -23,10 +37,17 @@ final class LauncherModel: ObservableObject {
     enum FilesPanel: String { case folder, custom }
     @Published var currentTab: PanelTab = .files
     @Published var filesPanel: FilesPanel = .folder
-    /// Free-text memo shown in the メモ tab. Saved on every edit.
-    @Published var memoText: String = "" {
-        didSet { UserDefaults.standard.set(memoText, forKey: "memoText") }
+    /// Memos shown in the メモ tab as a title list; each expands in
+    /// place to reveal its body editor. Saved on every edit.
+    @Published var memos: [MemoItem] = [] {
+        didSet {
+            if let data = try? JSONEncoder().encode(memos) {
+                UserDefaults.standard.set(data, forKey: "memos")
+            }
+        }
     }
+    /// The memo currently expanded in the list (one at a time).
+    @Published var expandedMemoID: UUID?
 
     /// Width of the right-edge panel selector strip.
     static let selectorWidth: CGFloat = 30
@@ -61,7 +82,50 @@ final class LauncherModel: ObservableObject {
            let panel = FilesPanel(rawValue: p) {
             filesPanel = panel
         }
-        memoText = UserDefaults.standard.string(forKey: "memoText") ?? ""
+        if let data = UserDefaults.standard.data(forKey: "memos"),
+           let decoded = try? JSONDecoder().decode([MemoItem].self, from: data) {
+            memos = decoded
+        } else if let legacy = UserDefaults.standard.string(forKey: "memoText"),
+                  !legacy.isEmpty {
+            // Migrate the single v1.2.0 memo into the list.
+            memos = [MemoItem(id: UUID(), text: legacy)]
+        }
+    }
+
+    // MARK: - Memos
+
+    func memoBinding(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: { self.memos.first(where: { $0.id == id })?.text ?? "" },
+            set: { newValue in
+                guard let i = self.memos.firstIndex(where: { $0.id == id }) else { return }
+                self.memos[i].text = newValue
+            })
+    }
+
+    /// The "+" button: add a fresh memo at the top, expand it, and put
+    /// the editor into typing mode.
+    func addMemo() {
+        let item = MemoItem(id: UUID(), text: "")
+        memos.insert(item, at: 0)
+        expandedMemoID = item.id
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
+        }
+    }
+
+    func deleteMemo(_ id: UUID) {
+        memos.removeAll { $0.id == id }
+        if expandedMemoID == id { expandedMemoID = nil }
+    }
+
+    func moveMemo(draggedID: UUID, before targetID: UUID) {
+        guard draggedID != targetID,
+              let from = memos.firstIndex(where: { $0.id == draggedID }),
+              memos.contains(where: { $0.id == targetID }) else { return }
+        let item = memos.remove(at: from)
+        let insertion = memos.firstIndex(where: { $0.id == targetID }) ?? memos.count
+        memos.insert(item, at: insertion)
     }
 
     var isFolderPanelActive: Bool { currentTab == .files && filesPanel == .folder }

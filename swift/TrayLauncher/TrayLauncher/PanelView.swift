@@ -163,11 +163,11 @@ struct PanelView: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(.secondary)
                 Spacer()
-                // The "+" button is the trigger that puts the memo
-                // editor into typing mode (user's chosen interaction:
-                // focus fires when this button is pressed).
+                // The "+" button adds a memo and puts its editor into
+                // typing mode (user's chosen interaction: focus fires
+                // when this button is pressed).
                 Button {
-                    NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
+                    model.addMemo()
                 } label: {
                     Image(systemName: "plus")
                         .font(.caption)
@@ -175,16 +175,77 @@ struct PanelView: View {
                         .padding(4)
                 }
                 .buttonStyle(.plain)
-                .help("メモを書く")
+                .help("メモを追加")
             }
             .padding(.horizontal, 10)
             .padding(.top, 8)
             .padding(.bottom, 4)
-            MemoEditor(text: $model.memoText)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.horizontal, 6)
+            ScrollView {
+                VStack(spacing: 6) {
+                    if model.memos.isEmpty {
+                        Text("メモはまだありません。「＋」で追加できます。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 12)
+                    }
+                    ForEach(model.memos) { memo in
+                        memoRow(memo)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+            }
         }
         .frame(width: LauncherModel.memoPanelWidth)
+    }
+
+    /// One memo in the list: the title row always shows; the body
+    /// editor appears underneath while expanded (accordion style).
+    private func memoRow(_ memo: MemoItem) -> some View {
+        let expanded = model.expandedMemoID == memo.id
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                model.expandedMemoID = expanded ? nil : memo.id
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text(memo.title)
+                        .lineLimit(1)
+                    Spacer()
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 7)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if expanded {
+                MemoEditor(text: model.memoBinding(memo.id))
+                    .frame(height: 150)
+                    .padding(.horizontal, 4)
+                HStack {
+                    Spacer()
+                    Button(role: .destructive) {
+                        model.deleteMemo(memo.id)
+                    } label: {
+                        Text("削除")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 6)
+                }
+            }
+        }
+        .background(Color.primary.opacity(0.05))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        // NOTE: no SwiftUI drag & drop here. This codebase avoids
+        // SwiftUI drag sessions entirely (they were left unconcluded
+        // on the user's machine in the v1.1.0 custom-column work);
+        // all dragging goes through the AppKit DragSourceView /
+        // DropTargetView pair. Memo reordering will be built on that
+        // same foundation in a later step.
     }
 
     private var displayColumns: [Int] {
