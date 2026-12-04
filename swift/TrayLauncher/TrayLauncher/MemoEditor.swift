@@ -85,9 +85,9 @@ struct MemoEditor: NSViewRepresentable {
 
         init(text: Binding<String>) { self.text = text }
 
-        /// The memo tab button (and the panel opening on the memo tab)
-        /// posts this notification; focus is claimed from that reliable
-        /// user-action trigger, as the user suggested.
+        /// The memo panel's "+" (add) button posts this notification;
+        /// focus is claimed from that reliable user-action trigger,
+        /// as the user directed.
         func startObserving() {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(focusRequested),
@@ -161,6 +161,6 @@ final class ActivatingTextView: NSTextView {
 
 extension Notification.Name {
     /// Posted when the memo editor should take keyboard focus: the memo
-    /// tab was selected, or the panel opened while on the memo tab.
+    /// panel's "+" (add) button was pressed.
     static let memoFocusRequested = Notification.Name("StowBoardMemoFocusRequested")
 }

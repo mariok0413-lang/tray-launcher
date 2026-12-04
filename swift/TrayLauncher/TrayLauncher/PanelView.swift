@@ -137,14 +137,6 @@ struct PanelView: View {
         let selected = model.currentTab == tab
         return Button {
             model.selectTab(tab)
-            if tab == .memo {
-                // Fire the memo editor's focus claim from this button
-                // press — the one event guaranteed to reach the app —
-                // once the memo view has had a moment to appear.
-                DispatchQueue.main.async {
-                    NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
-                }
-            }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: systemName)
@@ -165,13 +157,29 @@ struct PanelView: View {
 
     private func memoPanel() -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("メモ")
-                .font(.caption)
-                .fontWeight(.semibold)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 10)
-                .padding(.top, 8)
-                .padding(.bottom, 4)
+            HStack {
+                Text("メモ")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                // The "+" button is the trigger that puts the memo
+                // editor into typing mode (user's chosen interaction:
+                // focus fires when this button is pressed).
+                Button {
+                    NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .padding(4)
+                }
+                .buttonStyle(.plain)
+                .help("メモを書く")
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
             MemoEditor(text: $model.memoText)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.horizontal, 6)
