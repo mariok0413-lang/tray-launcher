@@ -165,6 +165,7 @@ struct PanelView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 4)
             MemoEditor(text: $model.memoText)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(.horizontal, 6)
         }
         .frame(width: LauncherModel.memoPanelWidth)

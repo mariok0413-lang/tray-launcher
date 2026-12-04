@@ -70,12 +70,30 @@ struct MemoEditor: NSViewRepresentable {
     }
 }
 
-/// NSTextView that pulls the app forward when clicked, so the
-/// non-activating panel actually becomes key and receives keystrokes.
+/// NSTextView that pulls the app forward and takes keyboard focus
+/// itself. The non-activating panel alone never made it first
+/// responder: the first fix (activate on click) stopped keystrokes
+/// leaking to other apps, but typed text still went nowhere because
+/// no view was the first responder (verified 2026-12-04, second
+/// recording). So focus is now claimed explicitly, both when the
+/// view appears (memo tab shown) and on every mouse down.
 final class ActivatingTextView: NSTextView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.claimFocus()
+        }
+    }
+
     override func mouseDown(with event: NSEvent) {
+        claimFocus()
+        super.mouseDown(with: event)
+    }
+
+    private func claimFocus() {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
-        super.mouseDown(with: event)
+        window?.makeFirstResponder(self)
     }
 }
