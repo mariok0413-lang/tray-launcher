@@ -1,0 +1,81 @@
+import AppKit
+import SwiftUI
+
+/// AppKit text view for the memo panel. SwiftUI's TextEditor could not
+/// take keyboard focus inside the non-activating menu-bar panel
+/// (verified on the user's machine 2026-12-04: clicking the memo area
+/// never produced a caret, keystrokes leaked to the frontmost app, and
+/// nothing was ever saved). This wraps a real NSTextView instead:
+/// clicking it activates the app so keystrokes land here, and the text
+/// syncs back on every committed change, IME confirmations included.
+struct MemoEditor: NSViewRepresentable {
+    @Binding var text: String
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let scrollView = NSScrollView()
+        scrollView.hasVerticalScroller = true
+        scrollView.drawsBackground = false
+        scrollView.borderType = .noBorder
+
+        let textView = ActivatingTextView()
+        textView.delegate = context.coordinator
+        textView.isRichText = false
+        textView.font = .systemFont(ofSize: NSFont.systemFontSize)
+        textView.textColor = .labelColor
+        textView.drawsBackground = false
+        textView.isAutomaticQuoteSubstitutionEnabled = false
+        textView.isAutomaticDashSubstitutionEnabled = false
+        textView.allowsUndo = true
+        textView.string = text
+        textView.textContainerInset = NSSize(width: 6, height: 6)
+        // Let the text view fill the scroll view and wrap at its width.
+        textView.isHorizontallyResizable = false
+        textView.isVerticallyResizable = true
+        textView.autoresizingMask = [.width]
+        textView.textContainer?.widthTracksTextView = true
+
+        scrollView.documentView = textView
+        context.coordinator.textView = textView
+        return scrollView
+    }
+
+    func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        guard let textView = context.coordinator.textView else { return }
+        if textView.string != text && !textView.hasMarkedText() {
+            textView.string = text
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextViewDelegate {
+        var text: Binding<String>
+        weak var textView: NSTextView?
+
+        init(text: Binding<String>) { self.text = text }
+
+        func textDidChange(_ notification: Notification) {
+            guard let tv = notification.object as? NSTextView else { return }
+            // While the IME is composing (marked text), the string is not
+            // final; the confirming change syncs right after.
+            if !tv.hasMarkedText() {
+                text.wrappedValue = tv.string
+            }
+        }
+
+        func textDidEndEditing(_ notification: Notification) {
+            guard let tv = notification.object as? NSTextView else { return }
+            text.wrappedValue = tv.string
+        }
+    }
+}
+
+/// NSTextView that pulls the app forward when clicked, so the
+/// non-activating panel actually becomes key and receives keystrokes.
+final class ActivatingTextView: NSTextView {
+    override func mouseDown(with event: NSEvent) {
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+        super.mouseDown(with: event)
+    }
+}

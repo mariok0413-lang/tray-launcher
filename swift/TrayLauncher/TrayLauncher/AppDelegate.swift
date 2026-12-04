@@ -196,6 +196,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let w = model.panelWidth
         let h = min(520, vf.height - 16)
         let frame = NSRect(x: vf.maxX - w - 8, y: vf.maxY - h, width: w, height: h)
+        // objectWillChange also fires for changes that don't affect the
+        // frame (e.g. every memo keystroke). Re-laying out then would
+        // animate the window under the user's cursor while typing.
+        if panel.isVisible && panel.frame == frame { return }
         if panel.isVisible {
             NSAnimationContext.runAnimationGroup { ctx in
                 ctx.duration = 0.25
