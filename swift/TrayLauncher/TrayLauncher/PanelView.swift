@@ -93,7 +93,7 @@ struct PanelView: View {
                                selected: model.filesPanel == .folder) {
                     model.selectFilesPanel(.folder)
                 }
-                selectorButton(systemName: "star.fill", label: "カスタム",
+                selectorButton(systemName: "star.fill", label: "お気に入り",
                                selected: model.filesPanel == .custom) {
                     model.selectFilesPanel(.custom)
                 }
@@ -258,7 +258,7 @@ struct PanelView: View {
         let items = model.customLauncherItems()
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("カスタム")
+                Text("お気に入り")
                     .font(.caption)
                     .fontWeight(.semibold)
                     .foregroundStyle(.secondary)
@@ -333,7 +333,7 @@ struct PanelView: View {
         if index < count - 1 {
             items.append((title: "下へ", action: { model.moveCustomItem(item, up: false) }))
         }
-        items.append((title: "カスタムから外す", action: { model.removeCustomItem(item) }))
+        items.append((title: "お気に入りから外す", action: { model.removeCustomItem(item) }))
         return items
     }
 
