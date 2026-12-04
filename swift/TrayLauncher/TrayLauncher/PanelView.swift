@@ -10,22 +10,17 @@ struct PanelView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 0) {
-                customColumn()
+                content
                 Rectangle()
                     .fill(Color.primary.opacity(0.08))
                     .frame(width: 1)
-                ForEach(displayColumns, id: \.self) { col in
-                    columnView(col)
-                    if col != 0 {
-                        Rectangle()
-                            .fill(Color.primary.opacity(0.08))
-                            .frame(width: 1)
-                    }
-                }
+                selectorStrip()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-            .animation(.easeOut(duration: 0.3), value: model.focus)
-            .animation(.easeOut(duration: 0.3), value: model.path)
+
+            Divider()
+
+            tabBar()
 
             Divider()
 
@@ -55,13 +50,135 @@ struct PanelView: View {
         // ドロップしても何も起きなくなるため付けないこと。
     }
 
+    // MARK: - Content switching （①パネル）
+
+    @ViewBuilder
+    private var content: some View {
+        switch model.currentTab {
+        case .files:
+            switch model.filesPanel {
+            case .folder:
+                folderContent
+            case .custom:
+                customPanel()
+            }
+        case .memo:
+            memoPanel()
+        }
+    }
+
+    private var folderContent: some View {
+        HStack(spacing: 0) {
+            ForEach(displayColumns, id: \.self) { col in
+                columnView(col)
+                if col != 0 {
+                    Rectangle()
+                        .fill(Color.primary.opacity(0.08))
+                        .frame(width: 1)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .animation(.easeOut(duration: 0.3), value: model.focus)
+        .animation(.easeOut(duration: 0.3), value: model.path)
+    }
+
+    // MARK: - Panel selector （④パネルセレクター, right edge)
+
+    private func selectorStrip() -> some View {
+        VStack(spacing: 6) {
+            switch model.currentTab {
+            case .files:
+                selectorButton(systemName: "folder.fill", label: "フォルダ",
+                               selected: model.filesPanel == .folder) {
+                    model.selectFilesPanel(.folder)
+                }
+                selectorButton(systemName: "star.fill", label: "カスタム",
+                               selected: model.filesPanel == .custom) {
+                    model.selectFilesPanel(.custom)
+                }
+            case .memo:
+                selectorButton(systemName: "note.text", label: "メモ",
+                               selected: true) {}
+            }
+            Spacer()
+        }
+        .padding(.vertical, 8)
+        .frame(width: LauncherModel.selectorWidth)
+    }
+
+    private func selectorButton(systemName: String, label: String, selected: Bool,
+                                action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 13))
+                .frame(width: 24, height: 24)
+                .background(selected ? Color.blue.opacity(0.32) : Color.clear)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+    }
+
+    // MARK: - Bottom tabs （③タブ）
+
+    private func tabBar() -> some View {
+        HStack(spacing: 8) {
+            tabButton(.files, title: "フォルダ", systemName: "folder")
+            tabButton(.memo, title: "メモ", systemName: "note.text")
+            Spacer()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+
+    private func tabButton(_ tab: LauncherModel.PanelTab, title: String, systemName: String) -> some View {
+        let selected = model.currentTab == tab
+        return Button {
+            model.selectTab(tab)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: systemName)
+                    .font(.caption)
+                Text(title)
+                    .font(.caption)
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(selected ? Color.blue.opacity(0.32) : Color.primary.opacity(0.06))
+            .clipShape(Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Memo panel
+
+    private func memoPanel() -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("メモ")
+                .font(.caption)
+                .fontWeight(.semibold)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 10)
+                .padding(.top, 8)
+                .padding(.bottom, 4)
+            TextEditor(text: $model.memoText)
+                .font(.body)
+                .scrollContentBackground(.hidden)
+                .padding(.horizontal, 6)
+        }
+        .frame(width: LauncherModel.memoPanelWidth)
+    }
+
     private var displayColumns: [Int] {
         Array((0..<model.numCols).reversed())
     }
 
-    // MARK: - カスタム column (fixed, far left)
+    // MARK: - カスタム panel (in the フォルダ tab, via the selector)
 
-    private func customColumn() -> some View {
+    private func customPanel() -> some View {
         let items = model.customLauncherItems()
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -98,7 +215,7 @@ struct PanelView: View {
                 .padding(.vertical, 4)
             }
         }
-        .frame(width: LauncherModel.wideWidth)
+        .frame(width: LauncherModel.customPanelWidth)
     }
 
     private func customRow(_ item: LauncherItem, index: Int, count: Int) -> some View {
@@ -115,7 +232,7 @@ struct PanelView: View {
         .background(selectedURL == item.url ? Color.blue.opacity(0.32) : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         // Finder方式は通常の列と同じ。ドロップの受け取りは行単位では行わず、
-        // 列の余白へのドロップ（ショートカット登録）を DropTargetView が担う。
+        // パネルの余白へのドロップ（ショートカット登録）を DropTargetView が担う。
         .overlay {
             DragSourceView(
                 url: item.url,

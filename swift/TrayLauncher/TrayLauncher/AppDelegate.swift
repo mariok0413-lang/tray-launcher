@@ -99,8 +99,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let dropView = DropTargetView()
         dropView.resolveFolder = { [weak self] point, viewWidth in
             guard let self else { return nil }
-            return self.model.dropFolder(atViewX: point.x, viewWidth: viewWidth)
-                ?? self.model.focusedFolder
+            if let folder = self.model.dropFolder(atViewX: point.x, viewWidth: viewWidth) {
+                return folder
+            }
+            // The focused-folder fallback applies only while the folder
+            // panel is shown; on other panels a stray drop must not move
+            // files into a folder the user isn't looking at.
+            return self.model.isFolderPanelActive ? self.model.focusedFolder : nil
         }
         dropView.onDropMove = { [weak self] urls, folder in
             guard let self else { return }
