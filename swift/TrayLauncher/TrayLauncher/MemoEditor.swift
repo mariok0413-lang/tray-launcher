@@ -19,7 +19,13 @@ struct MemoEditor: NSViewRepresentable {
         scrollView.drawsBackground = false
         scrollView.borderType = .noBorder
 
-        let textView = ActivatingTextView()
+        // The text view MUST be given an explicit size: created with a
+        // zero frame it stays zero-sized inside the scroll view, so
+        // clicks land on the scroll view's background instead of the
+        // text and even focused input renders nowhere (the actual cause
+        // of the "still cannot type" result on 2026-12-04, fix 3).
+        let initialSize = NSSize(width: 300, height: 400)
+        let textView = ActivatingTextView(frame: NSRect(origin: .zero, size: initialSize))
         textView.delegate = context.coordinator
         textView.isRichText = false
         textView.font = .systemFont(ofSize: NSFont.systemFontSize)
@@ -30,10 +36,16 @@ struct MemoEditor: NSViewRepresentable {
         textView.allowsUndo = true
         textView.string = text
         textView.textContainerInset = NSSize(width: 6, height: 6)
-        // Let the text view fill the scroll view and wrap at its width.
+        // Fill the scroll view's width, grow vertically with content,
+        // and never be shorter than the visible area.
+        textView.minSize = NSSize(width: 0, height: initialSize.height)
+        textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude,
+                                  height: CGFloat.greatestFiniteMagnitude)
         textView.isHorizontallyResizable = false
         textView.isVerticallyResizable = true
         textView.autoresizingMask = [.width]
+        textView.textContainer?.containerSize = NSSize(width: initialSize.width,
+                                                        height: CGFloat.greatestFiniteMagnitude)
         textView.textContainer?.widthTracksTextView = true
 
         scrollView.documentView = textView
@@ -43,6 +55,20 @@ struct MemoEditor: NSViewRepresentable {
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
         guard let textView = context.coordinator.textView else { return }
+        // Keep the text view at least as tall as the visible area so the
+        // whole memo surface stays clickable/editable. Longer content
+        // grows it further via the text system; never shrink it here.
+        let contentSize = scrollView.contentSize
+        if contentSize.width > 0
+            && (textView.frame.width != contentSize.width
+                || textView.frame.height < contentSize.height) {
+            textView.frame = NSRect(
+                origin: .zero,
+                size: NSSize(width: contentSize.width,
+                             height: max(contentSize.height, textView.frame.height)))
+            textView.textContainer?.containerSize = NSSize(
+                width: contentSize.width, height: CGFloat.greatestFiniteMagnitude)
+        }
         if textView.string != text && !textView.hasMarkedText() {
             textView.string = text
         }
