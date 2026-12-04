@@ -13,6 +13,10 @@ struct MemoEditor: NSViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
+    static func dismantleNSView(_ scrollView: NSScrollView, coordinator: Coordinator) {
+        coordinator.stopObserving()
+    }
+
     func makeNSView(context: Context) -> NSScrollView {
         let scrollView = NSScrollView()
         scrollView.hasVerticalScroller = true
@@ -50,6 +54,7 @@ struct MemoEditor: NSViewRepresentable {
 
         scrollView.documentView = textView
         context.coordinator.textView = textView
+        context.coordinator.startObserving()
         return scrollView
     }
 
@@ -80,6 +85,23 @@ struct MemoEditor: NSViewRepresentable {
 
         init(text: Binding<String>) { self.text = text }
 
+        /// The memo tab button (and the panel opening on the memo tab)
+        /// posts this notification; focus is claimed from that reliable
+        /// user-action trigger, as the user suggested.
+        func startObserving() {
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(focusRequested),
+                name: .memoFocusRequested, object: nil)
+        }
+
+        func stopObserving() {
+            NotificationCenter.default.removeObserver(self, name: .memoFocusRequested, object: nil)
+        }
+
+        @objc private func focusRequested() {
+            (textView as? ActivatingTextView)?.claimFocusWithRetry()
+        }
+
         func textDidChange(_ notification: Notification) {
             guard let tv = notification.object as? NSTextView else { return }
             // While the IME is composing (marked text), the string is not
@@ -108,13 +130,26 @@ final class ActivatingTextView: NSTextView {
         super.viewDidMoveToWindow()
         guard window != nil else { return }
         DispatchQueue.main.async { [weak self] in
-            self?.claimFocus()
+            self?.claimFocusWithRetry()
         }
     }
 
     override func mouseDown(with event: NSEvent) {
-        claimFocus()
+        claimFocusWithRetry()
         super.mouseDown(with: event)
+    }
+
+    /// Claim keyboard focus, retrying briefly until it sticks. A single
+    /// attempt can land before the panel has finished becoming key or
+    /// before the view is fully installed; the retry loop (a fraction
+    /// of a second) makes the claim reliable without user effort.
+    func claimFocusWithRetry(_ attemptsLeft: Int = 12) {
+        guard let window, window.isVisible else { return }
+        claimFocus()
+        if window.firstResponder === self || attemptsLeft <= 0 { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            self?.claimFocusWithRetry(attemptsLeft - 1)
+        }
     }
 
     private func claimFocus() {
@@ -122,4 +157,10 @@ final class ActivatingTextView: NSTextView {
         window?.makeKeyAndOrderFront(nil)
         window?.makeFirstResponder(self)
     }
+}
+
+extension Notification.Name {
+    /// Posted when the memo editor should take keyboard focus: the memo
+    /// tab was selected, or the panel opened while on the memo tab.
+    static let memoFocusRequested = Notification.Name("StowBoardMemoFocusRequested")
 }

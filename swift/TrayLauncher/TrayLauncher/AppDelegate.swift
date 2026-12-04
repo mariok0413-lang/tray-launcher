@@ -183,6 +183,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         layoutPanel()
         panel.orderFrontRegardless()
         installMonitor()
+        if model.currentTab == .memo {
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
+            }
+        }
     }
 
     private func hidePanel() {

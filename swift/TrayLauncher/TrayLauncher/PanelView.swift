@@ -137,6 +137,14 @@ struct PanelView: View {
         let selected = model.currentTab == tab
         return Button {
             model.selectTab(tab)
+            if tab == .memo {
+                // Fire the memo editor's focus claim from this button
+                // press — the one event guaranteed to reach the app —
+                // once the memo view has had a moment to appear.
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
+                }
+            }
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: systemName)
