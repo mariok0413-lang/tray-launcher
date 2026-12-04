@@ -65,6 +65,18 @@ final class DropTargetView: NSView {
     }
 }
 
+/// A borderless panel refuses key-window status by default, which
+/// makes text input impossible: key events have no key window to go
+/// to, so no first responder ever engages — no caret, no focus, no
+/// typing. Every focus measure (app activation, makeFirstResponder,
+/// retry loops, explicit sizing) failed on the user's machine for
+/// exactly this reason (2026-12-04, four test recordings). This
+/// subclass opts the panel back into key/main eligibility.
+final class KeyablePanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var panel: NSPanel!
@@ -84,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
 
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 520),
+        panel = KeyablePanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 520),
                         styleMask: [.borderless, .nonactivatingPanel],
                         backing: .buffered, defer: false)
         panel.isFloatingPanel = true
