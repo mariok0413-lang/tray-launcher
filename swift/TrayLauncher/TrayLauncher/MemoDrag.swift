@@ -31,6 +31,9 @@ struct MemoDragSourceView: NSViewRepresentable {
     /// Another memo was dropped on this row: move it before this row.
     var onDropReorder: (UUID) -> Void
     var onHoverChange: (Bool) -> Void
+    /// The drag session started / ended (drives the all-folders
+    /// drop list in the chip area).
+    var onDragStateChange: (Bool) -> Void
 
     func makeNSView(context: Context) -> MemoDragView {
         let view = MemoDragView()
@@ -48,6 +51,7 @@ struct MemoDragSourceView: NSViewRepresentable {
         view.onToggle = onToggle
         view.onDropReorder = onDropReorder
         view.onHoverChange = onHoverChange
+        view.onDragStateChange = onDragStateChange
     }
 }
 
@@ -57,6 +61,7 @@ final class MemoDragView: NSView, NSDraggingSource {
     var onToggle: (() -> Void)?
     var onDropReorder: ((UUID) -> Void)?
     var onHoverChange: ((Bool) -> Void)?
+    var onDragStateChange: ((Bool) -> Void)?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -142,6 +147,14 @@ final class MemoDragView: NSView, NSDraggingSource {
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
         [.move, .copy]
+    }
+
+    func draggingSession(_ session: NSDraggingSession, beganAt screenPoint: NSPoint) {
+        onDragStateChange?(true)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        onDragStateChange?(false)
     }
 }
 

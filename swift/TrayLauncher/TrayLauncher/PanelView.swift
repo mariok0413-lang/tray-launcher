@@ -257,6 +257,27 @@ struct PanelView: View {
     /// 30pt strip cannot show readable names (user's design).
     @ViewBuilder
     private func memoChipRows() -> some View {
+        if model.isDraggingMemo {
+            // During a memo drag, every folder becomes a drop target,
+            // labelled with its full path, so the destination can be
+            // picked at any hierarchy level without navigating first.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    folderChip(name: "未整理", folderId: nil)
+                    ForEach(model.allFoldersWithPaths, id: \.folder.id) { entry in
+                        folderChip(name: entry.folder.name, folderId: entry.folder.id, label: entry.path)
+                    }
+                }
+                .padding(.horizontal, 8)
+            }
+            .padding(.bottom, 4)
+        } else {
+            memoChipRowsNormal()
+        }
+    }
+
+    @ViewBuilder
+    private func memoChipRowsNormal() -> some View {
         let levelParentId = model.selectedMemoFolder?.parentId
         let levelFolders = model.childFolders(of: levelParentId)
         if model.selectedMemoFolderId != nil || !levelFolders.isEmpty {
@@ -289,11 +310,11 @@ struct PanelView: View {
         }
     }
 
-    private func folderChip(name: String, folderId: UUID?) -> some View {
+    private func folderChip(name: String, folderId: UUID?, label: String? = nil) -> some View {
         let isSelected = model.selectedMemoFolderId == folderId
         let chipKey = folderId?.uuidString ?? "unfiled"
         let isDropTarget = dropTargetChipKey == chipKey
-        return Text(name)
+        return Text(label ?? name)
             .font(.caption)
             .lineLimit(1)
             .padding(.horizontal, 10)
@@ -383,6 +404,9 @@ struct PanelView: View {
                     },
                     onHoverChange: { hovering in
                         dropTargetMemoId = hovering ? memo.id : nil
+                    },
+                    onDragStateChange: { dragging in
+                        model.isDraggingMemo = dragging
                     })
             }
             if expanded {

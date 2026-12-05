@@ -70,6 +70,11 @@ final class LauncherModel: ObservableObject {
             }
         }
     }
+    /// True while a memo drag is in flight. The chip area switches
+    /// to an all-folders drop list during the drag, so the drop
+    /// destination can be picked at any hierarchy level (user's
+    /// request after the first drag test).
+    @Published var isDraggingMemo = false
     /// The folder whose memos the panel shows; nil = 未整理.
     @Published var selectedMemoFolderId: UUID? {
         didSet {
@@ -183,6 +188,22 @@ final class LauncherModel: ObservableObject {
             cursor = folder.parentId.flatMap { pid in memoFolders.first(where: { $0.id == pid }) }
         }
         return chain
+    }
+
+    /// Every folder flattened in navigation order (depth-first),
+    /// each paired with its full breadcrumb path for labelling.
+    /// Used by the during-drag drop list.
+    var allFoldersWithPaths: [(folder: MemoFolder, path: String)] {
+        var result: [(MemoFolder, String)] = []
+        func walk(parentId: UUID?, prefix: String) {
+            for folder in childFolders(of: parentId) {
+                let path = prefix.isEmpty ? folder.name : prefix + " ＞ " + folder.name
+                result.append((folder, path))
+                walk(parentId: folder.id, prefix: path)
+            }
+        }
+        walk(parentId: nil, prefix: "")
+        return result
     }
 
     /// Creates a folder inside the currently selected one (or at the
