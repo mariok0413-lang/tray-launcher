@@ -18,6 +18,9 @@ struct PanelView: View {
     /// Folder chip currently highlighted as a drag-drop target
     /// (folder UUID string, or "unfiled").
     @State private var dropTargetChipKey: String?
+    /// Folder whose deletion is waiting for the user's confirmation
+    /// (the dialog names how many memos will go with it).
+    @State private var folderPendingDeletion: MemoFolder?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -186,6 +189,27 @@ struct PanelView: View {
             }
         }
         .frame(width: LauncherModel.memoPanelWidth)
+        // Deleting a folder deletes its memos too, so always confirm
+        // first and name the count, the way other apps do.
+        .confirmationDialog(
+            "フォルダを削除しますか？",
+            isPresented: Binding(
+                get: { folderPendingDeletion != nil },
+                set: { if !$0 { folderPendingDeletion = nil } }),
+            presenting: folderPendingDeletion
+        ) { folder in
+            Button("削除する", role: .destructive) {
+                model.deleteMemoFolder(folder.id)
+            }
+            Button("キャンセル", role: .cancel) {}
+        } message: { folder in
+            let count = model.memos.filter { $0.folderId == folder.id }.count
+            if count > 0 {
+                Text("「\(folder.name)」と、中のメモ\(count)件も一緒に削除されます。元に戻せません。")
+            } else {
+                Text("「\(folder.name)」を削除します。")
+            }
+        }
     }
 
     /// Folder chips: a single row — 未整理 plus every folder.
@@ -266,7 +290,7 @@ struct PanelView: View {
                 renamingText = name
             }),
             (title: "フォルダを消す", action: {
-                model.deleteMemoFolder(folderId)
+                folderPendingDeletion = model.memoFolders.first { $0.id == folderId }
             }),
         ]
     }

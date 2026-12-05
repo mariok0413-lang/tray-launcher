@@ -206,17 +206,20 @@ final class LauncherModel: ObservableObject {
 
     /// Deleting a folder never deletes memos: its memos and subfolders
     /// move up to the deleted folder's parent (未整理 at the top).
+    /// Deletes a folder together with every memo inside it. The
+    /// panel always asks first, naming the memo count (user's call,
+    /// 2026-12-06: people who delete a folder usually want the whole
+    /// thing gone, and other apps show the count too — match that).
+    /// Before v1.8.0 the memos survived by moving to 未整理.
     func deleteMemoFolder(_ id: UUID) {
-        guard let folder = memoFolders.first(where: { $0.id == id }) else { return }
-        for i in memos.indices where memos[i].folderId == id {
-            memos[i].folderId = folder.parentId
-        }
-        for i in memoFolders.indices where memoFolders[i].parentId == id {
-            memoFolders[i].parentId = folder.parentId
-        }
+        memos.removeAll { $0.folderId == id }
         memoFolders.removeAll { $0.id == id }
         if selectedMemoFolderId == id {
-            selectedMemoFolderId = folder.parentId
+            selectedMemoFolderId = nil
+        }
+        if let expanded = expandedMemoID,
+           !memos.contains(where: { $0.id == expanded }) {
+            expandedMemoID = nil
         }
     }
 
