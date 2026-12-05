@@ -191,7 +191,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.traylauncher;
 				PRODUCT_NAME = StowBoard;
 				SWIFT_VERSION = 5.0;
@@ -218,7 +218,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.example.traylauncher;
 				PRODUCT_NAME = StowBoard;
 				SWIFT_VERSION = 5.0;

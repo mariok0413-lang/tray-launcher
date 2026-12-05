@@ -11,6 +11,11 @@ struct PanelView: View {
     @State private var renamingFolderId: UUID?
     @State private var renamingText: String = ""
     @FocusState private var renameFieldFocused: Bool
+    /// Memo row currently highlighted as a drag-drop target.
+    @State private var dropTargetMemoId: UUID?
+    /// Folder chip currently highlighted as a drag-drop target
+    /// (folder UUID string, or "unfiled").
+    @State private var dropTargetChipKey: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -286,30 +291,45 @@ struct PanelView: View {
 
     private func folderChip(name: String, folderId: UUID?) -> some View {
         let isSelected = model.selectedMemoFolderId == folderId
-        return Button {
-            model.selectedMemoFolderId = folderId
-        } label: {
-            Text(name)
-                .font(.caption)
-                .lineLimit(1)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(
-                    Capsule().fill(isSelected ? Color.accentColor : Color.primary.opacity(0.08)))
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
-        }
-        .buttonStyle(.plain)
-        .contextMenu {
-            if let folderId {
-                Button("名前を変える") {
-                    renamingFolderId = folderId
-                    renamingText = name
-                }
-                Button("フォルダを消す", role: .destructive) {
-                    model.deleteMemoFolder(folderId)
-                }
+        let chipKey = folderId?.uuidString ?? "unfiled"
+        let isDropTarget = dropTargetChipKey == chipKey
+        return Text(name)
+            .font(.caption)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(
+                Capsule().fill(isDropTarget ? Color.accentColor.opacity(0.55)
+                               : isSelected ? Color.accentColor
+                               : Color.primary.opacity(0.08)))
+            .foregroundStyle(isSelected || isDropTarget ? Color.white : Color.primary)
+            .overlay {
+                // AppKit interaction layer: click selects, right-click
+                // opens the menu, and a dragged memo dropped here moves
+                // into this folder.
+                MemoChipDropView(
+                    onClick: { model.selectedMemoFolderId = folderId },
+                    menuItems: chipMenuItems(name: name, folderId: folderId),
+                    onDropMemo: { draggedId in
+                        model.moveMemoToFolder(draggedId, folderId: folderId)
+                    },
+                    onHoverChange: { hovering in
+                        dropTargetChipKey = hovering ? chipKey : nil
+                    })
             }
-        }
+    }
+
+    private func chipMenuItems(name: String, folderId: UUID?) -> [(title: String, action: () -> Void)] {
+        guard let folderId else { return [] }
+        return [
+            (title: "名前を変える", action: {
+                renamingFolderId = folderId
+                renamingText = name
+            }),
+            (title: "フォルダを消す", action: {
+                model.deleteMemoFolder(folderId)
+            }),
+        ]
     }
 
     /// Inline rename field shown in place of the chip rows.
@@ -338,22 +358,33 @@ struct PanelView: View {
     private func memoRow(_ memo: MemoItem) -> some View {
         let expanded = model.expandedMemoID == memo.id
         return VStack(alignment: .leading, spacing: 0) {
-            Button {
-                model.expandedMemoID = expanded ? nil : memo.id
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    Text(memo.title)
-                        .lineLimit(1)
-                    Spacer()
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 7)
-                .contentShape(Rectangle())
+            // The header strip is the memo's drag handle: an AppKit
+            // view (MemoDragSourceView) handles click = expand and
+            // press-and-move = drag, like the file rows do.
+            HStack(spacing: 6) {
+                Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                Text(memo.title)
+                    .lineLimit(1)
+                Spacer()
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 7)
+            .background(dropTargetMemoId == memo.id ? Color.accentColor.opacity(0.3) : Color.clear)
+            .contentShape(Rectangle())
+            .overlay {
+                MemoDragSourceView(
+                    memoId: memo.id,
+                    dragText: memo.text,
+                    onToggle: { model.expandedMemoID = expanded ? nil : memo.id },
+                    onDropReorder: { draggedId in
+                        model.moveMemo(draggedID: draggedId, before: memo.id)
+                    },
+                    onHoverChange: { hovering in
+                        dropTargetMemoId = hovering ? memo.id : nil
+                    })
+            }
             if expanded {
                 MemoEditor(text: model.memoBinding(memo.id))
                     .frame(height: 150)
@@ -374,12 +405,11 @@ struct PanelView: View {
         }
         .background(Color.primary.opacity(0.05))
         .clipShape(RoundedRectangle(cornerRadius: 8))
-        // NOTE: no SwiftUI drag & drop here. This codebase avoids
-        // SwiftUI drag sessions entirely (they were left unconcluded
-        // on the user's machine in the v1.1.0 custom-column work);
-        // all dragging goes through the AppKit DragSourceView /
-        // DropTargetView pair. Memo reordering will be built on that
-        // same foundation in a later step.
+        // NOTE: no SwiftUI drag & drop anywhere in this app (its
+        // sessions were left unconcluded on the user's machine in
+        // the v1.1.0 custom-column work). Memo dragging runs on the
+        // AppKit pasteboard foundation in MemoDrag.swift, like the
+        // file panels' DragSourceView / DropTargetView pair.
     }
 
     private var displayColumns: [Int] {

@@ -231,6 +231,19 @@ final class LauncherModel: ObservableObject {
         memos.insert(item, at: insertion)
     }
 
+    /// Moves a memo into another folder (nil = 未整理), placing it at
+    /// the end of that folder's list.
+    func moveMemoToFolder(_ id: UUID, folderId: UUID?) {
+        guard let from = memos.firstIndex(where: { $0.id == id }) else { return }
+        var item = memos.remove(at: from)
+        item.folderId = folderId
+        if let last = memos.lastIndex(where: { $0.folderId == folderId }) {
+            memos.insert(item, at: last + 1)
+        } else {
+            memos.append(item)
+        }
+    }
+
     var isFolderPanelActive: Bool { currentTab == .files && filesPanel == .folder }
 
     func selectTab(_ tab: PanelTab) {
