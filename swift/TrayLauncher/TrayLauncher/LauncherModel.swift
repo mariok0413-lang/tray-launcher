@@ -15,11 +15,25 @@ struct LauncherItem: Identifiable {
 struct MemoItem: Codable, Identifiable, Equatable {
     var id: UUID
     var text: String
+    /// Folder this memo belongs to; nil means 未整理 (unfiled).
+    /// Optional so memos saved by v1.3.0 (no folder concept) decode
+    /// unchanged and land in 未整理.
+    var folderId: UUID? = nil
     var title: String {
         let firstLine = text.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? ""
         let trimmed = firstLine.trimmingCharacters(in: .whitespaces)
         return trimmed.isEmpty ? "無題のメモ" : trimmed
     }
+}
+
+/// A folder grouping memos in the メモ tab. Folders nest via
+/// parentId (nil = top level). Shown as chips at the top of the
+/// memo panel — deliberately NOT in the right-edge Panel Switcher,
+/// whose 30pt strip cannot fit readable names (user's call).
+struct MemoFolder: Codable, Identifiable, Equatable {
+    var id: UUID
+    var name: String
+    var parentId: UUID? = nil
 }
 
 final class LauncherModel: ObservableObject {
@@ -33,7 +47,7 @@ final class LauncherModel: ObservableObject {
     /// Bottom tabs (③タブ): the big groups the panel can show.
     enum PanelTab: String { case files, memo }
     /// Panels inside the フォルダ tab, switched by the right-edge
-    /// selector (④パネルセレクター).
+    /// (④Panel Switcher).
     enum FilesPanel: String { case folder, custom }
     @Published var currentTab: PanelTab = .files
     @Published var filesPanel: FilesPanel = .folder
@@ -48,6 +62,24 @@ final class LauncherModel: ObservableObject {
     }
     /// The memo currently expanded in the list (one at a time).
     @Published var expandedMemoID: UUID?
+    /// Memo folders (nestable). Saved on every edit.
+    @Published var memoFolders: [MemoFolder] = [] {
+        didSet {
+            if let data = try? JSONEncoder().encode(memoFolders) {
+                UserDefaults.standard.set(data, forKey: "memoFolders")
+            }
+        }
+    }
+    /// The folder whose memos the panel shows; nil = 未整理.
+    @Published var selectedMemoFolderId: UUID? {
+        didSet {
+            if let id = selectedMemoFolderId {
+                UserDefaults.standard.set(id.uuidString, forKey: "selectedMemoFolderId")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "selectedMemoFolderId")
+            }
+        }
+    }
 
     /// Width of the right-edge panel selector strip.
     static let selectorWidth: CGFloat = 30
@@ -90,6 +122,15 @@ final class LauncherModel: ObservableObject {
             // Migrate the single v1.2.0 memo into the list.
             memos = [MemoItem(id: UUID(), text: legacy)]
         }
+        if let data = UserDefaults.standard.data(forKey: "memoFolders"),
+           let decoded = try? JSONDecoder().decode([MemoFolder].self, from: data) {
+            memoFolders = decoded
+        }
+        if let s = UserDefaults.standard.string(forKey: "selectedMemoFolderId"),
+           let id = UUID(uuidString: s),
+           memoFolders.contains(where: { $0.id == id }) {
+            selectedMemoFolderId = id
+        }
     }
 
     // MARK: - Memos
@@ -103,14 +144,76 @@ final class LauncherModel: ObservableObject {
             })
     }
 
-    /// The "+" button: add a fresh memo at the top, expand it, and put
-    /// the editor into typing mode.
+    /// The "+" button: add a fresh memo at the top of the current
+    /// folder, expand it, and put the editor into typing mode.
     func addMemo() {
-        let item = MemoItem(id: UUID(), text: "")
+        let item = MemoItem(id: UUID(), text: "", folderId: selectedMemoFolderId)
         memos.insert(item, at: 0)
         expandedMemoID = item.id
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
+        }
+    }
+
+    // MARK: - Memo folders
+
+    /// The folder the panel is currently showing (nil selection or a
+    /// stale id both mean 未整理).
+    var selectedMemoFolder: MemoFolder? {
+        guard let id = selectedMemoFolderId else { return nil }
+        return memoFolders.first(where: { $0.id == id })
+    }
+
+    /// Memos in the currently selected folder, in list order.
+    var visibleMemos: [MemoItem] {
+        memos.filter { $0.folderId == selectedMemoFolderId }
+    }
+
+    func childFolders(of parentId: UUID?) -> [MemoFolder] {
+        memoFolders.filter { $0.parentId == parentId }
+    }
+
+    /// Path from the top level down to the selected folder, for the
+    /// breadcrumb row (未整理 ＞ A ＞ B).
+    var memoBreadcrumb: [MemoFolder] {
+        var chain: [MemoFolder] = []
+        var cursor = selectedMemoFolder
+        while let folder = cursor {
+            chain.insert(folder, at: 0)
+            cursor = folder.parentId.flatMap { pid in memoFolders.first(where: { $0.id == pid }) }
+        }
+        return chain
+    }
+
+    /// Creates a folder inside the currently selected one (or at the
+    /// top level from 未整理) and returns it so the UI can start
+    /// renaming it right away.
+    @discardableResult
+    func addMemoFolder() -> MemoFolder {
+        let folder = MemoFolder(id: UUID(), name: "新しいフォルダ", parentId: selectedMemoFolderId)
+        memoFolders.append(folder)
+        return folder
+    }
+
+    func renameMemoFolder(_ id: UUID, name: String) {
+        guard let i = memoFolders.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { memoFolders[i].name = trimmed }
+    }
+
+    /// Deleting a folder never deletes memos: its memos and subfolders
+    /// move up to the deleted folder's parent (未整理 at the top).
+    func deleteMemoFolder(_ id: UUID) {
+        guard let folder = memoFolders.first(where: { $0.id == id }) else { return }
+        for i in memos.indices where memos[i].folderId == id {
+            memos[i].folderId = folder.parentId
+        }
+        for i in memoFolders.indices where memoFolders[i].parentId == id {
+            memoFolders[i].parentId = folder.parentId
+        }
+        memoFolders.removeAll { $0.id == id }
+        if selectedMemoFolderId == id {
+            selectedMemoFolderId = folder.parentId
         }
     }
 

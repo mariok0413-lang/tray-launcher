@@ -6,6 +6,11 @@ struct PanelView: View {
     var onHide: () -> Void
     @State private var hoverTask: Task<Void, Never>?
     @State private var selectedURL: URL?
+    /// Memo folder being renamed in place (chip row swaps to a text
+    /// field while this is set).
+    @State private var renamingFolderId: UUID?
+    @State private var renamingText: String = ""
+    @FocusState private var renameFieldFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,7 +88,7 @@ struct PanelView: View {
         .animation(.easeOut(duration: 0.3), value: model.path)
     }
 
-    // MARK: - Panel selector （④パネルセレクター, right edge)
+    // MARK: - Panel selector （④Panel Switcher, right edge)
 
     private func selectorStrip() -> some View {
         VStack(spacing: 6) {
@@ -163,6 +168,19 @@ struct PanelView: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(.secondary)
                 Spacer()
+                // Adds a folder inside the current one and starts
+                // renaming it right away.
+                Button {
+                    let folder = model.addMemoFolder()
+                    renamingFolderId = folder.id
+                    renamingText = folder.name
+                } label: {
+                    Image(systemName: "folder.badge.plus")
+                        .font(.caption)
+                        .padding(4)
+                }
+                .buttonStyle(.plain)
+                .help("フォルダを追加")
                 // The "+" button adds a memo and puts its editor into
                 // typing mode (user's chosen interaction: focus fires
                 // when this button is pressed).
@@ -180,15 +198,21 @@ struct PanelView: View {
             .padding(.horizontal, 10)
             .padding(.top, 8)
             .padding(.bottom, 4)
+            if let renamingId = renamingFolderId {
+                renameFolderRow(renamingId)
+            } else {
+                memoBreadcrumbRow()
+                memoChipRows()
+            }
             ScrollView {
                 VStack(spacing: 6) {
-                    if model.memos.isEmpty {
-                        Text("メモはまだありません。「＋」で追加できます。")
+                    if model.visibleMemos.isEmpty {
+                        Text("このフォルダにメモはありません。「＋」で追加できます。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .padding(.top, 12)
                     }
-                    ForEach(model.memos) { memo in
+                    ForEach(model.visibleMemos) { memo in
                         memoRow(memo)
                     }
                 }
@@ -197,6 +221,116 @@ struct PanelView: View {
             }
         }
         .frame(width: LauncherModel.memoPanelWidth)
+    }
+
+    /// Breadcrumb path to the current folder: 未整理 ＞ A ＞ B.
+    /// Tapping a segment jumps back up to that level.
+    @ViewBuilder
+    private func memoBreadcrumbRow() -> some View {
+        if model.selectedMemoFolderId != nil {
+            HStack(spacing: 4) {
+                Button("未整理") { model.selectedMemoFolderId = nil }
+                    .buttonStyle(.plain)
+                ForEach(model.memoBreadcrumb) { folder in
+                    Text("＞")
+                        .foregroundStyle(.secondary)
+                    Button(folder.name) { model.selectedMemoFolderId = folder.id }
+                        .buttonStyle(.plain)
+                        .lineLimit(1)
+                }
+                Spacer()
+            }
+            .font(.caption2)
+            .padding(.horizontal, 10)
+            .padding(.bottom, 4)
+        }
+    }
+
+    /// Folder chips: one row for the level the user is in, plus a
+    /// second row with the selected folder's children when it has
+    /// any. Folders live here — not in the Panel Switcher, whose
+    /// 30pt strip cannot show readable names (user's design).
+    @ViewBuilder
+    private func memoChipRows() -> some View {
+        let levelParentId = model.selectedMemoFolder?.parentId
+        let levelFolders = model.childFolders(of: levelParentId)
+        if model.selectedMemoFolderId != nil || !levelFolders.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    if levelParentId == nil {
+                        folderChip(name: "未整理", folderId: nil)
+                    }
+                    ForEach(levelFolders) { folder in
+                        folderChip(name: folder.name, folderId: folder.id)
+                    }
+                }
+                .padding(.horizontal, 8)
+            }
+            .padding(.bottom, 4)
+        }
+        if let selected = model.selectedMemoFolder {
+            let children = model.childFolders(of: selected.id)
+            if !children.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(children) { folder in
+                            folderChip(name: folder.name, folderId: folder.id)
+                        }
+                    }
+                    .padding(.horizontal, 8)
+                }
+                .padding(.bottom, 4)
+            }
+        }
+    }
+
+    private func folderChip(name: String, folderId: UUID?) -> some View {
+        let isSelected = model.selectedMemoFolderId == folderId
+        return Button {
+            model.selectedMemoFolderId = folderId
+        } label: {
+            Text(name)
+                .font(.caption)
+                .lineLimit(1)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(
+                    Capsule().fill(isSelected ? Color.accentColor : Color.primary.opacity(0.08)))
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            if let folderId {
+                Button("名前を変える") {
+                    renamingFolderId = folderId
+                    renamingText = name
+                }
+                Button("フォルダを消す", role: .destructive) {
+                    model.deleteMemoFolder(folderId)
+                }
+            }
+        }
+    }
+
+    /// Inline rename field shown in place of the chip rows.
+    private func renameFolderRow(_ folderId: UUID) -> some View {
+        HStack(spacing: 6) {
+            TextField("フォルダ名", text: $renamingText)
+                .textFieldStyle(.roundedBorder)
+                .focused($renameFieldFocused)
+                .onSubmit { commitFolderRename(folderId) }
+            Button("決定") { commitFolderRename(folderId) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 6)
+        .onAppear { renameFieldFocused = true }
+    }
+
+    private func commitFolderRename(_ folderId: UUID) {
+        model.renameMemoFolder(folderId, name: renamingText)
+        renamingFolderId = nil
     }
 
     /// One memo in the list: the title row always shows; the body
