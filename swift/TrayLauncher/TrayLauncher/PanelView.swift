@@ -32,10 +32,6 @@ struct PanelView: View {
 
             Divider()
 
-            tabBar()
-
-            Divider()
-
             HStack {
                 Button("フォルダを追加") { model.addRoot() }
                     .buttonStyle(.plain)
@@ -66,14 +62,11 @@ struct PanelView: View {
 
     @ViewBuilder
     private var content: some View {
-        switch model.currentTab {
-        case .files:
-            switch model.filesPanel {
-            case .folder:
-                folderContent
-            case .custom:
-                customPanel()
-            }
+        switch model.activePanel {
+        case .folder:
+            folderContent
+        case .favorites:
+            customPanel()
         case .memo:
             memoPanel()
         }
@@ -99,19 +92,17 @@ struct PanelView: View {
 
     private func selectorStrip() -> some View {
         VStack(spacing: 6) {
-            switch model.currentTab {
-            case .files:
-                selectorButton(systemName: "folder.fill", label: "フォルダ",
-                               selected: model.filesPanel == .folder) {
-                    model.selectFilesPanel(.folder)
-                }
-                selectorButton(systemName: "star.fill", label: "お気に入り",
-                               selected: model.filesPanel == .custom) {
-                    model.selectFilesPanel(.custom)
-                }
-            case .memo:
-                selectorButton(systemName: "note.text", label: "メモ",
-                               selected: true) {}
+            selectorButton(systemName: "folder.fill", label: "フォルダ",
+                           selected: model.activePanel == .folder) {
+                model.selectPanel(.folder)
+            }
+            selectorButton(systemName: "star.fill", label: "お気に入り",
+                           selected: model.activePanel == .favorites) {
+                model.selectPanel(.favorites)
+            }
+            selectorButton(systemName: "note.text", label: "メモ",
+                           selected: model.activePanel == .memo) {
+                model.selectPanel(.memo)
             }
             Spacer()
         }
@@ -131,38 +122,6 @@ struct PanelView: View {
         }
         .buttonStyle(.plain)
         .help(label)
-    }
-
-    // MARK: - Bottom tabs （③タブ）
-
-    private func tabBar() -> some View {
-        HStack(spacing: 8) {
-            tabButton(.files, title: "フォルダ", systemName: "folder")
-            tabButton(.memo, title: "メモ", systemName: "note.text")
-            Spacer()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-    }
-
-    private func tabButton(_ tab: LauncherModel.PanelTab, title: String, systemName: String) -> some View {
-        let selected = model.currentTab == tab
-        return Button {
-            model.selectTab(tab)
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: systemName)
-                    .font(.caption)
-                Text(title)
-                    .font(.caption)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(selected ? Color.blue.opacity(0.32) : Color.primary.opacity(0.06))
-            .clipShape(Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: - Memo panel
@@ -414,7 +373,7 @@ struct PanelView: View {
         Array((0..<model.numCols).reversed())
     }
 
-    // MARK: - カスタム panel (in the フォルダ tab, via the selector)
+    // MARK: - お気に入り panel
 
     private func customPanel() -> some View {
         let items = model.customLauncherItems()

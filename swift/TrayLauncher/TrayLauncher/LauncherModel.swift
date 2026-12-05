@@ -47,13 +47,13 @@ final class LauncherModel: ObservableObject {
     /// The list holds plain file URLs; removing an entry never touches the file.
     @Published var customItems: [URL] = []
 
-    /// Bottom tabs (③タブ): the big groups the panel can show.
-    enum PanelTab: String { case files, memo }
-    /// Panels inside the フォルダ tab, switched by the right-edge
-    /// (④Panel Switcher).
-    enum FilesPanel: String { case folder, custom }
-    @Published var currentTab: PanelTab = .files
-    @Published var filesPanel: FilesPanel = .folder
+    /// The panel currently shown, switched by the right-edge
+    /// Panel Switcher. There used to be a second layer — bottom
+    /// tabs grouping the panels — but with only three panels the
+    /// tabs duplicated the switcher, so the user removed them
+    /// (2026-12-05); grouping can return when panels multiply.
+    enum ActivePanel: String { case folder, favorites, memo }
+    @Published var activePanel: ActivePanel = .folder
     /// Memos shown in the メモ tab as a title list; each expands in
     /// place to reveal its body editor. Saved on every edit.
     @Published var memos: [MemoItem] = [] {
@@ -109,13 +109,15 @@ final class LauncherModel: ObservableObject {
         if let savedCustom = UserDefaults.standard.array(forKey: "customItems") as? [String] {
             customItems = savedCustom.map { URL(fileURLWithPath: $0) }
         }
-        if let t = UserDefaults.standard.string(forKey: "currentTab"),
-           let tab = PanelTab(rawValue: t) {
-            currentTab = tab
-        }
-        if let p = UserDefaults.standard.string(forKey: "filesPanel"),
-           let panel = FilesPanel(rawValue: p) {
-            filesPanel = panel
+        if let p = UserDefaults.standard.string(forKey: "activePanel"),
+           let panel = ActivePanel(rawValue: p) {
+            activePanel = panel
+        } else if UserDefaults.standard.string(forKey: "currentTab") == "memo" {
+            // Migrate the pre-v1.7.0 two-layer selection (bottom tab
+            // + files panel) into the single switcher selection.
+            activePanel = .memo
+        } else if UserDefaults.standard.string(forKey: "filesPanel") == "custom" {
+            activePanel = .favorites
         }
         if let data = UserDefaults.standard.data(forKey: "memos"),
            let decoded = try? JSONDecoder().decode([MemoItem].self, from: data) {
@@ -258,16 +260,11 @@ final class LauncherModel: ObservableObject {
         }
     }
 
-    var isFolderPanelActive: Bool { currentTab == .files && filesPanel == .folder }
+    var isFolderPanelActive: Bool { activePanel == .folder }
 
-    func selectTab(_ tab: PanelTab) {
-        currentTab = tab
-        UserDefaults.standard.set(tab.rawValue, forKey: "currentTab")
-    }
-
-    func selectFilesPanel(_ panel: FilesPanel) {
-        filesPanel = panel
-        UserDefaults.standard.set(panel.rawValue, forKey: "filesPanel")
+    func selectPanel(_ panel: ActivePanel) {
+        activePanel = panel
+        UserDefaults.standard.set(panel.rawValue, forKey: "activePanel")
     }
 
     var numCols: Int { path.count + 1 }
@@ -282,21 +279,18 @@ final class LauncherModel: ObservableObject {
     /// the selector strip). Must match PanelView exactly: dropFolder
     /// (atViewX:) relies on this layout being slack-free.
     var contentWidth: CGFloat {
-        switch currentTab {
+        switch activePanel {
         case .memo:
             return Self.memoPanelWidth
-        case .files:
-            switch filesPanel {
-            case .custom:
-                return Self.customPanelWidth
-            case .folder:
-                var w: CGFloat = 0
-                for c in 0..<numCols {
-                    w += isWide(c) ? Self.wideWidth : Self.stripWidth
-                }
-                w += CGFloat(max(0, numCols - 1))
-                return w
+        case .favorites:
+            return Self.customPanelWidth
+        case .folder:
+            var w: CGFloat = 0
+            for c in 0..<numCols {
+                w += isWide(c) ? Self.wideWidth : Self.stripWidth
             }
+            w += CGFloat(max(0, numCols - 1))
+            return w
         }
     }
 
@@ -310,7 +304,7 @@ final class LauncherModel: ObservableObject {
     /// (shown instead of the folder columns). Drops there register
     /// shortcuts instead of moving files.
     func isCustomArea(atViewX x: CGFloat) -> Bool {
-        currentTab == .files && filesPanel == .custom && x < 1 + Self.customPanelWidth
+        activePanel == .favorites && x < 1 + Self.customPanelWidth
     }
 
     /// Which folder a drop at panel-content x-coordinate belongs to, walking
