@@ -208,7 +208,6 @@ struct PanelView: View {
             if let renamingId = renamingFolderId {
                 renameFolderRow(renamingId)
             } else {
-                memoBreadcrumbRow()
                 memoChipRows()
             }
             ScrollView {
@@ -230,65 +229,19 @@ struct PanelView: View {
         .frame(width: LauncherModel.memoPanelWidth)
     }
 
-    /// Breadcrumb path to the current folder: 未整理 ＞ A ＞ B.
-    /// Tapping a segment jumps back up to that level.
-    @ViewBuilder
-    private func memoBreadcrumbRow() -> some View {
-        if model.selectedMemoFolderId != nil {
-            HStack(spacing: 4) {
-                Button("未整理") { model.selectedMemoFolderId = nil }
-                    .buttonStyle(.plain)
-                ForEach(model.memoBreadcrumb) { folder in
-                    Text("＞")
-                        .foregroundStyle(.secondary)
-                    Button(folder.name) { model.selectedMemoFolderId = folder.id }
-                        .buttonStyle(.plain)
-                        .lineLimit(1)
-                }
-                Spacer()
-            }
-            .font(.caption2)
-            .padding(.horizontal, 10)
-            .padding(.bottom, 4)
-        }
-    }
-
-    /// Folder chips: one row for the level the user is in, plus a
-    /// second row with the selected folder's children when it has
-    /// any. Folders live here — not in the Panel Switcher, whose
-    /// 30pt strip cannot show readable names (user's design).
+    /// Folder chips: a single row — 未整理 plus every folder.
+    /// Folders are single-level (user's call: grouping memos by
+    /// purpose is enough; subfolders made navigation confusing), so
+    /// every destination is always one tap — or one drop — away.
+    /// Folders live here, not in the Panel Switcher, whose 30pt
+    /// strip cannot show readable names (user's design).
     @ViewBuilder
     private func memoChipRows() -> some View {
-        if model.isDraggingMemo {
-            // During a memo drag, every folder becomes a drop target,
-            // labelled with its full path, so the destination can be
-            // picked at any hierarchy level without navigating first.
+        if !model.memoFolders.isEmpty {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     folderChip(name: "未整理", folderId: nil)
-                    ForEach(model.allFoldersWithPaths, id: \.folder.id) { entry in
-                        folderChip(name: entry.folder.name, folderId: entry.folder.id, label: entry.path)
-                    }
-                }
-                .padding(.horizontal, 8)
-            }
-            .padding(.bottom, 4)
-        } else {
-            memoChipRowsNormal()
-        }
-    }
-
-    @ViewBuilder
-    private func memoChipRowsNormal() -> some View {
-        let levelParentId = model.selectedMemoFolder?.parentId
-        let levelFolders = model.childFolders(of: levelParentId)
-        if model.selectedMemoFolderId != nil || !levelFolders.isEmpty {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    if levelParentId == nil {
-                        folderChip(name: "未整理", folderId: nil)
-                    }
-                    ForEach(levelFolders) { folder in
+                    ForEach(model.memoFolders) { folder in
                         folderChip(name: folder.name, folderId: folder.id)
                     }
                 }
@@ -296,27 +249,13 @@ struct PanelView: View {
             }
             .padding(.bottom, 4)
         }
-        if let selected = model.selectedMemoFolder {
-            let children = model.childFolders(of: selected.id)
-            if !children.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(children) { folder in
-                            folderChip(name: folder.name, folderId: folder.id)
-                        }
-                    }
-                    .padding(.horizontal, 8)
-                }
-                .padding(.bottom, 4)
-            }
-        }
     }
 
-    private func folderChip(name: String, folderId: UUID?, label: String? = nil) -> some View {
+    private func folderChip(name: String, folderId: UUID?) -> some View {
         let isSelected = model.selectedMemoFolderId == folderId
         let chipKey = folderId?.uuidString ?? "unfiled"
         let isDropTarget = dropTargetChipKey == chipKey
-        return Text(label ?? name)
+        return Text(name)
             .font(.caption)
             .lineLimit(1)
             .padding(.horizontal, 10)
@@ -426,9 +365,6 @@ struct PanelView: View {
                         } else if dropIndicatorMemoId == memo.id {
                             dropIndicatorMemoId = nil
                         }
-                    },
-                    onDragStateChange: { dragging in
-                        model.isDraggingMemo = dragging
                     })
             }
             .overlay(alignment: .top) {

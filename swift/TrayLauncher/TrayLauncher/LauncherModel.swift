@@ -26,10 +26,13 @@ struct MemoItem: Codable, Identifiable, Equatable {
     }
 }
 
-/// A folder grouping memos in the メモ tab. Folders nest via
-/// parentId (nil = top level). Shown as chips at the top of the
-/// memo panel — deliberately NOT in the right-edge Panel Switcher,
-/// whose 30pt strip cannot fit readable names (user's call).
+/// A folder grouping memos in the メモ tab. Single-level only
+/// (user's call, 2026-12-05: grouping by purpose is enough for a
+/// quick-memo panel; subfolders made navigation confusing). The
+/// parentId field remains in the data for compatibility and is
+/// always nil. Shown as chips at the top of the memo panel —
+/// deliberately NOT in the right-edge Panel Switcher, whose 30pt
+/// strip cannot fit readable names (user's call).
 struct MemoFolder: Codable, Identifiable, Equatable {
     var id: UUID
     var name: String
@@ -70,11 +73,6 @@ final class LauncherModel: ObservableObject {
             }
         }
     }
-    /// True while a memo drag is in flight. The chip area switches
-    /// to an all-folders drop list during the drag, so the drop
-    /// destination can be picked at any hierarchy level (user's
-    /// request after the first drag test).
-    @Published var isDraggingMemo = false
     /// The folder whose memos the panel shows; nil = 未整理.
     @Published var selectedMemoFolderId: UUID? {
         didSet {
@@ -130,6 +128,17 @@ final class LauncherModel: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: "memoFolders"),
            let decoded = try? JSONDecoder().decode([MemoFolder].self, from: data) {
             memoFolders = decoded
+            // Folders are single-level (user's call, 2026-12-05: a
+            // quick-memo panel does not need subfolders). Flatten
+            // any nested folders left over from the nested builds —
+            // folders and their memos are kept, just re-parented to
+            // the top level.
+            if memoFolders.contains(where: { $0.parentId != nil }) {
+                for i in memoFolders.indices { memoFolders[i].parentId = nil }
+                if let data = try? JSONEncoder().encode(memoFolders) {
+                    UserDefaults.standard.set(data, forKey: "memoFolders")
+                }
+            }
         }
         if let s = UserDefaults.standard.string(forKey: "selectedMemoFolderId"),
            let id = UUID(uuidString: s),
@@ -178,40 +187,11 @@ final class LauncherModel: ObservableObject {
         memoFolders.filter { $0.parentId == parentId }
     }
 
-    /// Path from the top level down to the selected folder, for the
-    /// breadcrumb row (未整理 ＞ A ＞ B).
-    var memoBreadcrumb: [MemoFolder] {
-        var chain: [MemoFolder] = []
-        var cursor = selectedMemoFolder
-        while let folder = cursor {
-            chain.insert(folder, at: 0)
-            cursor = folder.parentId.flatMap { pid in memoFolders.first(where: { $0.id == pid }) }
-        }
-        return chain
-    }
-
-    /// Every folder flattened in navigation order (depth-first),
-    /// each paired with its full breadcrumb path for labelling.
-    /// Used by the during-drag drop list.
-    var allFoldersWithPaths: [(folder: MemoFolder, path: String)] {
-        var result: [(MemoFolder, String)] = []
-        func walk(parentId: UUID?, prefix: String) {
-            for folder in childFolders(of: parentId) {
-                let path = prefix.isEmpty ? folder.name : prefix + " ＞ " + folder.name
-                result.append((folder, path))
-                walk(parentId: folder.id, prefix: path)
-            }
-        }
-        walk(parentId: nil, prefix: "")
-        return result
-    }
-
-    /// Creates a folder inside the currently selected one (or at the
-    /// top level from 未整理) and returns it so the UI can start
-    /// renaming it right away.
+    /// Creates a top-level folder (folders are single-level) and
+    /// returns it so the UI can start renaming it right away.
     @discardableResult
     func addMemoFolder() -> MemoFolder {
-        let folder = MemoFolder(id: UUID(), name: "新しいフォルダ", parentId: selectedMemoFolderId)
+        let folder = MemoFolder(id: UUID(), name: "新しいフォルダ", parentId: nil)
         memoFolders.append(folder)
         return folder
     }

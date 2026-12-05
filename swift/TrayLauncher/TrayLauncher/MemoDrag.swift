@@ -34,9 +34,6 @@ struct MemoDragSourceView: NSViewRepresentable {
     /// Drop indicator for this row: nil = hidden, false = insertion
     /// bar above, true = insertion bar below.
     var onDropIndicatorChange: (Bool?) -> Void
-    /// The drag session started / ended (drives the all-folders
-    /// drop list in the chip area).
-    var onDragStateChange: (Bool) -> Void
 
     func makeNSView(context: Context) -> MemoDragView {
         let view = MemoDragView()
@@ -54,7 +51,6 @@ struct MemoDragSourceView: NSViewRepresentable {
         view.onToggle = onToggle
         view.onDropReorder = onDropReorder
         view.onDropIndicatorChange = onDropIndicatorChange
-        view.onDragStateChange = onDragStateChange
     }
 }
 
@@ -64,7 +60,6 @@ final class MemoDragView: NSView, NSDraggingSource {
     var onToggle: (() -> Void)?
     var onDropReorder: ((UUID, Bool) -> Void)?
     var onDropIndicatorChange: ((Bool?) -> Void)?
-    var onDragStateChange: ((Bool) -> Void)?
     /// Which half of the row the drag is over: false = top (insert
     /// before), true = bottom (insert after).
     private var insertAfter = false
@@ -98,9 +93,6 @@ final class MemoDragView: NSView, NSDraggingSource {
         let p = convert(event.locationInWindow, from: nil)
         guard hypot(p.x - downPoint.x, p.y - downPoint.y) > 4 else { return }
         dragged = true
-        // Set the drag flag here, deterministically at drag start —
-        // not only via the session's beganAt callback.
-        onDragStateChange?(true)
         let item = NSPasteboardItem()
         item.setString(memoId.uuidString, forType: .memoID)
         item.setString(dragText, forType: .string)
@@ -166,13 +158,6 @@ final class MemoDragView: NSView, NSDraggingSource {
         [.move, .copy]
     }
 
-    func draggingSession(_ session: NSDraggingSession, beganAt screenPoint: NSPoint) {
-        onDragStateChange?(true)
-    }
-
-    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
-        onDragStateChange?(false)
-    }
 }
 
 // MARK: - Folder chip interaction layer: click, right-click menu, memo drop
@@ -183,9 +168,9 @@ struct MemoChipDropView: NSViewRepresentable {
     /// A memo was dropped on this chip: move it into this folder.
     var onDropMemo: (UUID) -> Void
     var onHoverChange: (Bool) -> Void
-    /// A drag hovered this chip for a moment: navigate into this
-    /// folder (spring-loading, Finder-style) so its subfolders
-    /// become reachable without letting go of the drag.
+    /// A drag hovered this chip for a moment: switch the panel to
+    /// this folder (spring-loading, Finder-style), so its memos
+    /// are visible before the drop lands.
     var onSpringLoad: () -> Void
 
     func makeNSView(context: Context) -> MemoChipView {
