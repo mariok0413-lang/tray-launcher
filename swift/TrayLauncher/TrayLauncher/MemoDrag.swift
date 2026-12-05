@@ -28,9 +28,12 @@ struct MemoDragSourceView: NSViewRepresentable {
     let memoId: UUID
     let dragText: String
     var onToggle: () -> Void
-    /// Another memo was dropped on this row: move it before this row.
-    var onDropReorder: (UUID) -> Void
-    var onHoverChange: (Bool) -> Void
+    /// Another memo was dropped on this row: move it before/after
+    /// this row (Bool = after).
+    var onDropReorder: (UUID, Bool) -> Void
+    /// Drop indicator for this row: nil = hidden, false = insertion
+    /// bar above, true = insertion bar below.
+    var onDropIndicatorChange: (Bool?) -> Void
     /// The drag session started / ended (drives the all-folders
     /// drop list in the chip area).
     var onDragStateChange: (Bool) -> Void
@@ -50,7 +53,7 @@ struct MemoDragSourceView: NSViewRepresentable {
         view.dragText = dragText
         view.onToggle = onToggle
         view.onDropReorder = onDropReorder
-        view.onHoverChange = onHoverChange
+        view.onDropIndicatorChange = onDropIndicatorChange
         view.onDragStateChange = onDragStateChange
     }
 }
@@ -59,9 +62,12 @@ final class MemoDragView: NSView, NSDraggingSource {
     var memoId: UUID?
     var dragText: String = ""
     var onToggle: (() -> Void)?
-    var onDropReorder: ((UUID) -> Void)?
-    var onHoverChange: ((Bool) -> Void)?
+    var onDropReorder: ((UUID, Bool) -> Void)?
+    var onDropIndicatorChange: ((Bool?) -> Void)?
     var onDragStateChange: ((Bool) -> Void)?
+    /// Which half of the row the drag is over: false = top (insert
+    /// before), true = bottom (insert after).
+    private var insertAfter = false
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -92,6 +98,9 @@ final class MemoDragView: NSView, NSDraggingSource {
         let p = convert(event.locationInWindow, from: nil)
         guard hypot(p.x - downPoint.x, p.y - downPoint.y) > 4 else { return }
         dragged = true
+        // Set the drag flag here, deterministically at drag start —
+        // not only via the session's beganAt callback.
+        onDragStateChange?(true)
         let item = NSPasteboardItem()
         item.setString(memoId.uuidString, forType: .memoID)
         item.setString(dragText, forType: .string)
@@ -112,34 +121,42 @@ final class MemoDragView: NSView, NSDraggingSource {
     // MARK: Drop destination (reorder)
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        dropOperation(sender, hovering: true)
+        updateIndicator(sender)
     }
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-        dropOperation(sender, hovering: nil)
+        updateIndicator(sender)
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
-        onHoverChange?(false)
+        onDropIndicatorChange?(nil)
     }
 
-    private func dropOperation(_ sender: NSDraggingInfo, hovering: Bool?) -> NSDragOperation {
+    /// Computes the insertion side from the pointer's half of the
+    /// row and reports it, so the UI can draw the insertion bar at
+    /// the exact edge the drop will use.
+    private func updateIndicator(_ sender: NSDraggingInfo) -> NSDragOperation {
         guard let draggedId = MemoDrag.readMemoId(from: sender.draggingPasteboard),
               draggedId != memoId else {
-            if hovering == true { onHoverChange?(false) }
+            onDropIndicatorChange?(nil)
             return []
         }
-        if let hovering { onHoverChange?(hovering) }
+        // View coordinates are bottom-up: the visual top half of the
+        // row is y > midY and means "insert before".
+        let p = convert(sender.draggingLocation, from: nil)
+        insertAfter = p.y < bounds.midY
+        onDropIndicatorChange?(insertAfter)
         return .move
     }
 
     override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { true }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        onHoverChange?(false)
+        let after = insertAfter
+        onDropIndicatorChange?(nil)
         guard let draggedId = MemoDrag.readMemoId(from: sender.draggingPasteboard),
               draggedId != memoId, let onDropReorder else { return false }
-        onDropReorder(draggedId)
+        onDropReorder(draggedId, after)
         return true
     }
 
@@ -166,6 +183,10 @@ struct MemoChipDropView: NSViewRepresentable {
     /// A memo was dropped on this chip: move it into this folder.
     var onDropMemo: (UUID) -> Void
     var onHoverChange: (Bool) -> Void
+    /// A drag hovered this chip for a moment: navigate into this
+    /// folder (spring-loading, Finder-style) so its subfolders
+    /// become reachable without letting go of the drag.
+    var onSpringLoad: () -> Void
 
     func makeNSView(context: Context) -> MemoChipView {
         let view = MemoChipView()
@@ -181,6 +202,7 @@ struct MemoChipDropView: NSViewRepresentable {
         view.onClick = onClick
         view.onDropMemo = onDropMemo
         view.onHoverChange = onHoverChange
+        view.onSpringLoad = onSpringLoad
         if menuItems.isEmpty {
             view.menu = nil
         } else {
@@ -200,6 +222,8 @@ final class MemoChipView: NSView {
     var onClick: (() -> Void)?
     var onDropMemo: ((UUID) -> Void)?
     var onHoverChange: ((Bool) -> Void)?
+    var onSpringLoad: (() -> Void)?
+    private var springWork: DispatchWorkItem?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -210,6 +234,8 @@ final class MemoChipView: NSView {
         super.init(coder: coder)
         registerForDraggedTypes([.memoID])
     }
+
+    deinit { springWork?.cancel() }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -228,16 +254,24 @@ final class MemoChipView: NSView {
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
         guard MemoDrag.readMemoId(from: sender.draggingPasteboard) != nil else { return [] }
         onHoverChange?(true)
+        // Spring-loading: hovering a folder chip during a drag for
+        // ~0.6s navigates into that folder mid-drag.
+        springWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.onSpringLoad?() }
+        springWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
         return .move
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
+        springWork?.cancel()
         onHoverChange?(false)
     }
 
     override func prepareForDragOperation(_ sender: NSDraggingInfo) -> Bool { true }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        springWork?.cancel()
         onHoverChange?(false)
         guard let draggedId = MemoDrag.readMemoId(from: sender.draggingPasteboard),
               let onDropMemo else { return false }

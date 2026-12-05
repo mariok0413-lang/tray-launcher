@@ -244,11 +244,24 @@ final class LauncherModel: ObservableObject {
     }
 
     func moveMemo(draggedID: UUID, before targetID: UUID) {
+        moveMemo(draggedID: draggedID, relativeTo: targetID, after: false)
+    }
+
+    func moveMemo(draggedID: UUID, after targetID: UUID) {
+        moveMemo(draggedID: draggedID, relativeTo: targetID, after: true)
+    }
+
+    /// Reorders within the visible list. The dragged memo keeps its
+    /// folder; inserting it directly next to the target (a memo of
+    /// the same folder, since only one folder is visible at a time)
+    /// keeps the folder's internal order correct.
+    private func moveMemo(draggedID: UUID, relativeTo targetID: UUID, after: Bool) {
         guard draggedID != targetID,
               let from = memos.firstIndex(where: { $0.id == draggedID }),
               memos.contains(where: { $0.id == targetID }) else { return }
         let item = memos.remove(at: from)
-        let insertion = memos.firstIndex(where: { $0.id == targetID }) ?? memos.count
+        var insertion = memos.firstIndex(where: { $0.id == targetID }) ?? memos.count
+        if after { insertion += 1 }
         memos.insert(item, at: insertion)
     }
 

@@ -11,8 +11,10 @@ struct PanelView: View {
     @State private var renamingFolderId: UUID?
     @State private var renamingText: String = ""
     @FocusState private var renameFieldFocused: Bool
-    /// Memo row currently highlighted as a drag-drop target.
-    @State private var dropTargetMemoId: UUID?
+    /// Memo row currently showing a drop insertion bar, and which
+    /// edge (false = above / before, true = below / after).
+    @State private var dropIndicatorMemoId: UUID?
+    @State private var dropInsertAfter = false
     /// Folder chip currently highlighted as a drag-drop target
     /// (folder UUID string, or "unfiled").
     @State private var dropTargetChipKey: String?
@@ -336,8 +338,20 @@ struct PanelView: View {
                     },
                     onHoverChange: { hovering in
                         dropTargetChipKey = hovering ? chipKey : nil
+                    },
+                    onSpringLoad: {
+                        model.selectedMemoFolderId = folderId
                     })
             }
+    }
+
+    /// The insertion bar shown at the exact edge a reorder drop
+    /// will use (above or below a memo row).
+    private func insertionBar() -> some View {
+        Capsule()
+            .fill(Color.accentColor)
+            .frame(height: 3)
+            .padding(.horizontal, 4)
     }
 
     private func chipMenuItems(name: String, folderId: UUID?) -> [(title: String, action: () -> Void)] {
@@ -392,22 +406,35 @@ struct PanelView: View {
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 7)
-            .background(dropTargetMemoId == memo.id ? Color.accentColor.opacity(0.3) : Color.clear)
             .contentShape(Rectangle())
             .overlay {
                 MemoDragSourceView(
                     memoId: memo.id,
                     dragText: memo.text,
                     onToggle: { model.expandedMemoID = expanded ? nil : memo.id },
-                    onDropReorder: { draggedId in
-                        model.moveMemo(draggedID: draggedId, before: memo.id)
+                    onDropReorder: { draggedId, after in
+                        if after {
+                            model.moveMemo(draggedID: draggedId, after: memo.id)
+                        } else {
+                            model.moveMemo(draggedID: draggedId, before: memo.id)
+                        }
                     },
-                    onHoverChange: { hovering in
-                        dropTargetMemoId = hovering ? memo.id : nil
+                    onDropIndicatorChange: { after in
+                        if let after {
+                            dropIndicatorMemoId = memo.id
+                            dropInsertAfter = after
+                        } else if dropIndicatorMemoId == memo.id {
+                            dropIndicatorMemoId = nil
+                        }
                     },
                     onDragStateChange: { dragging in
                         model.isDraggingMemo = dragging
                     })
+            }
+            .overlay(alignment: .top) {
+                if dropIndicatorMemoId == memo.id && !dropInsertAfter {
+                    insertionBar()
+                }
             }
             if expanded {
                 MemoEditor(text: model.memoBinding(memo.id))
@@ -429,6 +456,11 @@ struct PanelView: View {
         }
         .background(Color.primary.opacity(0.05))
         .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(alignment: .bottom) {
+            if dropIndicatorMemoId == memo.id && dropInsertAfter {
+                insertionBar()
+            }
+        }
         // NOTE: no SwiftUI drag & drop anywhere in this app (its
         // sessions were left unconcluded on the user's machine in
         // the v1.1.0 custom-column work). Memo dragging runs on the
