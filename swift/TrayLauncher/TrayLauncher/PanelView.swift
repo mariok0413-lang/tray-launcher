@@ -255,9 +255,15 @@ struct PanelView: View {
         let isSelected = model.selectedMemoFolderId == folderId
         let chipKey = folderId?.uuidString ?? "unfiled"
         let isDropTarget = dropTargetChipKey == chipKey
-        return Text(name)
-            .font(.caption)
-            .lineLimit(1)
+        // A folder icon on folder chips (and a tray icon on 未整理)
+        // so the row reads as "folders" at a glance (user's point).
+        return HStack(spacing: 4) {
+            Image(systemName: folderId == nil ? "tray.full" : "folder.fill")
+                .font(.caption2)
+            Text(name)
+                .font(.caption)
+                .lineLimit(1)
+        }
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(
