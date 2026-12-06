@@ -102,6 +102,32 @@ final class LauncherModel: ObservableObject {
     /// selection state itself lives in the view.
     @Published var pendingSelectionURL: URL?
 
+    /// The row a search-result jump landed on, lit briefly so the
+    /// user can spot where they arrived (user's request, 2026-12-06:
+    /// the blue selection alone was easy to miss in the moment).
+    /// Set only by the search navigation helpers below — ordinary
+    /// selection and expansion never light a row. The key is
+    /// "memo:<uuid>" for a memo row, "file:<path>" for a file row.
+    @Published var highlightKey: String?
+    /// When the current highlight was fired. Rows start their fade
+    /// only for a fire date they have not shown yet, so a plain
+    /// re-render never restarts the flash; PanelView clears both
+    /// properties once the fade has finished.
+    @Published var highlightFireDate: Date?
+
+    static func memoHighlightKey(_ id: UUID) -> String { "memo:\(id.uuidString)" }
+    static func fileHighlightKey(_ url: URL) -> String { "file:\(url.path)" }
+
+    private func flashHighlight(key: String) {
+        highlightKey = key
+        highlightFireDate = Date()
+    }
+
+    func clearHighlight() {
+        highlightKey = nil
+        highlightFireDate = nil
+    }
+
     /// Width of the right-edge panel selector strip.
     static let selectorWidth: CGFloat = 30
     static let customPanelWidth: CGFloat = 300
@@ -298,6 +324,7 @@ final class LauncherModel: ObservableObject {
         selectedMemoFolderId = memo.folderId
         expandedMemoID = memo.id
         selectPanel(.memo)
+        flashHighlight(key: Self.memoHighlightKey(memo.id))
     }
 
     /// A file result (お気に入り or フォルダ) was tapped in the
@@ -310,6 +337,7 @@ final class LauncherModel: ObservableObject {
         }
         selectPanel(panel)
         pendingSelectionURL = url
+        flashHighlight(key: Self.fileHighlightKey(url))
     }
 
     /// Opens the chain of folders from a root down to the folder

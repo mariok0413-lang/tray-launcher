@@ -24,6 +24,9 @@ struct PanelView: View {
     /// Search panel state: the query text and the field's focus.
     @State private var searchQuery: String = ""
     @FocusState private var searchFieldFocused: Bool
+    /// Clears the model's search-jump highlight once its fade has
+    /// finished (see the onChange below).
+    @State private var highlightClearTask: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -65,6 +68,24 @@ struct PanelView: View {
             if let newValue {
                 selectedURL = newValue
                 model.pendingSelectionURL = nil
+            }
+        }
+        // A search jump lit a row: once the fade (1.3 s) is over,
+        // clear the model's highlight so a later re-render or panel
+        // switch cannot flash the same row again. A newer jump
+        // replaces the fire date, which restarts this countdown.
+        .onChange(of: model.highlightFireDate) { _, fireDate in
+            highlightClearTask?.cancel()
+            guard let fireDate else { return }
+            highlightClearTask = Task {
+                try? await Task.sleep(for: .milliseconds(1600))
+                if !Task.isCancelled {
+                    await MainActor.run {
+                        if model.highlightFireDate == fireDate {
+                            model.clearHighlight()
+                        }
+                    }
+                }
             }
         }
         // NOTE: ファイルドロップの受け取りは AppKit 側（各行の DragView と DropTargetView）が担う。
@@ -409,7 +430,8 @@ struct PanelView: View {
                 }
             }
         }
-        .background(Color.primary.opacity(0.05))
+        .background(flashingBackground(base: Color.primary.opacity(0.05),
+                                       key: LauncherModel.memoHighlightKey(memo.id)))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(alignment: .bottom) {
             if dropIndicatorMemoId == memo.id && dropInsertAfter {
@@ -421,6 +443,19 @@ struct PanelView: View {
         // the v1.1.0 custom-column work). Memo dragging runs on the
         // AppKit pasteboard foundation in MemoDrag.swift, like the
         // file panels' DragSourceView / DropTargetView pair.
+    }
+
+    // MARK: - Search-jump highlight
+
+    /// A row's background with the search-jump flash layered over
+    /// the row's normal background color. Only the row whose key
+    /// matches the model's current highlight receives a fire date;
+    /// every other row gets nil and never flashes.
+    private func flashingBackground(base: Color, key: String) -> some View {
+        ZStack {
+            base
+            HighlightFlash(fireDate: model.highlightKey == key ? model.highlightFireDate : nil)
+        }
     }
 
     // MARK: - Search panel
@@ -595,7 +630,8 @@ struct PanelView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .background(selectedURL == item.url ? Color.blue.opacity(0.32) : Color.clear)
+        .background(flashingBackground(base: selectedURL == item.url ? Color.blue.opacity(0.32) : Color.clear,
+                                       key: LauncherModel.fileHighlightKey(item.url)))
         .clipShape(RoundedRectangle(cornerRadius: 6))
         // Finder方式は通常の列と同じ。ドロップの受け取りは行単位では行わず、
         // パネルの余白へのドロップ（ショートカット登録）を DropTargetView が担う。
@@ -693,7 +729,8 @@ struct PanelView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .background(rowBackground(item, col: col))
+        .background(flashingBackground(base: rowBackground(item, col: col),
+                                       key: LauncherModel.fileHighlightKey(item.url)))
         .clipShape(RoundedRectangle(cornerRadius: 6))
         // Finder方式: クリック=選択、ダブルクリック=開く、押して動かす=ドラッグ。
         // 処理は AppKit の DragSourceView が担う（SwiftUI のドラッグ系は使わない）。
@@ -791,5 +828,37 @@ struct PanelView: View {
             items.append((title: "このフォルダを一覧から外す", action: { model.removeRoot(item) }))
         }
         return items
+    }
+}
+
+/// The brief accent flash on the row a search-result jump landed
+/// on: an accent fill that starts clearly visible and fades to
+/// nothing over about 1.3 seconds. `fireDate` is non-nil only
+/// while this row is the jump target. The fade starts when the
+/// view appears with a fire date it has not shown yet, or when
+/// the fire date changes while the view is on screen (a second
+/// jump to the same row) — a plain re-render never restarts it,
+/// and PanelView clears the model's highlight after the fade, so
+/// leaving and returning later cannot replay it either.
+private struct HighlightFlash: View {
+    let fireDate: Date?
+    @State private var opacity: Double = 0
+    @State private var shownFireDate: Date?
+
+    var body: some View {
+        Color.accentColor
+            .opacity(opacity)
+            .allowsHitTesting(false)
+            .onAppear { startIfNeeded() }
+            .onChange(of: fireDate) { _, _ in startIfNeeded() }
+    }
+
+    private func startIfNeeded() {
+        guard let fireDate, shownFireDate != fireDate else { return }
+        shownFireDate = fireDate
+        opacity = 0.45
+        withAnimation(.easeOut(duration: 1.3)) {
+            opacity = 0
+        }
     }
 }
