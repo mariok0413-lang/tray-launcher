@@ -104,18 +104,22 @@ struct PanelView: View {
         [
             PanelDefinition(
                 panel: .folder, systemImage: "folder.fill", label: "フォルダ",
+                sourceImage: "folder",
                 makeContent: { AnyView(self.folderContent) },
                 searchProvider: { self.model.folderSearchResults(for: $0) }),
             PanelDefinition(
                 panel: .favorites, systemImage: "star.fill", label: "お気に入り",
+                sourceImage: "star",
                 makeContent: { AnyView(self.customPanel()) },
                 searchProvider: { self.model.favoritesSearchResults(for: $0) }),
             PanelDefinition(
                 panel: .memo, systemImage: "note.text", label: "メモ",
+                sourceImage: "note.text",
                 makeContent: { AnyView(self.memoPanel()) },
                 searchProvider: { self.model.memoSearchResults(for: $0) }),
             PanelDefinition(
                 panel: .search, systemImage: "magnifyingglass", label: "検索",
+                sourceImage: "magnifyingglass",
                 makeContent: { AnyView(self.searchPanel()) },
                 searchProvider: nil),
         ]
@@ -476,9 +480,11 @@ struct PanelView: View {
         guard !query.isEmpty else { return [] }
         let order: [LauncherModel.ActivePanel] = [.memo, .favorites, .folder]
         return order.compactMap { panel in
-            guard let definition = panelDefinitions.first(where: { $0.panel == panel }),
-                  let provider = definition.searchProvider else { return nil }
-            let items = provider(query)
+            guard let definition = panelDefinitions.first(where: { $0.panel == panel })
+            else { return nil }
+            // searchResults stamps each hit with the panel's
+            // sourceImage, so rows carry their source badge.
+            let items = definition.searchResults(for: query)
             return items.isEmpty ? nil : SearchGroup(definition: definition, items: items)
         }
     }
@@ -563,6 +569,17 @@ struct PanelView: View {
                     }
                 }
                 Spacer(minLength: 0)
+                if !item.sourceImage.isEmpty {
+                    // Source badge: which panel this hit came
+                    // from. Small and at the trailing edge, so
+                    // it never reads as the item's own icon
+                    // (leading) and the title layout is stable
+                    // whether a badge is present or not.
+                    Image(systemName: item.sourceImage)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 14, height: 14)
+                }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 5)

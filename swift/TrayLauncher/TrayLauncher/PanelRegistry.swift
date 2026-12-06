@@ -15,6 +15,12 @@ struct SearchResultItem: Identifiable {
     let fileURL: URL?
     let isDirectory: Bool
     let systemImage: String
+    /// SF Symbol of the panel this hit came from, shown as a
+    /// small badge on the row so the source panel is visible at
+    /// a glance (user's request, 2026-12-06). Providers leave
+    /// this empty; `PanelDefinition.searchResults` stamps it
+    /// from the panel's registration.
+    var sourceImage: String = ""
     let activate: () -> Void
 }
 
@@ -37,8 +43,30 @@ struct PanelDefinition: Identifiable {
     let panel: LauncherModel.ActivePanel
     let systemImage: String
     let label: String
+    /// SF Symbol stamped onto this panel's search hits (see
+    /// `SearchResultItem.sourceImage`). Chosen to stay distinct
+    /// from the item icons providers use, which are the filled
+    /// variants (`folder.fill`, `star.fill`): フォルダ "folder",
+    /// お気に入り "star", メモ "note.text". A future panel
+    /// follows the same rule — カレンダー "calendar",
+    /// リンク "link" — and gets its badge in the search panel
+    /// just by registering here.
+    let sourceImage: String
     let makeContent: () -> AnyView
     let searchProvider: ((String) -> [SearchResultItem])?
 
     var id: String { panel.rawValue }
+
+    /// Runs the search provider and stamps every hit with this
+    /// panel's `sourceImage`, so a registered panel carries its
+    /// source badge into the search panel with no further
+    /// wiring. Panels without a provider return no hits.
+    func searchResults(for query: String) -> [SearchResultItem] {
+        guard let searchProvider else { return [] }
+        return searchProvider(query).map { item in
+            var item = item
+            item.sourceImage = sourceImage
+            return item
+        }
+    }
 }
