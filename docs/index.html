@@ -41,6 +41,14 @@
   .langbar button.active { background: #1c2733; color: #fff; border-color: #1c2733; }
   .formframe { width: 100%; height: 840px; border: 0; }
   .download { text-align: center; }
+  .intro-video { margin-top: 28px; }
+  .intro-video video {
+    display: block; width: 100%; max-width: 100%; height: auto;
+    border: 1px solid #dde4ea; border-radius: 12px; background: #10151d;
+  }
+  .intro-video .video-cap {
+    text-align: center; color: #5a6a78; font-size: .9rem; margin: 8px 0 0;
+  }
 
   /* 階層ツリー＋その場で展開するアコーディオン */
   .tree {
@@ -114,6 +122,11 @@
     横アコーディオンで、フォルダを素早くたどれます。<br>
     Mac版は「StowBoard（ストウボード）」という名前になりました。</p>
   </header>
+
+  <div class="intro-video">
+    <video controls playsinline preload="none" poster="intro-poster.jpg" src="intro.mp4"></video>
+    <p class="video-cap">🎬 StowBoard（Mac版）の紹介動画（46秒・音声なし）</p>
+  </div>
 
   <div class="tree">
     <section class="acc open">
@@ -272,6 +285,11 @@
     Browse folders quickly with a horizontal accordion.<br>
     The Mac version has a new name: <strong>StowBoard</strong>.</p>
   </header>
+
+  <div class="intro-video">
+    <video controls playsinline preload="none" poster="intro-poster.jpg" src="intro.mp4"></video>
+    <p class="video-cap">🎬 Watch the StowBoard (Mac) intro video (46 sec, no audio)</p>
+  </div>
 
   <div class="tree">
     <section class="acc open">
