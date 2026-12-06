@@ -115,6 +115,11 @@ extension LauncherModel {
         let maxScanned = 30000
         var results: [SearchResultItem] = []
         var scanned = 0
+        // Overlapping roots (a folder and its own subfolder both
+        // registered, or the same root twice) would otherwise walk
+        // the same subtree more than once and report the same item
+        // repeatedly. Keep only the first hit per standardized path.
+        var seenPaths: Set<String> = []
         let fm = FileManager.default
 
         func makeResult(_ url: URL, isDirectory: Bool) -> SearchResultItem {
@@ -129,7 +134,8 @@ extension LauncherModel {
         }
 
         outer: for root in roots {
-            if Self.matches(root.lastPathComponent, terms: terms) {
+            if Self.matches(root.lastPathComponent, terms: terms),
+               seenPaths.insert(root.standardizedFileURL.path).inserted {
                 results.append(makeResult(root, isDirectory: true))
                 if results.count >= maxResults { break }
             }
@@ -141,7 +147,8 @@ extension LauncherModel {
             for case let url as URL in enumerator {
                 scanned += 1
                 if scanned > maxScanned { break outer }
-                if Self.matches(url.lastPathComponent, terms: terms) {
+                if Self.matches(url.lastPathComponent, terms: terms),
+                   seenPaths.insert(url.standardizedFileURL.path).inserted {
                     let isDir = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
                     results.append(makeResult(url, isDirectory: isDir))
                     if results.count >= maxResults { break outer }
