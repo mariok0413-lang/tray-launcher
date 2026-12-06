@@ -10,6 +10,11 @@ import SwiftUI
 /// syncs back on every committed change, IME confirmations included.
 struct MemoEditor: NSViewRepresentable {
     @Binding var text: String
+    /// Whether the editor claims keyboard focus when it appears.
+    /// True for a memo the user expands by hand (type right away);
+    /// false for a freshly added memo, whose title field takes the
+    /// focus first (v1.10.0). Clicking the editor always claims it.
+    var autoFocusOnAppear: Bool = true
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -30,6 +35,7 @@ struct MemoEditor: NSViewRepresentable {
         // of the "still cannot type" result on 2026-12-04, fix 3).
         let initialSize = NSSize(width: 300, height: 400)
         let textView = ActivatingTextView(frame: NSRect(origin: .zero, size: initialSize))
+        textView.autoFocusOnAppear = autoFocusOnAppear
         textView.delegate = context.coordinator
         textView.isRichText = false
         textView.font = .systemFont(ofSize: NSFont.systemFontSize)
@@ -85,9 +91,9 @@ struct MemoEditor: NSViewRepresentable {
 
         init(text: Binding<String>) { self.text = text }
 
-        /// The memo panel's "+" (add) button posts this notification;
-        /// focus is claimed from that reliable user-action trigger,
-        /// as the user directed.
+        /// The memo title field's Enter key posts this notification
+        /// (v1.10.0: title first, Enter moves down into the body);
+        /// focus is claimed from that reliable user-action trigger.
         func startObserving() {
             NotificationCenter.default.addObserver(
                 self, selector: #selector(focusRequested),
@@ -126,9 +132,13 @@ struct MemoEditor: NSViewRepresentable {
 /// recording). So focus is now claimed explicitly, both when the
 /// view appears (memo tab shown) and on every mouse down.
 final class ActivatingTextView: NSTextView {
+    /// Set by MemoEditor: when false, appearing does not steal the
+    /// keyboard focus (a new memo's title field goes first).
+    var autoFocusOnAppear = true
+
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        guard window != nil else { return }
+        guard window != nil, autoFocusOnAppear else { return }
         DispatchQueue.main.async { [weak self] in
             self?.claimFocusWithRetry()
         }
@@ -160,7 +170,7 @@ final class ActivatingTextView: NSTextView {
 }
 
 extension Notification.Name {
-    /// Posted when the memo editor should take keyboard focus: the memo
-    /// panel's "+" (add) button was pressed.
+    /// Posted when the memo body editor should take keyboard focus:
+    /// Enter was pressed in the memo's title field.
     static let memoFocusRequested = Notification.Name("StowBoardMemoFocusRequested")
 }

@@ -205,15 +205,52 @@ final class LauncherModel: ObservableObject {
             })
     }
 
+    /// The memo's raw first line (no 無題のメモ fallback), edited in
+    /// the dedicated title field above the body editor (v1.10.0, the
+    /// feature-vote fallback pick). Storage stays a single `text`:
+    /// the title field and the body editor each edit their slice and
+    /// recombine, so older saves and the search provider's title/body
+    /// split keep working unchanged.
+    private func firstLine(of text: String) -> String {
+        text.split(separator: "\n", maxSplits: 1,
+                   omittingEmptySubsequences: false).first.map(String.init) ?? ""
+    }
+
+    func memoTitleBinding(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: {
+                guard let memo = self.memos.first(where: { $0.id == id }) else { return "" }
+                return self.firstLine(of: memo.text)
+            },
+            set: { newValue in
+                guard let i = self.memos.firstIndex(where: { $0.id == id }) else { return }
+                // A pasted newline would corrupt the title/body split;
+                // keep only the first line of whatever was entered.
+                let line = self.firstLine(of: newValue)
+                let body = self.memos[i].body
+                self.memos[i].text = body.isEmpty ? line : line + "\n" + body
+            })
+    }
+
+    func memoBodyBinding(_ id: UUID) -> Binding<String> {
+        Binding(
+            get: { self.memos.first(where: { $0.id == id })?.body ?? "" },
+            set: { newValue in
+                guard let i = self.memos.firstIndex(where: { $0.id == id }) else { return }
+                let line = self.firstLine(of: self.memos[i].text)
+                self.memos[i].text = newValue.isEmpty ? line : line + "\n" + newValue
+            })
+    }
+
     /// The "+" button: add a fresh memo at the top of the current
-    /// folder, expand it, and put the editor into typing mode.
+    /// folder, expanded. Focus goes to its title field, which the
+    /// panel handles via freshMemoId (v1.10.0); the body editor's
+    /// focus notification now fires only from the title field's
+    /// Enter key, moving the caret down into the body.
     func addMemo() {
         let item = MemoItem(id: UUID(), text: "", folderId: selectedMemoFolderId)
         memos.insert(item, at: 0)
         expandedMemoID = item.id
-        DispatchQueue.main.async {
-            NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
-        }
     }
 
     // MARK: - Memo folders
