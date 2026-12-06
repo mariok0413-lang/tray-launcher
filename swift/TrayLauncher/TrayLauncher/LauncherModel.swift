@@ -24,6 +24,13 @@ struct MemoItem: Codable, Identifiable, Equatable {
         let trimmed = firstLine.trimmingCharacters(in: .whitespaces)
         return trimmed.isEmpty ? "無題のメモ" : trimmed
     }
+    /// Everything after the first line. Computed only, so the saved
+    /// JSON format is unchanged. Used by the search panel, which
+    /// matches against the body as well as the title.
+    var body: String {
+        guard let newline = text.firstIndex(of: "\n") else { return "" }
+        return String(text[text.index(after: newline)...])
+    }
 }
 
 /// A folder grouping memos in the メモ tab. Single-level only
@@ -52,7 +59,12 @@ final class LauncherModel: ObservableObject {
     /// tabs grouping the panels — but with only three panels the
     /// tabs duplicated the switcher, so the user removed them
     /// (2026-12-05); grouping can return when panels multiply.
-    enum ActivePanel: String { case folder, favorites, memo }
+    /// The raw values are persisted in UserDefaults, so existing
+    /// cases must keep their raw values; new panels append.
+    /// .search is the cross-panel search panel (user's call,
+    /// 2026-12-06: one dedicated search panel instead of a search
+    /// field inside every panel).
+    enum ActivePanel: String { case folder, favorites, memo, search }
     @Published var activePanel: ActivePanel = .folder
     /// Memos shown in the メモ tab as a title list; each expands in
     /// place to reveal its body editor. Saved on every edit.
@@ -84,10 +96,17 @@ final class LauncherModel: ObservableObject {
         }
     }
 
+    /// Set by the search panel when a file result is tapped.
+    /// PanelView watches this and applies it to its local row
+    /// selection, then clears it. Kept on the model because the
+    /// selection state itself lives in the view.
+    @Published var pendingSelectionURL: URL?
+
     /// Width of the right-edge panel selector strip.
     static let selectorWidth: CGFloat = 30
     static let customPanelWidth: CGFloat = 300
     static let memoPanelWidth: CGFloat = 300
+    static let searchPanelWidth: CGFloat = 300
 
     private var iconCache: [String: NSImage] = [:]
     private var contentsCache: [String: [LauncherItem]] = [:]
@@ -270,6 +289,64 @@ final class LauncherModel: ObservableObject {
         UserDefaults.standard.set(panel.rawValue, forKey: "activePanel")
     }
 
+    // MARK: - Search result navigation
+
+    /// A memo result was tapped in the search panel: show the memo
+    /// panel with the memo's folder selected and the memo expanded.
+    func navigateToMemo(_ id: UUID) {
+        guard let memo = memos.first(where: { $0.id == id }) else { return }
+        selectedMemoFolderId = memo.folderId
+        expandedMemoID = memo.id
+        selectPanel(.memo)
+    }
+
+    /// A file result (お気に入り or フォルダ) was tapped in the
+    /// search panel: switch to its panel and ask the view to select
+    /// the row. Folder-panel files are also revealed — the folder
+    /// chain from a root down to the file is opened first.
+    func navigateToFile(_ url: URL, in panel: ActivePanel) {
+        if panel == .folder {
+            revealInFolderPanel(url)
+        }
+        selectPanel(panel)
+        pendingSelectionURL = url
+    }
+
+    /// Opens the chain of folders from a root down to the folder
+    /// containing `url`, so the item's row is on screen in the
+    /// folder panel. Items outside every root (and roots
+    /// themselves) just reset to the root list.
+    func revealInFolderPanel(_ url: URL) {
+        let target = url.standardizedFileURL
+        if roots.contains(where: { $0.standardizedFileURL == target }) {
+            path = []
+            focus = 0
+            return
+        }
+        // Walk up from the containing folder, collecting the chain
+        // until a root (or the filesystem root) is reached. The
+        // root entry in the chain is the root's own URL and the
+        // deeper entries are the found URL's ancestors, so the
+        // chain's URL forms match what the columns generate and
+        // row comparisons (selection, open-child) keep working.
+        var chain: [URL] = []
+        var current: URL? = url.deletingLastPathComponent()
+        while let folder = current {
+            if let root = roots.first(where: { $0.standardizedFileURL == folder.standardizedFileURL }) {
+                chain.insert(root, at: 0)
+                path = chain
+                focus = chain.count
+                return
+            }
+            chain.insert(folder, at: 0)
+            let parent = folder.deletingLastPathComponent()
+            if parent == folder { break }
+            current = parent
+        }
+        // Not under any root: leave the current navigation alone;
+        // the row simply won't be visible to select.
+    }
+
     var numCols: Int { path.count + 1 }
 
     var winStart: Int { min(focus, max(0, numCols - 2)) }
@@ -285,6 +362,8 @@ final class LauncherModel: ObservableObject {
         switch activePanel {
         case .memo:
             return Self.memoPanelWidth
+        case .search:
+            return Self.searchPanelWidth
         case .favorites:
             return Self.customPanelWidth
         case .folder:

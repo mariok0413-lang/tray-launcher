@@ -21,6 +21,9 @@ struct PanelView: View {
     /// Folder whose deletion is waiting for the user's confirmation
     /// (the dialog names how many memos will go with it).
     @State private var folderPendingDeletion: MemoFolder?
+    /// Search panel state: the query text and the field's focus.
+    @State private var searchQuery: String = ""
+    @FocusState private var searchFieldFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -56,23 +59,54 @@ struct PanelView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.12), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .padding(1)
+        // A search result for a file was tapped: apply the model's
+        // pending selection to the local row selection.
+        .onChange(of: model.pendingSelectionURL) { _, newValue in
+            if let newValue {
+                selectedURL = newValue
+                model.pendingSelectionURL = nil
+            }
+        }
         // NOTE: ファイルドロップの受け取りは AppKit 側（各行の DragView と DropTargetView）が担う。
         // ここで .onDrop を付けると NSHostingView がドラッグ先に割り込み、
         // ドロップしても何も起きなくなるため付けないこと。
     }
 
+    // MARK: - Panel registry
+
+    /// Every panel the Panel Switcher can show, in switcher order.
+    /// Adding a panel here adds its switcher button, its content
+    /// view, and — when it has a searchProvider — its coverage in
+    /// the search panel, all in one step (user's design,
+    /// 2026-12-06).
+    private var panelDefinitions: [PanelDefinition] {
+        [
+            PanelDefinition(
+                panel: .folder, systemImage: "folder.fill", label: "フォルダ",
+                makeContent: { AnyView(self.folderContent) },
+                searchProvider: { self.model.folderSearchResults(for: $0) }),
+            PanelDefinition(
+                panel: .favorites, systemImage: "star.fill", label: "お気に入り",
+                makeContent: { AnyView(self.customPanel()) },
+                searchProvider: { self.model.favoritesSearchResults(for: $0) }),
+            PanelDefinition(
+                panel: .memo, systemImage: "note.text", label: "メモ",
+                makeContent: { AnyView(self.memoPanel()) },
+                searchProvider: { self.model.memoSearchResults(for: $0) }),
+            PanelDefinition(
+                panel: .search, systemImage: "magnifyingglass", label: "検索",
+                makeContent: { AnyView(self.searchPanel()) },
+                searchProvider: nil),
+        ]
+    }
+
     // MARK: - Content switching （①パネル）
 
-    @ViewBuilder
     private var content: some View {
-        switch model.activePanel {
-        case .folder:
-            folderContent
-        case .favorites:
-            customPanel()
-        case .memo:
-            memoPanel()
-        }
+        // The active panel's view comes from the registry, so a
+        // panel added there appears here with no further wiring.
+        panelDefinitions.first(where: { $0.panel == model.activePanel })?.makeContent()
+            ?? AnyView(EmptyView())
     }
 
     private var folderContent: some View {
@@ -95,17 +129,13 @@ struct PanelView: View {
 
     private func selectorStrip() -> some View {
         VStack(spacing: 6) {
-            selectorButton(systemName: "folder.fill", label: "フォルダ",
-                           selected: model.activePanel == .folder) {
-                model.selectPanel(.folder)
-            }
-            selectorButton(systemName: "star.fill", label: "お気に入り",
-                           selected: model.activePanel == .favorites) {
-                model.selectPanel(.favorites)
-            }
-            selectorButton(systemName: "note.text", label: "メモ",
-                           selected: model.activePanel == .memo) {
-                model.selectPanel(.memo)
+            // One button per registered panel, generated from the
+            // registry — a new panel appears here automatically.
+            ForEach(panelDefinitions) { definition in
+                selectorButton(systemName: definition.systemImage, label: definition.label,
+                               selected: model.activePanel == definition.panel) {
+                    model.selectPanel(definition.panel)
+                }
             }
             Spacer()
         }
@@ -391,6 +421,121 @@ struct PanelView: View {
         // the v1.1.0 custom-column work). Memo dragging runs on the
         // AppKit pasteboard foundation in MemoDrag.swift, like the
         // file panels' DragSourceView / DropTargetView pair.
+    }
+
+    // MARK: - Search panel
+
+    private struct SearchGroup: Identifiable {
+        let definition: PanelDefinition
+        let items: [SearchResultItem]
+        var id: String { definition.id }
+    }
+
+    /// Results grouped by source panel, in display order: メモ
+    /// first (the main use case — finding one memo among many),
+    /// then お気に入り, then フォルダ. The providers come from
+    /// the registry, so a future panel joins the search by adding
+    /// its definition (and itself to this order).
+    private func searchGroups() -> [SearchGroup] {
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return [] }
+        let order: [LauncherModel.ActivePanel] = [.memo, .favorites, .folder]
+        return order.compactMap { panel in
+            guard let definition = panelDefinitions.first(where: { $0.panel == panel }),
+                  let provider = definition.searchProvider else { return nil }
+            let items = provider(query)
+            return items.isEmpty ? nil : SearchGroup(definition: definition, items: items)
+        }
+    }
+
+    private func searchPanel() -> some View {
+        let groups = searchGroups()
+        let query = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("検索")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+                Spacer()
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+            TextField("メモ・お気に入り・ファイルを検索", text: $searchQuery)
+                .textFieldStyle(.roundedBorder)
+                .focused($searchFieldFocused)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 6)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if query.isEmpty {
+                        Text("探したい言葉を入力すると、メモ・お気に入り・フォルダの中身から探します。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 12)
+                    } else if groups.isEmpty {
+                        Text("「\(searchQuery)」に一致するものはありませんでした。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 12)
+                    }
+                    ForEach(groups) { group in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(group.definition.label)
+                                .font(.caption)
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.secondary)
+                            ForEach(group.items) { item in
+                                searchResultRow(item)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+            }
+        }
+        .frame(width: LauncherModel.searchPanelWidth)
+        // Same focus pattern as the folder rename field (proven on
+        // the user's machine): grab the field when the panel opens.
+        .onAppear { searchFieldFocused = true }
+    }
+
+    private func searchResultRow(_ item: SearchResultItem) -> some View {
+        Button {
+            item.activate()
+        } label: {
+            HStack(spacing: 6) {
+                if let fileURL = item.fileURL {
+                    Image(nsImage: model.icon(for: LauncherItem(url: fileURL, isDirectory: item.isDirectory), size: 20))
+                } else {
+                    Image(systemName: item.systemImage)
+                        .font(.system(size: 13))
+                        .frame(width: 20, height: 20)
+                        .foregroundStyle(.secondary)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(item.title)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if let subtitle = item.subtitle {
+                        Text(subtitle)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .contentShape(Rectangle())
+            .background(Color.primary.opacity(0.05))
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
     }
 
     private var displayColumns: [Int] {
