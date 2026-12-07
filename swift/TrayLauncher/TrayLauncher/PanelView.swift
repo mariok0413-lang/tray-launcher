@@ -32,6 +32,12 @@ struct PanelView: View {
     /// Clears the model's search-jump highlight once its fade has
     /// finished (see the onChange below).
     @State private var highlightClearTask: Task<Void, Never>?
+    /// リンク panel state: the selected row (the one showing its
+    /// inline editor), the link just added with "+" whose name
+    /// field takes the focus, and that focus itself.
+    @State private var selectedLinkId: UUID?
+    @State private var freshLinkId: UUID?
+    @FocusState private var linkNameFocusedId: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -122,6 +128,11 @@ struct PanelView: View {
                 sourceImage: "note.text",
                 makeContent: { AnyView(self.memoPanel()) },
                 searchProvider: { self.model.memoSearchResults(for: $0) }),
+            PanelDefinition(
+                panel: .link, systemImage: "link", label: "リンク",
+                sourceImage: "link",
+                makeContent: { AnyView(self.linkPanel()) },
+                searchProvider: nil),
             PanelDefinition(
                 panel: .search, systemImage: "magnifyingglass", label: "検索",
                 sourceImage: "magnifyingglass",
@@ -620,6 +631,147 @@ struct PanelView: View {
             .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - リンク panel
+
+    private func linkPanel() -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("リンク")
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                // The "+" button adds an empty link at the top and
+                // puts its name field into typing mode.
+                Button {
+                    let item = model.addLink()
+                    selectedLinkId = item.id
+                    freshLinkId = item.id
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .padding(4)
+                }
+                .buttonStyle(.plain)
+                .help("リンクを追加")
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+            ScrollView {
+                VStack(spacing: 6) {
+                    if model.links.isEmpty {
+                        Text("リンクはまだありません。「＋」で追加できます。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.top, 12)
+                    }
+                    ForEach(model.links) { link in
+                        linkRow(link)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.bottom, 8)
+            }
+        }
+        .frame(width: LauncherModel.linkPanelWidth)
+    }
+
+    /// One bookmark: the name and URL (and the tag, when set)
+    /// always show; the selected row also shows the inline
+    /// editor. Click = select, double-click = open in the
+    /// browser — the same Finder-style rule as the file rows.
+    /// Tap gestures only: no dragging in this panel, and no
+    /// SwiftUI drag & drop anywhere in this app (see memoRow).
+    private func linkRow(_ link: LinkItem) -> some View {
+        let selected = selectedLinkId == link.id
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                Image(systemName: "link")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(link.name.isEmpty ? "（名前なし）" : link.name)
+                        .lineLimit(1)
+                    Text(link.url.isEmpty ? "（URLなし）" : link.url)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 0)
+                if !link.tag.isEmpty {
+                    Text(link.tag)
+                        .font(.caption2)
+                        .lineLimit(1)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.primary.opacity(0.10)))
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+            // The double-click gesture is attached first so the
+            // single click waits for it to fail — click selects,
+            // double-click opens, like the file rows.
+            .onTapGesture(count: 2) {
+                model.openLink(link)
+                onHide()
+            }
+            .onTapGesture {
+                // Any manual tap ends the "fresh link" focus mode.
+                freshLinkId = nil
+                selectedLinkId = selected ? nil : link.id
+            }
+            if selected {
+                linkEditor(link)
+            }
+        }
+        .background(selected ? Color.blue.opacity(0.25) : Color.primary.opacity(0.05))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    /// The selected row's inline editor: 名前 / URL / タグ fields
+    /// bound straight into the model (every change saves), plus
+    /// open and delete buttons.
+    private func linkEditor(_ link: LinkItem) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TextField("名前", text: model.linkBinding(link.id, keyPath: \.name))
+                .textFieldStyle(.roundedBorder)
+                .focused($linkNameFocusedId, equals: link.id)
+                .onAppear {
+                    if freshLinkId == link.id {
+                        linkNameFocusedId = link.id
+                    }
+                }
+            TextField("URL", text: model.linkBinding(link.id, keyPath: \.url))
+                .textFieldStyle(.roundedBorder)
+            TextField("タグ（任意）", text: model.linkBinding(link.id, keyPath: \.tag))
+                .textFieldStyle(.roundedBorder)
+            HStack {
+                Button("ブラウザで開く") {
+                    model.openLink(link)
+                    onHide()
+                }
+                .buttonStyle(.plain)
+                Spacer()
+                Button(role: .destructive) {
+                    model.deleteLink(link.id)
+                    if selectedLinkId == link.id { selectedLinkId = nil }
+                    if freshLinkId == link.id { freshLinkId = nil }
+                } label: {
+                    Text("削除")
+                        .font(.caption)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.bottom, 8)
     }
 
     private var displayColumns: [Int] {

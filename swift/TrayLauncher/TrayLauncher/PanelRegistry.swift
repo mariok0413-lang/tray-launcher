@@ -38,7 +38,8 @@ struct SearchResultItem: Identifiable {
 ///   further wiring.
 ///
 /// `searchProvider` is nil for panels with nothing to search —
-/// currently only the search panel itself.
+/// the search panel itself, and the link panel for now (links
+/// are not part of the search panel's coverage yet, v1.11.0).
 struct PanelDefinition: Identifiable {
     let panel: LauncherModel.ActivePanel
     let systemImage: String

@@ -46,6 +46,18 @@ struct MemoFolder: Codable, Identifiable, Equatable {
     var parentId: UUID? = nil
 }
 
+/// One bookmark in the リンク panel (v1.11.0): a name, the URL
+/// string as typed (opened in the default browser on
+/// double-click), and a free-form tag shown next to the name —
+/// empty means no tag. Saved as JSON in UserDefaults, the same
+/// way memos are.
+struct LinkItem: Codable, Identifiable, Equatable {
+    var id: UUID
+    var name: String
+    var url: String
+    var tag: String
+}
+
 final class LauncherModel: ObservableObject {
     @Published var roots: [URL] = []
     @Published var path: [URL] = []
@@ -64,7 +76,7 @@ final class LauncherModel: ObservableObject {
     /// .search is the cross-panel search panel (user's call,
     /// 2026-12-06: one dedicated search panel instead of a search
     /// field inside every panel).
-    enum ActivePanel: String { case folder, favorites, memo, search }
+    enum ActivePanel: String { case folder, favorites, memo, search, link }
     @Published var activePanel: ActivePanel = .folder
     /// Memos shown in the メモ tab as a title list; each expands in
     /// place to reveal its body editor. Saved on every edit.
@@ -92,6 +104,15 @@ final class LauncherModel: ObservableObject {
                 UserDefaults.standard.set(id.uuidString, forKey: "selectedMemoFolderId")
             } else {
                 UserDefaults.standard.removeObject(forKey: "selectedMemoFolderId")
+            }
+        }
+    }
+
+    /// Bookmarks shown in the リンク panel. Saved on every edit.
+    @Published var links: [LinkItem] = [] {
+        didSet {
+            if let data = try? JSONEncoder().encode(links) {
+                UserDefaults.standard.set(data, forKey: "links")
             }
         }
     }
@@ -133,6 +154,7 @@ final class LauncherModel: ObservableObject {
     static let customPanelWidth: CGFloat = 300
     static let memoPanelWidth: CGFloat = 300
     static let searchPanelWidth: CGFloat = 300
+    static let linkPanelWidth: CGFloat = 300
 
     private var iconCache: [String: NSImage] = [:]
     private var contentsCache: [String: [LauncherItem]] = [:]
@@ -191,6 +213,10 @@ final class LauncherModel: ObservableObject {
            let id = UUID(uuidString: s),
            memoFolders.contains(where: { $0.id == id }) {
             selectedMemoFolderId = id
+        }
+        if let data = UserDefaults.standard.data(forKey: "links"),
+           let decoded = try? JSONDecoder().decode([LinkItem].self, from: data) {
+            links = decoded
         }
     }
 
@@ -345,6 +371,46 @@ final class LauncherModel: ObservableObject {
         }
     }
 
+    // MARK: - Links
+
+    /// The "+" button: add a fresh, empty link at the top of the
+    /// list and return it, so the panel can select it and focus
+    /// its name field right away.
+    @discardableResult
+    func addLink() -> LinkItem {
+        let item = LinkItem(id: UUID(), name: "", url: "", tag: "")
+        links.insert(item, at: 0)
+        return item
+    }
+
+    func deleteLink(_ id: UUID) {
+        links.removeAll { $0.id == id }
+    }
+
+    /// One text field of one link （名前 / URL / タグ), edited in
+    /// the selected row's inline editor. Writes go through the
+    /// array, so the didSet above saves on every change, the
+    /// same way memo edits save.
+    func linkBinding(_ id: UUID, keyPath: WritableKeyPath<LinkItem, String>) -> Binding<String> {
+        Binding(
+            get: { self.links.first(where: { $0.id == id })?[keyPath: keyPath] ?? "" },
+            set: { newValue in
+                guard let i = self.links.firstIndex(where: { $0.id == id }) else { return }
+                self.links[i][keyPath: keyPath] = newValue
+            })
+    }
+
+    /// Opens a link in the default browser. A URL typed without
+    /// a scheme ("example.com") gets https:// prepended; a string
+    /// that still does not parse into a URL is ignored.
+    func openLink(_ item: LinkItem) {
+        let raw = item.url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !raw.isEmpty else { return }
+        let candidate = raw.contains("://") ? raw : "https://" + raw
+        guard let url = URL(string: candidate) else { return }
+        NSWorkspace.shared.open(url)
+    }
+
     var isFolderPanelActive: Bool { activePanel == .folder }
 
     func selectPanel(_ panel: ActivePanel) {
@@ -429,6 +495,8 @@ final class LauncherModel: ObservableObject {
             return Self.memoPanelWidth
         case .search:
             return Self.searchPanelWidth
+        case .link:
+            return Self.linkPanelWidth
         case .favorites:
             return Self.customPanelWidth
         case .folder:
