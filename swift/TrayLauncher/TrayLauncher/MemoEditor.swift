@@ -471,11 +471,13 @@ struct PanelTextField: NSViewRepresentable {
         /// Tab moves to the next field of the form, Shift+Tab back
         /// to the previous one; the key itself is always swallowed,
         /// so no tab character lands in the text and focus never
-        /// wanders off to an unrelated key view. Enter keeps its
-        /// default behavior (not intercepted).
+        /// wanders off to an unrelated key view. Enter behaves
+        /// exactly like Tab (v1.11.1): it also moves to the next
+        /// field instead of confirming or doing nothing.
         func control(_ control: NSControl, textView: NSTextView,
                      doCommandBy commandSelector: Selector) -> Bool {
-            if commandSelector == #selector(NSResponder.insertTab(_:)) {
+            if commandSelector == #selector(NSResponder.insertTab(_:))
+                || commandSelector == #selector(NSResponder.insertNewline(_:)) {
                 if let nextID { PanelTextField.requestFocus(nextID) }
                 return true
             }
