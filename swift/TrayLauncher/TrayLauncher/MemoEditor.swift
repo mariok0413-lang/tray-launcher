@@ -473,12 +473,26 @@ struct PanelTextField: NSViewRepresentable {
         /// so no tab character lands in the text and focus never
         /// wanders off to an unrelated key view. Enter behaves
         /// exactly like Tab (v1.11.1): it also moves to the next
-        /// field instead of confirming or doing nothing.
+        /// field instead of confirming or doing nothing — and
+        /// Shift+Enter, which arrives as the same `insertNewline:`
+        /// command, goes back to the previous field exactly like
+        /// Shift+Tab; the two are told apart by the Shift flag on
+        /// the current event.
         func control(_ control: NSControl, textView: NSTextView,
                      doCommandBy commandSelector: Selector) -> Bool {
-            if commandSelector == #selector(NSResponder.insertTab(_:))
-                || commandSelector == #selector(NSResponder.insertNewline(_:)) {
+            if commandSelector == #selector(NSResponder.insertTab(_:)) {
                 if let nextID { PanelTextField.requestFocus(nextID) }
+                return true
+            }
+            if commandSelector == #selector(NSResponder.insertNewline(_:)) {
+                let shiftHeld = NSApp.currentEvent?.modifierFlags
+                    .intersection(.deviceIndependentFlagsMask)
+                    .contains(.shift) ?? false
+                if shiftHeld {
+                    if let previousID { PanelTextField.requestFocus(previousID) }
+                } else if let nextID {
+                    PanelTextField.requestFocus(nextID)
+                }
                 return true
             }
             if commandSelector == #selector(NSResponder.insertBacktab(_:)) {
