@@ -25,10 +25,8 @@ struct PanelView: View {
     @State private var searchQuery: String = ""
     @FocusState private var searchFieldFocused: Bool
     /// Memo title field (v1.10.0): the memo just added with "+", whose
-    /// title field takes the keyboard focus before the body editor,
-    /// and which title field currently holds the focus.
+    /// title field takes the keyboard focus before the body editor.
     @State private var freshMemoId: UUID?
-    @FocusState private var titleFieldFocusedId: UUID?
     /// Clears the model's search-jump highlight once its fade has
     /// finished (see the onChange below).
     @State private var highlightClearTask: Task<Void, Never>?
@@ -441,22 +439,13 @@ struct PanelView: View {
             if expanded {
                 // Title field (v1.10.0): edits the memo's first line;
                 // the body editor below edits the rest. Enter in the
-                // title field moves the caret into the body.
-                TextField("タイトル", text: model.memoTitleBinding(memo.id))
-                    .textFieldStyle(.plain)
-                    .font(.body.weight(.semibold))
-                    .focused($titleFieldFocusedId, equals: memo.id)
-                    .onSubmit {
-                        NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
-                    }
+                // title field moves the caret into the body, and so
+                // does Tab (v1.11.1: AppKit field, see MemoTitleField).
+                MemoTitleField(text: model.memoTitleBinding(memo.id),
+                               focusOnAppear: freshMemoId == memo.id)
                     .padding(.horizontal, 10)
                     .padding(.top, 6)
                     .padding(.bottom, 4)
-                    .onAppear {
-                        if freshMemoId == memo.id {
-                            titleFieldFocusedId = memo.id
-                        }
-                    }
                 Divider()
                     .padding(.horizontal, 8)
                 MemoEditor(text: model.memoBodyBinding(memo.id),

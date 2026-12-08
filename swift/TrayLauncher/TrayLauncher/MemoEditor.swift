@@ -61,6 +61,7 @@ struct MemoEditor: NSViewRepresentable {
         scrollView.documentView = textView
         context.coordinator.textView = textView
         context.coordinator.startObserving()
+        context.coordinator.applyLinkStyling()
         return scrollView
     }
 
@@ -82,6 +83,7 @@ struct MemoEditor: NSViewRepresentable {
         }
         if textView.string != text && !textView.hasMarkedText() {
             textView.string = text
+            context.coordinator.applyLinkStyling()
         }
     }
 
@@ -89,7 +91,70 @@ struct MemoEditor: NSViewRepresentable {
         var text: Binding<String>
         weak var textView: NSTextView?
 
+        /// Detects URLs in the body text (v1.11.1). Only matches whose
+        /// text starts with http:// or https:// become links.
+        private let linkDetector = try? NSDataDetector(
+            types: NSTextCheckingResult.CheckingType.link.rawValue)
+        /// Re-entrancy guard: restyling touches the text storage, which
+        /// must not trigger another styling pass.
+        private var isApplyingLinkStyles = false
+
         init(text: Binding<String>) { self.text = text }
+
+        /// Paint http/https URLs in the body with the link color and an
+        /// underline. Display only: the saved memo stays the plain
+        /// `string`, so no attributes ever reach UserDefaults. Plain
+        /// clicks keep editing (caret / selection); links open via
+        /// Command+click (see ActivatingTextView.mouseDown) or through
+        /// the text system's own link click routed to the delegate
+        /// below.
+        func applyLinkStyling() {
+            guard let textView, let storage = textView.textStorage,
+                  !isApplyingLinkStyles, !textView.hasMarkedText() else { return }
+            let string = textView.string
+            let fullRange = NSRange(location: 0, length: (string as NSString).length)
+            isApplyingLinkStyles = true
+            storage.beginEditing()
+            storage.removeAttribute(.link, range: fullRange)
+            storage.removeAttribute(.underlineStyle, range: fullRange)
+            storage.addAttribute(.foregroundColor, value: NSColor.labelColor,
+                                 range: fullRange)
+            if let linkDetector {
+                linkDetector.enumerateMatches(in: string, options: [],
+                                              range: fullRange) { match, _, _ in
+                    guard let match, let url = match.url,
+                          let scheme = url.scheme?.lowercased(),
+                          scheme == "http" || scheme == "https" else { return }
+                    let matchedText = (string as NSString)
+                        .substring(with: match.range).lowercased()
+                    guard matchedText.hasPrefix("http://")
+                            || matchedText.hasPrefix("https://") else { return }
+                    storage.addAttribute(.link, value: url, range: match.range)
+                    storage.addAttribute(.foregroundColor, value: NSColor.linkColor,
+                                         range: match.range)
+                    storage.addAttribute(.underlineStyle,
+                                         value: NSUnderlineStyle.single.rawValue,
+                                         range: match.range)
+                }
+            }
+            storage.endEditing()
+            isApplyingLinkStyles = false
+        }
+
+        /// The text system's own link-click path (used when AppKit
+        /// routes a click on a link here instead of editing).
+        func textView(_ textView: NSTextView, clickedOnLink link: Any,
+                      at charIndex: Int) -> Bool {
+            if let url = link as? URL {
+                NSWorkspace.shared.open(url)
+                return true
+            }
+            if let string = link as? String, let url = URL(string: string) {
+                NSWorkspace.shared.open(url)
+                return true
+            }
+            return false
+        }
 
         /// The memo title field's Enter key posts this notification
         /// (v1.10.0: title first, Enter moves down into the body);
@@ -114,6 +179,7 @@ struct MemoEditor: NSViewRepresentable {
             // final; the confirming change syncs right after.
             if !tv.hasMarkedText() {
                 text.wrappedValue = tv.string
+                applyLinkStyling()
             }
         }
 
@@ -145,8 +211,42 @@ final class ActivatingTextView: NSTextView {
     }
 
     override func mouseDown(with event: NSEvent) {
+        // Command+click on a link opens it in the default browser
+        // (v1.11.1). A plain click keeps the normal editing behavior
+        // (caret placement, selection), so typing is never disturbed.
+        if event.modifierFlags.contains(.command), openLink(at: event) {
+            return
+        }
         claimFocusWithRetry()
         super.mouseDown(with: event)
+    }
+
+    /// If the click point sits on a `.link` attribute, open that URL
+    /// and report the click as consumed.
+    private func openLink(at event: NSEvent) -> Bool {
+        guard let layoutManager, let textContainer, let storage = textStorage
+        else { return false }
+        var point = convert(event.locationInWindow, from: nil)
+        point.x -= textContainerOrigin.x
+        point.y -= textContainerOrigin.y
+        let glyphIndex = layoutManager.glyphIndex(for: point,
+                                                  inTextContainer: textContainer)
+        let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
+        guard charIndex < storage.length,
+              let url = storage.attribute(.link, at: charIndex,
+                                          effectiveRange: nil) as? URL
+        else { return false }
+        // The glyph lookup snaps to the nearest glyph, so confirm the
+        // point really is inside that character's rect (a click just
+        // past the end of a line must not open the link).
+        let glyphRange = layoutManager.glyphRange(
+            forCharacterRange: NSRange(location: charIndex, length: 1),
+            actualCharacterRange: nil)
+        guard layoutManager.boundingRect(forGlyphRange: glyphRange,
+                                         in: textContainer).contains(point)
+        else { return false }
+        NSWorkspace.shared.open(url)
+        return true
     }
 
     /// Claim keyboard focus, retrying briefly until it sticks. A single
@@ -173,4 +273,117 @@ extension Notification.Name {
     /// Posted when the memo body editor should take keyboard focus:
     /// Enter was pressed in the memo's title field.
     static let memoFocusRequested = Notification.Name("StowBoardMemoFocusRequested")
+}
+
+/// AppKit text field for a memo's title (v1.11.1). It replaces the
+/// SwiftUI TextField so the Tab key can be intercepted reliably: the
+/// field editor's `insertTab:` command is caught in the delegate and
+/// turned into the same focus move to the body that Enter already
+/// performed (v1.10.0), instead of inserting a tab or wandering off
+/// to the next key view. Focus handling mirrors MemoEditor: a fresh
+/// memo's title claims the keyboard first.
+struct MemoTitleField: NSViewRepresentable {
+    @Binding var text: String
+    /// True for a freshly added memo: the title takes the focus first.
+    var focusOnAppear: Bool = false
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let field = ActivatingTextField()
+        field.focusOnAppear = focusOnAppear
+        field.delegate = context.coordinator
+        field.placeholderString = "タイトル"
+        field.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .semibold)
+        field.textColor = .labelColor
+        field.drawsBackground = false
+        field.isBordered = false
+        field.isBezeled = false
+        field.focusRingType = .none
+        field.stringValue = text
+        // A single-line title: no line wrapping in the field editor.
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        context.coordinator.textField = field
+        return field
+    }
+
+    func updateNSView(_ field: NSTextField, context: Context) {
+        (field as? ActivatingTextField)?.focusOnAppear = focusOnAppear
+        if field.stringValue != text
+            && !((field.currentEditor() as? NSTextView)?.hasMarkedText() ?? false) {
+            field.stringValue = text
+        }
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var text: Binding<String>
+        weak var textField: NSTextField?
+
+        init(text: Binding<String>) { self.text = text }
+
+        func controlTextDidChange(_ obj: Notification) {
+            guard let field = obj.object as? NSTextField else { return }
+            // While the IME is composing (marked text), the string is
+            // not final; the confirming change syncs right after.
+            if !((field.currentEditor() as? NSTextView)?.hasMarkedText() ?? false) {
+                text.wrappedValue = field.stringValue
+            }
+        }
+
+        func controlTextDidEndEditing(_ obj: Notification) {
+            guard let field = obj.object as? NSTextField else { return }
+            text.wrappedValue = field.stringValue
+        }
+
+        /// Tab and Enter move the caret down into the memo body
+        /// instead of their default field-editor behavior; no tab
+        /// character ever lands in the title. Shift+Tab is swallowed
+        /// too (there is nothing sensible above the title).
+        func control(_ control: NSControl, textView: NSTextView,
+                     doCommandBy commandSelector: Selector) -> Bool {
+            if commandSelector == #selector(NSResponder.insertTab(_:))
+                || commandSelector == #selector(NSResponder.insertBacktab(_:))
+                || commandSelector == #selector(NSResponder.insertNewline(_:)) {
+                NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
+                return true
+            }
+            return false
+        }
+    }
+}
+
+/// NSTextField that can pull the app forward and take keyboard focus
+/// itself, like ActivatingTextView: used for a fresh memo's title,
+/// which must be typeable the moment the memo appears.
+final class ActivatingTextField: NSTextField {
+    /// Set by MemoTitleField: when true, appearing claims the
+    /// keyboard focus (a fresh memo's title goes first).
+    var focusOnAppear = false
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, focusOnAppear else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.claimFocusWithRetry()
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        claimFocusWithRetry()
+        super.mouseDown(with: event)
+    }
+
+    /// Same retry loop as ActivatingTextView: a single attempt can
+    /// land before the panel has finished becoming key.
+    func claimFocusWithRetry(_ attemptsLeft: Int = 12) {
+        guard let window, window.isVisible else { return }
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(self)
+        if window.firstResponder === self || attemptsLeft <= 0 { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+            self?.claimFocusWithRetry(attemptsLeft - 1)
+        }
+    }
 }
