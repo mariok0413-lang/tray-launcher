@@ -230,7 +230,8 @@ final class ActivatingTextView: NSTextView {
         point.x -= textContainerOrigin.x
         point.y -= textContainerOrigin.y
         let glyphIndex = layoutManager.glyphIndex(for: point,
-                                                  inTextContainer: textContainer)
+                                                  in: textContainer,
+                                                  fractionOfDistanceThroughGlyph: nil)
         let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
         guard charIndex < storage.length,
               let url = storage.attribute(.link, at: charIndex,
