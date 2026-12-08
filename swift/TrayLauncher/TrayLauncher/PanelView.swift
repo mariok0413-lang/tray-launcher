@@ -31,11 +31,10 @@ struct PanelView: View {
     /// finished (see the onChange below).
     @State private var highlightClearTask: Task<Void, Never>?
     /// リンク panel state: the selected row (the one showing its
-    /// inline editor), the link just added with "+" whose name
-    /// field takes the focus, and that focus itself.
+    /// inline editor) and the link just added with "+" whose name
+    /// field takes the focus (via PanelTextField's focusOnAppear).
     @State private var selectedLinkId: UUID?
     @State private var freshLinkId: UUID?
-    @FocusState private var linkNameFocusedId: UUID?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -726,21 +725,29 @@ struct PanelView: View {
 
     /// The selected row's inline editor: 名前 / URL / タグ fields
     /// bound straight into the model (every change saves), plus
-    /// open and delete buttons.
+    /// open and delete buttons. The fields are AppKit
+    /// PanelTextFields (v1.11.1) so Tab walks 名前 → URL → タグ
+    /// and Shift+Tab walks back — the app-wide rule for panels
+    /// with several fields; the chain cycles at both ends.
     private func linkEditor(_ link: LinkItem) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TextField("名前", text: model.linkBinding(link.id, keyPath: \.name))
-                .textFieldStyle(.roundedBorder)
-                .focused($linkNameFocusedId, equals: link.id)
-                .onAppear {
-                    if freshLinkId == link.id {
-                        linkNameFocusedId = link.id
-                    }
-                }
-            TextField("URL", text: model.linkBinding(link.id, keyPath: \.url))
-                .textFieldStyle(.roundedBorder)
-            TextField("タグ（任意）", text: model.linkBinding(link.id, keyPath: \.tag))
-                .textFieldStyle(.roundedBorder)
+        let chain = "link-\(link.id.uuidString)"
+        return VStack(alignment: .leading, spacing: 6) {
+            PanelTextField(text: model.linkBinding(link.id, keyPath: \.name),
+                           placeholder: "名前",
+                           focusID: "\(chain)-name",
+                           nextID: "\(chain)-url",
+                           previousID: "\(chain)-tag",
+                           focusOnAppear: freshLinkId == link.id)
+            PanelTextField(text: model.linkBinding(link.id, keyPath: \.url),
+                           placeholder: "URL",
+                           focusID: "\(chain)-url",
+                           nextID: "\(chain)-tag",
+                           previousID: "\(chain)-name")
+            PanelTextField(text: model.linkBinding(link.id, keyPath: \.tag),
+                           placeholder: "タグ（任意）",
+                           focusID: "\(chain)-tag",
+                           nextID: "\(chain)-name",
+                           previousID: "\(chain)-url")
             HStack {
                 Button("ブラウザで開く") {
                     model.openLink(link)

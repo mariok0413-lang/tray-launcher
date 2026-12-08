@@ -274,6 +274,10 @@ extension Notification.Name {
     /// Posted when the memo body editor should take keyboard focus:
     /// Enter was pressed in the memo's title field.
     static let memoFocusRequested = Notification.Name("StowBoardMemoFocusRequested")
+    /// Posted when a PanelTextField should take keyboard focus: Tab
+    /// or Shift+Tab was pressed in a sibling field of the same form.
+    /// The target field's identity travels in userInfo["focusID"].
+    static let panelFieldFocusRequested = Notification.Name("StowBoardPanelFieldFocusRequested")
 }
 
 /// AppKit text field for a memo's title (v1.11.1). It replaces the
@@ -347,6 +351,136 @@ struct MemoTitleField: NSViewRepresentable {
                 || commandSelector == #selector(NSResponder.insertBacktab(_:))
                 || commandSelector == #selector(NSResponder.insertNewline(_:)) {
                 NotificationCenter.default.post(name: .memoFocusRequested, object: nil)
+                return true
+            }
+            return false
+        }
+    }
+}
+
+/// AppKit text field for a multi-field form inside a panel
+/// (v1.11.1, link panel). SwiftUI TextFields inside the borderless
+/// panel never moved focus with Tab on the user's machine, so —
+/// exactly like the memo title field — the Tab key is intercepted
+/// in the field editor's delegate and turned into an explicit
+/// focus move: Tab posts a focus request for `nextID`, Shift+Tab
+/// for `previousID`, and the sibling field whose `focusID` matches
+/// claims the keyboard. The chain is wired by the caller; the link
+/// editor cycles (タグ + Tab → 名前, 名前 + Shift+Tab → タグ).
+/// The rounded-bezel look matches the SwiftUI `.roundedBorder`
+/// fields this replaces, so the panel's appearance is unchanged.
+struct PanelTextField: NSViewRepresentable {
+    @Binding var text: String
+    var placeholder: String
+    /// This field's identity in the Tab focus chain.
+    var focusID: String
+    /// Focus target for Tab / Shift+Tab; nil swallows the key.
+    var nextID: String?
+    var previousID: String?
+    /// True when the field should claim the keyboard as it appears
+    /// (a freshly added link's name field).
+    var focusOnAppear: Bool = false
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(text: $text, focusID: focusID,
+                    nextID: nextID, previousID: previousID)
+    }
+
+    static func dismantleNSView(_ nsView: NSTextField, coordinator: Coordinator) {
+        coordinator.stopObserving()
+    }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let field = ActivatingTextField()
+        field.focusOnAppear = focusOnAppear
+        field.delegate = context.coordinator
+        field.placeholderString = placeholder
+        field.font = .systemFont(ofSize: NSFont.systemFontSize)
+        field.textColor = .labelColor
+        field.isBordered = true
+        field.isBezeled = true
+        field.bezelStyle = .roundedBezel
+        field.stringValue = text
+        // Single line, like the SwiftUI fields: no wrapping.
+        field.cell?.isScrollable = true
+        field.cell?.wraps = false
+        context.coordinator.textField = field
+        return field
+    }
+
+    func updateNSView(_ field: NSTextField, context: Context) {
+        (field as? ActivatingTextField)?.focusOnAppear = focusOnAppear
+        context.coordinator.nextID = nextID
+        context.coordinator.previousID = previousID
+        if field.stringValue != text
+            && !((field.currentEditor() as? NSTextView)?.hasMarkedText() ?? false) {
+            field.stringValue = text
+        }
+    }
+
+    /// Ask the field with this identity to take keyboard focus.
+    static func requestFocus(_ focusID: String) {
+        NotificationCenter.default.post(name: .panelFieldFocusRequested,
+                                        object: nil,
+                                        userInfo: ["focusID": focusID])
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var text: Binding<String>
+        let focusID: String
+        var nextID: String?
+        var previousID: String?
+        weak var textField: NSTextField?
+
+        init(text: Binding<String>, focusID: String,
+             nextID: String?, previousID: String?) {
+            self.text = text
+            self.focusID = focusID
+            self.nextID = nextID
+            self.previousID = previousID
+            super.init()
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(focusRequested(_:)),
+                name: .panelFieldFocusRequested, object: nil)
+        }
+
+        func stopObserving() {
+            NotificationCenter.default.removeObserver(
+                self, name: .panelFieldFocusRequested, object: nil)
+        }
+
+        @objc private func focusRequested(_ note: Notification) {
+            guard note.userInfo?["focusID"] as? String == focusID else { return }
+            (textField as? ActivatingTextField)?.claimFocusWithRetry()
+        }
+
+        func controlTextDidChange(_ obj: Notification) {
+            guard let field = obj.object as? NSTextField else { return }
+            // While the IME is composing (marked text), the string is
+            // not final; the confirming change syncs right after.
+            if !((field.currentEditor() as? NSTextView)?.hasMarkedText() ?? false) {
+                text.wrappedValue = field.stringValue
+            }
+        }
+
+        func controlTextDidEndEditing(_ obj: Notification) {
+            guard let field = obj.object as? NSTextField else { return }
+            text.wrappedValue = field.stringValue
+        }
+
+        /// Tab moves to the next field of the form, Shift+Tab back
+        /// to the previous one; the key itself is always swallowed,
+        /// so no tab character lands in the text and focus never
+        /// wanders off to an unrelated key view. Enter keeps its
+        /// default behavior (not intercepted).
+        func control(_ control: NSControl, textView: NSTextView,
+                     doCommandBy commandSelector: Selector) -> Bool {
+            if commandSelector == #selector(NSResponder.insertTab(_:)) {
+                if let nextID { PanelTextField.requestFocus(nextID) }
+                return true
+            }
+            if commandSelector == #selector(NSResponder.insertBacktab(_:)) {
+                if let previousID { PanelTextField.requestFocus(previousID) }
                 return true
             }
             return false
