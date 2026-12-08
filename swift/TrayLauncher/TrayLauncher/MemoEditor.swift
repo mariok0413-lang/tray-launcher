@@ -253,13 +253,21 @@ final class ActivatingTextView: NSTextView {
     /// Claim keyboard focus, retrying briefly until it sticks. A single
     /// attempt can land before the panel has finished becoming key or
     /// before the view is fully installed; the retry loop (a fraction
-    /// of a second) makes the claim reliable without user effort.
-    func claimFocusWithRetry(_ attemptsLeft: Int = 12) {
+    /// of a second) makes the claim reliable without user effort. (An
+    /// NSTextView is its own first responder, so `firstResponder ===
+    /// self` is the correct success test here; the field-editor trap
+    /// described on ActivatingTextField does not apply.)
+    /// `isStillWanted`, when given, is consulted before every attempt:
+    /// a false answer aborts the loop, so a claim that a newer focus
+    /// request has superseded stops fighting for the keyboard.
+    func claimFocusWithRetry(_ attemptsLeft: Int = 12,
+                             isStillWanted: (() -> Bool)? = nil) {
         guard let window, window.isVisible else { return }
+        if let isStillWanted, !isStillWanted() { return }
         claimFocus()
         if window.firstResponder === self || attemptsLeft <= 0 { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            self?.claimFocusWithRetry(attemptsLeft - 1)
+            self?.claimFocusWithRetry(attemptsLeft - 1, isStillWanted: isStillWanted)
         }
     }
 
@@ -393,6 +401,11 @@ struct PanelTextField: NSViewRepresentable {
     func makeNSView(context: Context) -> NSTextField {
         let field = ActivatingTextField()
         field.focusOnAppear = focusOnAppear
+        // Appear-focus is routed through requestFocus so it carries a
+        // generation stamp like any Tab-driven request: if SwiftUI
+        // re-inserts the view and the claim fires again, the older
+        // claim's retries die instead of fighting the newer one.
+        field.onAppearFocusRequest = { PanelTextField.requestFocus(focusID) }
         field.delegate = context.coordinator
         field.placeholderString = placeholder
         field.font = .systemFont(ofSize: NSFont.systemFontSize)
@@ -410,6 +423,9 @@ struct PanelTextField: NSViewRepresentable {
 
     func updateNSView(_ field: NSTextField, context: Context) {
         (field as? ActivatingTextField)?.focusOnAppear = focusOnAppear
+        (field as? ActivatingTextField)?.onAppearFocusRequest = {
+            PanelTextField.requestFocus(focusID)
+        }
         context.coordinator.nextID = nextID
         context.coordinator.previousID = previousID
         if field.stringValue != text
@@ -418,11 +434,22 @@ struct PanelTextField: NSViewRepresentable {
         }
     }
 
+    /// Monotonic stamp on focus requests: the latest request wins.
+    /// Every request bumps the counter, and a claim still retrying
+    /// on behalf of an older stamp aborts instead of stealing the
+    /// keyboard back, so overlapping claims (a Tab chain firing while
+    /// an appear-claim is still retrying, view re-insertions, …) are
+    /// guaranteed to converge on the newest target.
+    private static var focusGeneration = 0
+    static var currentFocusGeneration: Int { focusGeneration }
+
     /// Ask the field with this identity to take keyboard focus.
     static func requestFocus(_ focusID: String) {
+        focusGeneration += 1
         NotificationCenter.default.post(name: .panelFieldFocusRequested,
                                         object: nil,
-                                        userInfo: ["focusID": focusID])
+                                        userInfo: ["focusID": focusID,
+                                                   "generation": focusGeneration])
     }
 
     final class Coordinator: NSObject, NSTextFieldDelegate {
@@ -451,7 +478,12 @@ struct PanelTextField: NSViewRepresentable {
 
         @objc private func focusRequested(_ note: Notification) {
             guard note.userInfo?["focusID"] as? String == focusID else { return }
-            (textField as? ActivatingTextField)?.claimFocusWithRetry()
+            // Retry only while this request is still the newest one;
+            // the moment a later request lands, this claim gives up.
+            let generation = note.userInfo?["generation"] as? Int
+                ?? PanelTextField.currentFocusGeneration
+            (textField as? ActivatingTextField)?.claimFocusWithRetry(
+                isStillWanted: { PanelTextField.currentFocusGeneration == generation })
         }
 
         func controlTextDidChange(_ obj: Notification) {
@@ -508,13 +540,23 @@ struct PanelTextField: NSViewRepresentable {
 /// itself, like ActivatingTextView: used for a fresh memo's title,
 /// which must be typeable the moment the memo appears.
 final class ActivatingTextField: NSTextField {
-    /// Set by MemoTitleField: when true, appearing claims the
-    /// keyboard focus (a fresh memo's title goes first).
+    /// Set by MemoTitleField / PanelTextField: when true, appearing
+    /// claims the keyboard focus (a fresh memo's title goes first).
     var focusOnAppear = false
+
+    /// When set, appearing routes its focus claim through this
+    /// closure instead of claiming directly. PanelTextField uses it
+    /// so appear-focus joins the same latest-wins generation guard
+    /// as its Tab-driven focus requests.
+    var onAppearFocusRequest: (() -> Void)?
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         guard window != nil, focusOnAppear else { return }
+        if let onAppearFocusRequest {
+            DispatchQueue.main.async { onAppearFocusRequest() }
+            return
+        }
         DispatchQueue.main.async { [weak self] in
             self?.claimFocusWithRetry()
         }
@@ -526,15 +568,38 @@ final class ActivatingTextField: NSTextField {
     }
 
     /// Same retry loop as ActivatingTextView: a single attempt can
-    /// land before the panel has finished becoming key.
-    func claimFocusWithRetry(_ attemptsLeft: Int = 12) {
+    /// land before the panel has finished becoming key. Success is
+    /// judged by `hasKeyboardFocus`, NOT by `firstResponder === self`:
+    /// while an NSTextField is being edited, the first responder is
+    /// its field editor (an NSTextView), never the field itself, so
+    /// the old test never passed mid-edit and every claim burned all
+    /// 12 retries, hammering makeFirstResponder for ~0.6 s. In the
+    /// link editor three such claims — re-fired on every view
+    /// re-insertion — kept forcing focus from one field to the next
+    /// around the circular Tab chain, which is the endless
+    /// focus-ring rotation caught on the user's machine (v1.11.1).
+    /// `isStillWanted`, when given, aborts the loop as soon as a
+    /// newer focus request supersedes this claim.
+    func claimFocusWithRetry(_ attemptsLeft: Int = 12,
+                             isStillWanted: (() -> Bool)? = nil) {
         guard let window, window.isVisible else { return }
+        if let isStillWanted, !isStillWanted() { return }
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(self)
-        if window.firstResponder === self || attemptsLeft <= 0 { return }
+        if hasKeyboardFocus || attemptsLeft <= 0 { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
-            self?.claimFocusWithRetry(attemptsLeft - 1)
+            self?.claimFocusWithRetry(attemptsLeft - 1, isStillWanted: isStillWanted)
         }
+    }
+
+    /// True once this field owns the keyboard: the field itself is
+    /// first responder (focus taken, editing not yet begun) or its
+    /// field editor is (editing under way).
+    private var hasKeyboardFocus: Bool {
+        guard let window, let responder = window.firstResponder else { return false }
+        if responder === self { return true }
+        if let editor = currentEditor() { return responder === editor }
+        return false
     }
 }
