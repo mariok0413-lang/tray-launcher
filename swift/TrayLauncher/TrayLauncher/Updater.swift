@@ -35,6 +35,29 @@ enum Updater {
     // MARK: - Manual check (menu / footer button)
 
     static func checkManually() {
+        runCheck(manual: true)
+    }
+
+    // MARK: - Automatic check (at launch, then once a day)
+
+    private static var autoTimer: Timer?
+    private static let dismissedVersionKey = "dismissedUpdateVersion"
+
+    /// Starts the automatic update check: once shortly after launch and
+    /// then every 24 hours while the app keeps running. Automatic checks
+    /// stay silent when there is nothing to report, and a version the
+    /// user postponed with 「後で」 is not announced again.
+    static func startAutoCheck() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+            runCheck(manual: false)
+        }
+        autoTimer?.invalidate()
+        autoTimer = Timer.scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { _ in
+            runCheck(manual: false)
+        }
+    }
+
+    private static func runCheck(manual: Bool) {
         guard !busy else { return }
         busy = true
         Task {
@@ -48,12 +71,20 @@ enum Updater {
                 busy = false
                 switch result {
                 case .failure:
-                    showAlert(title: "更新を確認できませんでした",
-                              message: "通信に失敗しました。ネットワーク接続を確認して、もう一度お試しください。")
+                    if manual {
+                        showAlert(title: "更新を確認できませんでした",
+                                  message: "通信に失敗しました。ネットワーク接続を確認して、もう一度お試しください。")
+                    }
                 case .success(nil):
-                    showAlert(title: "最新です",
-                              message: "現在のバージョンは v\(currentVersion) です。")
+                    if manual {
+                        showAlert(title: "最新です",
+                                  message: "現在のバージョンは v\(currentVersion) です。")
+                    }
                 case .success(let info?):
+                    if !manual,
+                       UserDefaults.standard.string(forKey: dismissedVersionKey) == info.version {
+                        return
+                    }
                     let notes = info.notes.isEmpty ? "" : "\n\n" + String(info.notes.prefix(600))
                     let response = showAlert(
                         title: "新しいバージョン v\(info.version) があります",
@@ -61,6 +92,8 @@ enum Updater {
                         buttons: ["ダウンロードして更新", "後で"])
                     if response == .alertFirstButtonReturn {
                         downloadAndInstall(info)
+                    } else if !manual {
+                        UserDefaults.standard.set(info.version, forKey: dismissedVersionKey)
                     }
                 }
             }

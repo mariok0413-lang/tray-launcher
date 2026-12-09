@@ -143,6 +143,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async { self?.layoutPanel() }
             }
             .store(in: &cancellables)
+
+        Updater.startAutoCheck()
     }
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
