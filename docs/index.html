@@ -413,6 +413,43 @@
   @media (prefers-reduced-motion: reduce) {
     .drawin .spin-c { animation: none; }
   }
+
+  /* ===== HUDパーツ増強 ===== */
+  .orbit2 { width: 340px; height: 340px; top: -16px; }
+  .orbit2 .spin-a, .orbit2 .spin-b { transform-origin: 170px 170px; }
+  .orbit2 .spin-c2 { transform-origin: 170px 170px; animation: spin 120s linear infinite reverse; }
+  .orbit-text { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: 3.5px; fill: var(--green); opacity: .8; }
+  .hudside {
+    position: absolute; top: 128px; z-index: 1; pointer-events: none;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10px;
+    color: var(--green); line-height: 1.9; opacity: .9;
+  }
+  .hudside.left { left: -188px; text-align: left; }
+  .hudside.right { right: -188px; text-align: right; }
+  .hudside .hs-title { font-weight: 700; letter-spacing: .14em; border-bottom: 1px solid var(--green); padding-bottom: 2px; margin-bottom: 5px; }
+  .hudside .eq { display: flex; gap: 3px; height: 15px; align-items: flex-end; margin: 5px 0; }
+  .hudside.right .eq { justify-content: flex-end; }
+  .hudside .eq span { width: 4px; height: 100%; background: var(--green2); transform-origin: bottom; animation: eqb 1.15s ease-in-out infinite alternate; box-shadow: 0 0 5px rgba(34,211,238,.6); }
+  .hudside .eq span:nth-child(2) { animation-duration: .9s; animation-delay: .12s; }
+  .hudside .eq span:nth-child(3) { animation-duration: 1.35s; animation-delay: .05s; }
+  .hudside .eq span:nth-child(4) { animation-duration: .8s; animation-delay: .22s; }
+  .hudside .eq span:nth-child(5) { animation-duration: 1.25s; animation-delay: .3s; }
+  .hudside .eq span:nth-child(6) { animation-duration: .95s; animation-delay: .08s; }
+  .hudside .eq span:nth-child(7) { animation-duration: 1.45s; animation-delay: .18s; }
+  .hudside .eq span:nth-child(8) { animation-duration: .85s; animation-delay: .26s; }
+  @keyframes eqb { from { transform: scaleY(.18); } to { transform: scaleY(1); } }
+  @media (max-width: 1120px) { .hudside { display: none; } }
+  .hudstrip { margin-top: 20px; opacity: .95; }
+  .hudstrip svg { display: block; width: 100%; height: auto; }
+  .hudstrip .needle { stroke: #f59e0b; stroke-width: 2.5; stroke-linecap: round; transform-origin: 60px 40px; animation: swing 5s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px rgba(245,158,11,.7)); }
+  @keyframes swing { from { transform: rotate(-42deg); } to { transform: rotate(48deg); } }
+  .hudstrip .wave { stroke-dasharray: 7 5; animation: waveflow 1.6s linear infinite; }
+  @keyframes waveflow { to { stroke-dashoffset: -24; } }
+  .hudstrip .sweep { transform-origin: 566px 40px; animation: spin 6s linear infinite; }
+  .strip-label { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8.5px; letter-spacing: 2.5px; fill: var(--green); }
+  @media (prefers-reduced-motion: reduce) {
+    .orbit2 .spin-c2, .hudside .eq span, .hudstrip .needle, .hudstrip .wave, .hudstrip .sweep { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -426,7 +463,7 @@
   <div id="content-ja">
   <header>
     <span class="float ring"></span><span class="float dot"></span><span class="float ring2"></span>
-    <svg class="orbit" viewBox="0 0 300 300" aria-hidden="true"><g class="spin-a"><circle cx="150" cy="150" r="104" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="150" cy="46" r="5" fill="#c9a86a"/></g><g class="spin-b"><circle cx="150" cy="150" r="130" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/><circle cx="280" cy="150" r="4" fill="#0891b2"/></g></svg>
+    <svg class="orbit orbit2" viewBox="0 0 340 340" aria-hidden="true"><defs><path id="cir1" d="M170,58 a112,112 0 1,1 -0.01,0"/></defs><g class="ticks"></g><g class="spin-b"><circle cx="170" cy="170" r="150" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 10" opacity=".45"/></g><g class="spin-a"><circle cx="170" cy="170" r="132" fill="none" stroke="#0891b2" stroke-width="10" stroke-dasharray="60 769" opacity=".30"/><circle cx="170" cy="170" r="132" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="170" cy="38" r="5" fill="#f59e0b"/></g><g class="spin-c2"><text class="orbit-text"><textPath href="#cir1">STOWBOARD SYSTEM INTERFACE \u2022 MENU BAR LAUNCHER \u2022 </textPath></text></g></svg>
     <img class="appicon" src="icon.png" alt="StowBoardのアプリアイコン" width="96" height="96">
     <h1>StowBoard（ストウボード）</h1>
     <p class="tagline">Macのメニューバー常駐ランチャーアプリ。<br>
@@ -442,6 +479,14 @@
 
   <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><g class="spin-c"><circle class="dashring" cx="160" cy="14" r="11.5"/></g><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
 
+
+  <div class="hudstrip" aria-hidden="true">
+    <svg viewBox="0 0 640 88">
+      <g><circle cx="60" cy="40" r="30" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/><circle cx="60" cy="40" r="21" fill="none" stroke="#22d3ee" stroke-width="1" opacity=".5"/><line class="needle" x1="60" y1="40" x2="60" y2="19"/><circle cx="60" cy="40" r="3.5" fill="#22d3ee"/><text x="60" y="84" class="strip-label" text-anchor="middle">GAUGE</text></g>
+      <g><polyline class="wave" points="150,40 178,40 188,18 202,64 212,40 244,40 254,28 266,52 276,40 330,40 340,32 350,48 358,40 410,40" fill="none" stroke="#22d3ee" stroke-width="1.8"/><text x="280" y="84" class="strip-label" text-anchor="middle">WAVEFORM</text></g>
+      <g><circle cx="566" cy="40" r="30" fill="none" stroke="#0891b2" stroke-width="1.5" opacity=".7"/><circle cx="566" cy="40" r="20" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="5 4" opacity=".6"/><circle cx="566" cy="40" r="9" fill="none" stroke="#0891b2" stroke-width="1.5" opacity=".8"/><path class="sweep" d="M566,40 L566,10 A30,30 0 0 1 587,19 Z" fill="rgba(34,211,238,.30)"/><circle cx="566" cy="40" r="3" fill="#f59e0b"/><text x="566" y="84" class="strip-label" text-anchor="middle">SCAN</text></g>
+    </svg>
+  </div>
   <div class="tree">
     <section class="acc open">
       <button type="button" class="acc-head" aria-expanded="true">⬇ ダウンロード（無料）<span class="chev">▾</span></button>
@@ -825,13 +870,15 @@
   <div id="content-en" hidden>
   <header>
     <span class="float ring"></span><span class="float dot"></span><span class="float ring2"></span>
-    <svg class="orbit" viewBox="0 0 300 300" aria-hidden="true"><g class="spin-a"><circle cx="150" cy="150" r="104" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="150" cy="46" r="5" fill="#c9a86a"/></g><g class="spin-b"><circle cx="150" cy="150" r="130" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/><circle cx="280" cy="150" r="4" fill="#0891b2"/></g></svg>
+    <svg class="orbit orbit2" viewBox="0 0 340 340" aria-hidden="true"><defs><path id="cir2" d="M170,58 a112,112 0 1,1 -0.01,0"/></defs><g class="ticks"></g><g class="spin-b"><circle cx="170" cy="170" r="150" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 10" opacity=".45"/></g><g class="spin-a"><circle cx="170" cy="170" r="132" fill="none" stroke="#0891b2" stroke-width="10" stroke-dasharray="60 769" opacity=".30"/><circle cx="170" cy="170" r="132" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="170" cy="38" r="5" fill="#f59e0b"/></g><g class="spin-c2"><text class="orbit-text"><textPath href="#cir2">STOWBOARD SYSTEM INTERFACE \u2022 MENU BAR LAUNCHER \u2022 </textPath></text></g></svg>
     <img class="appicon" src="icon.png" alt="StowBoard app icon" width="96" height="96">
     <h1>Tray Launcher / StowBoard</h1>
     <p class="tagline">A folder &amp; file launcher that lives in your tray (Windows / Mac)<br>
     Browse folders quickly with a horizontal accordion.<br>
     The Mac version has a new name: <strong>StowBoard</strong>.</p>
-    <div class="chips"><span class="chip">Free</span><span class="chip">For Mac</span><span class="chip">Menu bar app</span><span class="chip">No sign-up</span></div>
+    
+    <div class="hudside left" aria-hidden="true"><div class="hs-title">SYS.STATUS</div><div class="eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div class="hs-line">PANEL .... READY</div><div class="hs-line">LINK ..... READY</div><div class="hs-line">SYNC ..... OK</div></div>
+    <div class="hudside right" aria-hidden="true"><div class="hs-title">STOWBOARD</div><div class="hs-line">VER <span class="sb-ver">v1.11.1</span></div><div class="hs-line">MODE .. MENU BAR</div><div class="hs-line">AREA .. TOKYO/JP</div><div class="eq"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div><div class="chips"><span class="chip">Free</span><span class="chip">For Mac</span><span class="chip">Menu bar app</span><span class="chip">No sign-up</span></div>
   </header>
 
   <div class="intro-video">
@@ -841,6 +888,14 @@
 
   <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><g class="spin-c"><circle class="dashring" cx="160" cy="14" r="11.5"/></g><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
 
+
+  <div class="hudstrip" aria-hidden="true">
+    <svg viewBox="0 0 640 88">
+      <g><circle cx="60" cy="40" r="30" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/><circle cx="60" cy="40" r="21" fill="none" stroke="#22d3ee" stroke-width="1" opacity=".5"/><line class="needle" x1="60" y1="40" x2="60" y2="19"/><circle cx="60" cy="40" r="3.5" fill="#22d3ee"/><text x="60" y="84" class="strip-label" text-anchor="middle">GAUGE</text></g>
+      <g><polyline class="wave" points="150,40 178,40 188,18 202,64 212,40 244,40 254,28 266,52 276,40 330,40 340,32 350,48 358,40 410,40" fill="none" stroke="#22d3ee" stroke-width="1.8"/><text x="280" y="84" class="strip-label" text-anchor="middle">WAVEFORM</text></g>
+      <g><circle cx="566" cy="40" r="30" fill="none" stroke="#0891b2" stroke-width="1.5" opacity=".7"/><circle cx="566" cy="40" r="20" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="5 4" opacity=".6"/><circle cx="566" cy="40" r="9" fill="none" stroke="#0891b2" stroke-width="1.5" opacity=".8"/><path class="sweep" d="M566,40 L566,10 A30,30 0 0 1 587,19 Z" fill="rgba(34,211,238,.30)"/><circle cx="566" cy="40" r="3" fill="#f59e0b"/><text x="566" y="84" class="strip-label" text-anchor="middle">SCAN</text></g>
+    </svg>
+  </div>
   <div class="tree">
     <section class="acc open">
       <button type="button" class="acc-head" aria-expanded="true">⬇ Download (Free)<span class="chev">▾</span></button>
@@ -1346,6 +1401,24 @@
         s.textContent = (ch === ' ') ? '\u00A0' : ch;
         h.appendChild(s);
       });
+    });
+    // HUDダイヤルの目盛りを生成
+    document.querySelectorAll('.ticks').forEach(function (g) {
+      var NS = 'http://www.w3.org/2000/svg';
+      for (var i = 0; i < 60; i++) {
+        var big = i % 5 === 0;
+        var line = document.createElementNS(NS, 'line');
+        var a = (i * 6) * Math.PI / 180;
+        var r1 = big ? 138 : 143, r2 = 150;
+        line.setAttribute('x1', 170 + r1 * Math.sin(a));
+        line.setAttribute('y1', 170 - r1 * Math.cos(a));
+        line.setAttribute('x2', 170 + r2 * Math.sin(a));
+        line.setAttribute('y2', 170 - r2 * Math.cos(a));
+        line.setAttribute('stroke', '#0891b2');
+        line.setAttribute('stroke-width', big ? 2.2 : 1.1);
+        line.setAttribute('opacity', big ? '.85' : '.45');
+        g.appendChild(line);
+      }
     });
     // 区切りシェイプをスクロールで描く
     if ('IntersectionObserver' in window) {
