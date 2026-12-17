@@ -231,6 +231,30 @@
     .orbit .spin-a, .orbit .spin-b, .char { animation: none; }
     .drawin line, .drawin circle { stroke-dashoffset: 0; transition: none; }
   }
+
+  /* ダウンロードボタンのキラキラホバー */
+  .btnwrap { position: relative; display: inline-block; }
+  .btn { position: relative; overflow: hidden; }
+  .btn::before {
+    content: ""; position: absolute; top: 0; left: -80%; width: 45%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+    transform: skewX(-20deg); pointer-events: none;
+  }
+  .btn:hover::before { animation: shine .8s ease; }
+  @keyframes shine { from { left: -80%; } to { left: 135%; } }
+  .btn:hover { filter: brightness(1.07); }
+  .spark {
+    position: absolute; width: 10px; height: 10px; background: #ffe066; z-index: 3;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    pointer-events: none; animation: spark-fly .7s ease-out both;
+  }
+  @keyframes spark-fly {
+    from { opacity: 1; transform: translateY(0) scale(.4) rotate(0deg); }
+    to { opacity: 0; transform: translateY(-28px) scale(1.2) rotate(100deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn::before, .spark { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -1199,6 +1223,30 @@
       if (!el) return;
       var mo = new MutationObserver(function () { countUp(el, pair[1]); });
       mo.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  })();
+</script>
+<script>
+  // ボタンホバーでキラキラ
+  (function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('.btn').forEach(function (btn) {
+      var wrap = document.createElement('span');
+      wrap.className = 'btnwrap';
+      btn.parentNode.insertBefore(wrap, btn);
+      wrap.appendChild(btn);
+      btn.addEventListener('mouseenter', function () {
+        for (var i = 0; i < 7; i++) {
+          var s = document.createElement('span');
+          s.className = 'spark';
+          s.style.left = (8 + Math.random() * 84) + '%';
+          s.style.top = (Math.random() * 30 - 6) + 'px';
+          s.style.animationDelay = (Math.random() * 0.18) + 's';
+          s.style.background = ['#ffe066', '#fff3b0', '#ffd43b'][i % 3];
+          wrap.appendChild(s);
+          (function (el) { setTimeout(function () { el.remove(); }, 1000); })(s);
+        }
+      });
     });
   })();
 </script>
