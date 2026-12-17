@@ -393,6 +393,26 @@
     header::after, body::after, .chip::before, .btn:not(.sub), .tree::after { animation: none; }
     body::after { display: none; }
   }
+
+  /* サークル系モーション追加 */
+  .drawin .spin-c { transform-origin: 160px 14px; animation: spin 14s linear infinite; }
+  .drawin .dashring { stroke-dasharray: 3 4; stroke-dashoffset: 0; transition: none; opacity: .8; }
+  #hudgauge {
+    position: fixed; right: 18px; bottom: 18px; width: 60px; height: 60px; z-index: 60;
+    border-radius: 50%; cursor: pointer; opacity: 0; pointer-events: none;
+    transform: scale(.85); transition: opacity .35s ease, transform .35s cubic-bezier(.22,1,.36,1);
+    background: rgba(10, 25, 35, .55); backdrop-filter: blur(4px);
+    border: 1px solid rgba(34, 211, 238, .35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #hudgauge.show { opacity: 1; pointer-events: auto; transform: scale(1); }
+  #hudgauge svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  #hudgauge .g-bg { fill: none; stroke: rgba(34, 211, 238, .18); stroke-width: 3; }
+  #hudgauge .g-val { fill: none; stroke: #22d3ee; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(34,211,238,.8)); }
+  #hudgauge .g-arrow { color: #a5f3fc; font-size: 15px; line-height: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .drawin .spin-c { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -420,7 +440,7 @@
     <p class="video-cap">🎬 StowBoard（Mac版）の紹介動画（46秒・音声なし）</p>
   </div>
 
-  <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
+  <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><g class="spin-c"><circle class="dashring" cx="160" cy="14" r="11.5"/></g><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
 
   <div class="tree">
     <section class="acc open">
@@ -819,7 +839,7 @@
     <p class="video-cap">🎬 Watch the StowBoard (Mac) intro video (46 sec, no audio)</p>
   </div>
 
-  <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
+  <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><g class="spin-c"><circle class="dashring" cx="160" cy="14" r="11.5"/></g><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
 
   <div class="tree">
     <section class="acc open">
@@ -1367,6 +1387,29 @@
 <script>
   // ボタンをHUDフレーム用のラッパーで包む
   (function () {
+    var gauge = document.createElement('div');
+    gauge.id = 'hudgauge';
+    gauge.setAttribute('role', 'button');
+    gauge.setAttribute('aria-label', 'Back to top');
+    gauge.innerHTML = '<svg viewBox="0 0 60 60"><circle class="g-bg" cx="30" cy="30" r="26"/><circle class="g-val" cx="30" cy="30" r="26"/></svg><span class="g-arrow">\u25B2</span>';
+    document.body.appendChild(gauge);
+    var gval = gauge.querySelector('.g-val');
+    var CIRC = 2 * Math.PI * 26;
+    gval.style.strokeDasharray = CIRC;
+    gval.style.strokeDashoffset = CIRC;
+    gauge.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    var gticking = false;
+    window.addEventListener('scroll', function () {
+      if (gticking) return;
+      gticking = true;
+      requestAnimationFrame(function () {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var p = max > 0 ? window.scrollY / max : 0;
+        gval.style.strokeDashoffset = CIRC * (1 - p);
+        gauge.classList.toggle('show', window.scrollY > 300);
+        gticking = false;
+      });
+    }, { passive: true });
     var bar = document.createElement('div');
     bar.id = 'hudbar';
     document.body.appendChild(bar);
