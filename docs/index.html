@@ -344,6 +344,55 @@
     background-repeat: no-repeat;
   }
   h1 { letter-spacing: .05em; }
+
+  /* ===== HUD ちょい派手盛り ===== */
+  @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  /* ヒーロー裏のレーダースイープ */
+  header::after {
+    content: ""; position: absolute; left: 50%; top: -30px; width: 360px; height: 360px;
+    transform: translateX(-50%); border-radius: 50%; z-index: -1; pointer-events: none;
+    background: conic-gradient(from 0deg, rgba(34, 211, 238, .16), transparent 70deg, transparent);
+    animation: radarspin 9s linear infinite;
+  }
+  @keyframes radarspin { from { transform: translateX(-50%) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
+  .orbit { filter: drop-shadow(0 0 3px rgba(34, 211, 238, .45)); }
+  h1 { text-shadow: 0 0 26px rgba(34, 211, 238, .30); }
+  /* ページ全体を横切るスキャンビーム */
+  body::after {
+    content: ""; position: fixed; left: 0; right: 0; top: 0; height: 130px; z-index: 40;
+    pointer-events: none; opacity: .5;
+    background: linear-gradient(180deg, transparent, rgba(34, 211, 238, .06), transparent);
+    animation: beam 8s linear infinite;
+  }
+  @keyframes beam { from { transform: translateY(-160px); } to { transform: translateY(110vh); } }
+  /* チップのステータスランプ */
+  .chip::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: #22d3ee; box-shadow: 0 0 8px #22d3ee; margin-right: 7px; vertical-align: 2px;
+    animation: blink 2.2s ease-in-out infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  /* メインボタンの呼吸グロー */
+  .btn:not(.sub) { animation: btnglow 2.6s ease-in-out infinite alternate; }
+  @keyframes btnglow {
+    from { box-shadow: 0 8px 22px rgba(2, 132, 199, .35), 0 0 0 rgba(34, 211, 238, 0); }
+    to { box-shadow: 0 8px 26px rgba(2, 132, 199, .5), 0 0 22px rgba(34, 211, 238, .45); }
+  }
+  /* カードの縁を光が周回 */
+  .tree::after {
+    content: ""; position: absolute; inset: -1px; border-radius: 16px; padding: 1.5px;
+    background: conic-gradient(from var(--ang), transparent 0 68%, rgba(34, 211, 238, .85) 82%, transparent 95%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: angspin 5.5s linear infinite; pointer-events: none;
+  }
+  @keyframes angspin { to { --ang: 360deg; } }
+  /* 出現時にほんの少し拡大しながら */
+  .reveal { transform: translateY(22px) scale(.985); }
+  @media (prefers-reduced-motion: reduce) {
+    header::after, body::after, .chip::before, .btn:not(.sub), .tree::after { animation: none; }
+    body::after { display: none; }
+  }
 </style>
 </head>
 <body>
