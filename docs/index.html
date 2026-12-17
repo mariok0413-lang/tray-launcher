@@ -232,28 +232,48 @@
     .drawin line, .drawin circle { stroke-dashoffset: 0; transition: none; }
   }
 
-  /* ダウンロードボタンのキラキラホバー */
+  /* ダウンロードボタンのゲームUI（HUD）風ホバー */
   .btnwrap { position: relative; display: inline-block; }
+  .btnwrap::before {
+    content: ""; position: absolute; inset: -9px; pointer-events: none; opacity: 0;
+    transform: scale(1.06); transition: opacity .25s ease, transform .25s cubic-bezier(.22,1,.36,1);
+    --c: #22d3ee; --l: 16px; --t: 2.5px;
+    background:
+      linear-gradient(var(--c), var(--c)) left top / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) left top / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) right top / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) right top / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) left bottom / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) left bottom / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) right bottom / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) right bottom / var(--t) var(--l);
+    background-repeat: no-repeat;
+  }
+  .btnwrap:hover::before { opacity: 1; transform: scale(1); }
+  .btnwrap::after {
+    content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+    border: 2px solid rgba(34, 211, 238, .8); opacity: 0;
+  }
+  .btnwrap:hover::after { animation: hud-ping .65s ease-out; }
+  @keyframes hud-ping {
+    0% { opacity: .95; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.16, 1.5); }
+  }
   .btn { position: relative; overflow: hidden; }
   .btn::before {
-    content: ""; position: absolute; top: 0; left: -80%; width: 45%; height: 100%;
-    background: linear-gradient(100deg, transparent, rgba(255,255,255,.55), transparent);
+    content: ""; position: absolute; top: 0; left: -80%; width: 32%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(165, 243, 252, .8), transparent);
     transform: skewX(-20deg); pointer-events: none;
   }
-  .btn:hover::before { animation: shine .8s ease; }
+  .btn:hover::before { animation: shine .7s ease; }
   @keyframes shine { from { left: -80%; } to { left: 135%; } }
-  .btn:hover { filter: brightness(1.07); }
-  .spark {
-    position: absolute; width: 10px; height: 10px; background: #ffe066; z-index: 3;
-    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-    pointer-events: none; animation: spark-fly .7s ease-out both;
-  }
-  @keyframes spark-fly {
-    from { opacity: 1; transform: translateY(0) scale(.4) rotate(0deg); }
-    to { opacity: 0; transform: translateY(-28px) scale(1.2) rotate(100deg); }
+  .btn:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, .55), 0 14px 34px rgba(34, 211, 238, .35);
   }
   @media (prefers-reduced-motion: reduce) {
-    .btn::before, .spark { animation: none; }
+    .btn::before, .btnwrap::after { animation: none; }
+    .btnwrap::before { transition: none; }
   }
 </style>
 </head>
@@ -1227,26 +1247,13 @@
   })();
 </script>
 <script>
-  // ボタンホバーでキラキラ
+  // ボタンをHUDフレーム用のラッパーで包む
   (function () {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.querySelectorAll('.btn').forEach(function (btn) {
       var wrap = document.createElement('span');
       wrap.className = 'btnwrap';
       btn.parentNode.insertBefore(wrap, btn);
       wrap.appendChild(btn);
-      btn.addEventListener('mouseenter', function () {
-        for (var i = 0; i < 7; i++) {
-          var s = document.createElement('span');
-          s.className = 'spark';
-          s.style.left = (8 + Math.random() * 84) + '%';
-          s.style.top = (Math.random() * 30 - 6) + 'px';
-          s.style.animationDelay = (Math.random() * 0.18) + 's';
-          s.style.background = ['#ffe066', '#fff3b0', '#ffd43b'][i % 3];
-          wrap.appendChild(s);
-          (function (el) { setTimeout(function () { el.remove(); }, 1000); })(s);
-        }
-      });
     });
   })();
 </script>
