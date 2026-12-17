@@ -214,6 +214,23 @@
     .acc.open > .acc-panel > .acc-inner li,
     .subacc.open > .acc-panel > .acc-inner li { animation: none; }
   }
+
+  /* シェイプアニメーション＆テキストアニメーション */
+  .orbit { position: absolute; left: 50%; top: 2px; width: 300px; height: 300px; transform: translateX(-50%); z-index: -1; pointer-events: none; }
+  .orbit .spin-a { transform-origin: 150px 150px; animation: spin 46s linear infinite; }
+  .orbit .spin-b { transform-origin: 150px 150px; animation: spin 72s linear infinite reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  header h1 { animation: none; }
+  .char { display: inline-block; animation: charUp .7s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes charUp { from { opacity: 0; transform: translateY(14px) rotate(2.5deg); } to { opacity: 1; transform: none; } }
+  .drawin { text-align: center; margin-top: 26px; line-height: 0; }
+  .drawin line, .drawin circle { stroke: var(--green); stroke-width: 2; fill: none; stroke-linecap: round; stroke-dasharray: 420; stroke-dashoffset: 420; transition: stroke-dashoffset 1.5s cubic-bezier(.22,1,.36,1); }
+  .drawin.in line, .drawin.in circle { stroke-dashoffset: 0; }
+  .drawin.in circle { transition-delay: .35s; }
+  @media (prefers-reduced-motion: reduce) {
+    .orbit .spin-a, .orbit .spin-b, .char { animation: none; }
+    .drawin line, .drawin circle { stroke-dashoffset: 0; transition: none; }
+  }
 </style>
 </head>
 <body>
@@ -227,6 +244,7 @@
   <div id="content-ja">
   <header>
     <span class="float ring"></span><span class="float dot"></span><span class="float ring2"></span>
+    <svg class="orbit" viewBox="0 0 300 300" aria-hidden="true"><g class="spin-a"><circle cx="150" cy="150" r="104" fill="none" stroke="#7ba05b" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="150" cy="46" r="5" fill="#c9a86a"/></g><g class="spin-b"><circle cx="150" cy="150" r="130" fill="none" stroke="#a3b18a" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/><circle cx="280" cy="150" r="4" fill="#7ba05b"/></g></svg>
     <img class="appicon" src="icon.png" alt="StowBoardのアプリアイコン" width="96" height="96">
     <h1>StowBoard（ストウボード）</h1>
     <p class="tagline">Macのメニューバー常駐ランチャーアプリ。<br>
@@ -239,6 +257,8 @@
     <video controls playsinline preload="none" poster="intro-poster.jpg" src="intro.mp4"></video>
     <p class="video-cap">🎬 StowBoard（Mac版）の紹介動画（46秒・音声なし）</p>
   </div>
+
+  <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
 
   <div class="tree">
     <section class="acc open">
@@ -623,6 +643,7 @@
   <div id="content-en" hidden>
   <header>
     <span class="float ring"></span><span class="float dot"></span><span class="float ring2"></span>
+    <svg class="orbit" viewBox="0 0 300 300" aria-hidden="true"><g class="spin-a"><circle cx="150" cy="150" r="104" fill="none" stroke="#7ba05b" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="150" cy="46" r="5" fill="#c9a86a"/></g><g class="spin-b"><circle cx="150" cy="150" r="130" fill="none" stroke="#a3b18a" stroke-width="1" stroke-dasharray="2 9" opacity=".5"/><circle cx="280" cy="150" r="4" fill="#7ba05b"/></g></svg>
     <img class="appicon" src="icon.png" alt="StowBoard app icon" width="96" height="96">
     <h1>Tray Launcher / StowBoard</h1>
     <p class="tagline">A folder &amp; file launcher that lives in your tray (Windows / Mac)<br>
@@ -635,6 +656,8 @@
     <video controls playsinline preload="none" poster="intro-poster.jpg" src="intro.mp4"></video>
     <p class="video-cap">🎬 Watch the StowBoard (Mac) intro video (46 sec, no audio)</p>
   </div>
+
+  <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
 
   <div class="tree">
     <section class="acc open">
@@ -1123,6 +1146,60 @@
         });
       }, { passive: true });
     }
+  })();
+</script>
+<script>
+  // テキストアニメーション＆シェイプの描画イン＆数字カウントアップ
+  (function () {
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // タイトルを1文字ずつ
+    document.querySelectorAll('header h1').forEach(function (h) {
+      var text = h.textContent;
+      h.textContent = '';
+      h.setAttribute('aria-label', text);
+      Array.prototype.forEach.call(text, function (ch, i) {
+        var s = document.createElement('span');
+        s.className = 'char';
+        s.style.animationDelay = (i * 45) + 'ms';
+        s.textContent = (ch === ' ') ? '\u00A0' : ch;
+        h.appendChild(s);
+      });
+    });
+    // 区切りシェイプをスクロールで描く
+    if ('IntersectionObserver' in window) {
+      var io2 = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { e.target.classList.add('in'); io2.unobserve(e.target); }
+        });
+      }, { threshold: 0.4 });
+      document.querySelectorAll('.drawin').forEach(function (el) { io2.observe(el); });
+    } else {
+      document.querySelectorAll('.drawin').forEach(function (el) { el.classList.add('in'); });
+    }
+    // ダウンロード総数のカウントアップ
+    function countUp(el, locale) {
+      if (!el || el.dataset.counted || reduced) return;
+      var raw = el.textContent.replace(/[^0-9]/g, '');
+      if (!raw) return;
+      var target = parseInt(raw, 10);
+      if (!target) return;
+      el.dataset.counted = '1';
+      var start = null, dur = 1200;
+      function step(ts) {
+        if (!start) start = ts;
+        var p = Math.min((ts - start) / dur, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * eased).toLocaleString(locale);
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    [['dl-total-ja', 'ja-JP'], ['dl-total-en', 'en-US']].forEach(function (pair) {
+      var el = document.getElementById(pair[0]);
+      if (!el) return;
+      var mo = new MutationObserver(function () { countUp(el, pair[1]); });
+      mo.observe(el, { childList: true, characterData: true, subtree: true });
+    });
   })();
 </script>
 </body>
