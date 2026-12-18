@@ -61,19 +61,13 @@ public static class Installer
             Report(Strings.StepPrepare);
 
             // 2. Payload exe (embedded resource)
-            var asm = typeof(Installer).Assembly;
-            using (var stream = asm.GetManifestResourceStream("payload.exe")
-                   ?? throw new InvalidOperationException("payload.exe resource not found"))
-            using (var file = File.Create(Paths.AppExe))
-            {
-                stream.CopyTo(file);
-            }
+            WritePayloadWithRetry(Paths.AppExe);
             Report(Strings.StepPayload);
 
             // 3. uninstall.exe = a copy of this setup exe
             var self = Environment.ProcessPath
                 ?? throw new InvalidOperationException("cannot locate setup exe path");
-            File.Copy(self, Paths.UninstallExe, overwrite: true);
+            CopyFileWithRetry(self, Paths.UninstallExe);
             Report(Strings.StepUninstaller);
 
             // 4. Start Menu shortcut
@@ -113,7 +107,87 @@ public static class Installer
                 key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             }
             Report(Strings.StepRegister);
+
+            // Remove any files that had to be renamed aside while locked
+            // (see ReplaceFileWithRetry). Best effort: a still-locked
+            // ".old" is inert and is removed with the install folder at
+            // uninstall time; tray-launcher.exe.old is also cleaned up
+            // by the app itself on its next startup.
+            TryDeleteFile(Paths.AppExe + ".old");
+            TryDeleteFile(Paths.UninstallExe + ".old");
         });
+    }
+
+    // --- File writes with retry -------------------------------------------
+    //
+    // Copying the setup exe onto uninstall.exe failed in the field with
+    // "Access to the path ... is denied": right after files are written,
+    // Defender (or another scanner) briefly holds them open, and a plain
+    // File.Copy loses that race. The helpers below retry a few times,
+    // and if the destination stays locked it is first renamed aside to
+    // "<dest>.old" — a locked file can usually still be renamed on
+    // Windows — mirroring the main app's update self-replacement
+    // (Updater.TryReplaceExecutable), after which the write goes to the
+    // freed path. Internal so the mechanics can be unit-checked
+    // off-device.
+    internal const int CopyMaxAttempts = 5;
+    internal static readonly TimeSpan CopyRetryDelay = TimeSpan.FromMilliseconds(500);
+
+    internal static void ReplaceFileWithRetry(string dest, Action write)
+    {
+        var movedAside = false;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                write();
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                if (attempt >= CopyMaxAttempts) throw;
+                if (!movedAside)
+                {
+                    TryMoveAside(dest);
+                    movedAside = true;
+                }
+                Thread.Sleep(CopyRetryDelay);
+            }
+        }
+    }
+
+    private static void CopyFileWithRetry(string source, string dest) =>
+        ReplaceFileWithRetry(dest, () => File.Copy(source, dest, overwrite: true));
+
+    private static void WritePayloadWithRetry(string dest) =>
+        ReplaceFileWithRetry(dest, () =>
+        {
+            var asm = typeof(Installer).Assembly;
+            using var stream = asm.GetManifestResourceStream("payload.exe")
+                ?? throw new InvalidOperationException("payload.exe resource not found");
+            using var file = File.Create(dest);
+            stream.CopyTo(file);
+        });
+
+    // Renames a (possibly locked) file to "<path>.old" so its original
+    // path becomes writable. Best effort: if the rename also fails, the
+    // caller's plain retries may still get through once the lock clears.
+    private static void TryMoveAside(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return;
+            var aside = path + ".old";
+            TryDeleteFile(aside);
+            File.Move(path, aside);
+        }
+        catch { /* best effort, see above */ }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch { /* ignore: locked or already gone */ }
     }
 
     // Keep the main app's settings.json in agreement with the setup choices,
