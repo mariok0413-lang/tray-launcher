@@ -114,6 +114,8 @@
     font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px;
     padding: 12px 34px; background: transparent; color: #a9c6d2; border: 1px solid #3d5a68;
   }
+  .beta-modal .beta-error { color: #fda4af; }
+  .beta-modal .beta-error a { color: #22d3ee; text-decoration: underline; }
   ul, ol { margin: 8px 0 0; padding-left: 1.4em; }
   li { margin: 4px 0; }
   a { color: var(--link); }
@@ -534,7 +536,7 @@
       <button type="button" class="acc-head" aria-expanded="true">⬇ ダウンロード（無料）<span class="chev">▾</span></button>
       <div class="acc-panel"><div class="acc-inner download">
         <div class="dl-btns">
-          <a class="btn" id="dl-primary-ja" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe">Windows版 正式版 v0.6.13 をダウンロード</a>
+          <a class="btn" id="dl-primary-ja" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases">Windows版 正式版 v0.6.13 をダウンロード</a>
           <button type="button" class="btn btn-beta beta-top" data-beta-open>β版 v0.6.14（Windows）をダウンロード</button>
         </div>
         <p class="meta" id="dl-note-ja">正式版 v0.6.13 を公開しました。開発中のβ版（試験版）は右のボタンからどうぞ。</p>
@@ -898,7 +900,7 @@
               <li>OSの表示言語に合わせて、メニューやボタンの言語が日本語／英語に自動で切り替わります</li>
               <li>「Windows起動時に自動で開く」設定あり（トレイアイコンの右クリックから）</li>
             </ul>
-            <p><a class="btn sub" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe">正式版 v0.6.13 をダウンロード</a>
+            <p><a class="btn sub" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases">正式版 v0.6.13 をダウンロード</a>
             <button type="button" class="btn sub btn-beta" data-beta-open>β版（v0.6.14）をダウンロード</button></p>
             <p class="meta">β版は開発中の試験版です。通常は正式版をおすすめします。</p>
           </div></div>
@@ -992,7 +994,7 @@
       <button type="button" class="acc-head" aria-expanded="true">⬇ Download (Free)<span class="chev">▾</span></button>
       <div class="acc-panel"><div class="acc-inner download">
         <div class="dl-btns">
-          <a class="btn" id="dl-primary-en" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe">Download StowBoard for Windows (stable v0.6.13)</a>
+          <a class="btn" id="dl-primary-en" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases">Download StowBoard for Windows (stable v0.6.13)</a>
           <button type="button" class="btn btn-beta beta-top" data-beta-open>Download the beta v0.6.14 (Windows)</button>
         </div>
         <p class="meta" id="dl-note-en">The stable v0.6.13 build is now available. For the beta (prerelease), use the button on the right.</p>
@@ -1356,7 +1358,7 @@
               <li>Menus and buttons automatically follow your OS language (Japanese / English)</li>
               <li>Optional "Launch at Windows startup" setting (from the tray icon's right-click menu)</li>
             </ul>
-            <p><a class="btn sub" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe">Download the stable v0.6.13</a>
+            <p><a class="btn sub" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases">Download the stable v0.6.13</a>
             <button type="button" class="btn sub btn-beta" data-beta-open>Download the beta (v0.6.14)</button></p>
             <p class="meta">The beta is a development build; the stable release is recommended for everyday use.</p>
           </div></div>
@@ -1653,6 +1655,7 @@
     <div id="beta-modal-ja">
       <h2>β版（試験版）のダウンロード</h2>
       <p>これはβ版（試験版）です。開発途中のバージョンのため、動作が不安定だったり、思いがけない不具合が出ることがあります。ご利用は自己責任でお願いします。</p>
+      <p class="beta-error" data-beta-error hidden>最新版の情報を取得できませんでした。お手数ですが、ページを再読み込みしてからもう一度お試しください。<br><a href="https://github.com/mariok0413-lang/tray-launcher/releases" target="_blank" rel="noopener">GitHubのリリース一覧からダウンロードする</a></p>
       <div class="beta-actions">
         <button type="button" class="beta-agree" data-beta-agree>同意</button>
         <button type="button" class="beta-decline" data-beta-close>拒否</button>
@@ -1661,6 +1664,7 @@
     <div id="beta-modal-en" hidden>
       <h2>Beta (prerelease) download</h2>
       <p>This is a beta (prerelease) build. It is still under development, so it may be unstable or contain unexpected issues. Please use it at your own risk.</p>
+      <p class="beta-error" data-beta-error hidden>Could not fetch the latest release information, so the download was stopped. Please reload this page and try again.<br><a href="https://github.com/mariok0413-lang/tray-launcher/releases" target="_blank" rel="noopener">Or download from the GitHub releases page</a></p>
       <div class="beta-actions">
         <button type="button" class="beta-agree" data-beta-agree>Agree</button>
         <button type="button" class="beta-decline" data-beta-close>Decline</button>
@@ -1671,21 +1675,29 @@
 <script>
   // β版ダウンロードの確認モーダル（「同意」でのみダウンロードを開始する）
   (function () {
-    // フォールバックは v0.6.14 の固定URL。ページ読み込み後、GitHub API
-    // から最新のプレリリースを引き直して差し替える（下記）。
-    var BETA_URL = 'https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.14/TrayLauncher-Setup.exe';
-    // 正式版ボタンも同じ方式：フォールバックは v0.6.13 の固定URLで、
-    // ページ読み込み後に最新の正式リリースへ差し替える（下記）。
-    var STABLE_URL = 'https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe';
+    // ダウンロード先は固定URLを持たず、GitHub API で最新版を取得して
+    // 決める。取得に失敗した場合は、古いバージョンを黙って落とさない
+    // ようにする（β版はモーダル内に案内を表示、正式版はリリース一覧
+    // ページへ誘導）。固定の古いURLへのフォールバックはしない。
+    var RELEASES_URL = 'https://github.com/mariok0413-lang/tray-launcher/releases';
+    var BETA_URL = null;   // 取得できたら最新のプレリリースの Setup URL
+    var STABLE_URL = null; // 取得できたら最新の正式リリースの Setup URL
     var modal = document.getElementById('beta-modal');
     if (!modal) return;
     var jaBox = document.getElementById('beta-modal-ja');
     var enBox = document.getElementById('beta-modal-en');
+    function showBetaError() {
+      modal.querySelectorAll('[data-beta-error]').forEach(function (el) { el.hidden = false; });
+    }
+    function hideBetaError() {
+      modal.querySelectorAll('[data-beta-error]').forEach(function (el) { el.hidden = true; });
+    }
     function openModal() {
       var enContent = document.getElementById('content-en');
       var enActive = enContent && !enContent.hidden;
       jaBox.hidden = !!enActive;
       enBox.hidden = !enActive;
+      hideBetaError();
       modal.classList.add('open');
     }
     function closeModal() { modal.classList.remove('open'); }
@@ -1695,22 +1707,22 @@
     modal.querySelectorAll('[data-beta-close]').forEach(function (b) {
       b.addEventListener('click', closeModal);
     });
-    modal.querySelectorAll('[data-beta-agree]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        closeModal();
-        window.location.href = BETA_URL;
-      });
-    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') closeModal();
     });
-    // GitHub APIから最新のWindows系プレリリース（タグが v で始まるもの）
-    // を取得し、ダウンロード先とβボタンの版数表示を差し替える。
-    // 取得に失敗した場合はフォールバックの固定URLのまま。
-    if (window.fetch) {
-      fetch('https://api.github.com/repos/mariok0413-lang/tray-launcher/releases?per_page=30')
+
+    // GitHub APIから最新のWindows系リリース（タグが v で始まるもの）を
+    // 取得し、β版（プレリリース）と正式版のダウンロード先と版数表示を
+    // 差し替える。実行中の取得があればその Promise を返す（再試行は
+    // 前回の取得が終わってから呼ばれる場合のみ新規に開始する）。
+    var resolving = null;
+    function resolveDownloads() {
+      if (!window.fetch) return Promise.resolve();
+      if (resolving) return resolving;
+      resolving = fetch('https://api.github.com/repos/mariok0413-lang/tray-launcher/releases?per_page=30')
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (list) {
+          resolving = null;
           if (!list) return;
           var best = null;
           list.forEach(function (rel) {
@@ -1774,8 +1786,50 @@
             });
           }
         })
-        .catch(function () { /* 取得失敗時はフォールバックURLのまま */ });
+        .catch(function () { resolving = null; /* 失敗時は URL を null のままにし、旧版を落とさない */ });
+      return resolving;
     }
+
+    // β版：「同意」されたら、取得済みの最新プレリリースをダウンロード
+    // する。まだ取得できていなければ取得の完了を待ち、それでも取得
+    // できなければモーダル内に案内を表示してダウンロードを止める。
+    var betaBusy = false;
+    modal.querySelectorAll('[data-beta-agree]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (BETA_URL) { closeModal(); window.location.href = BETA_URL; return; }
+        if (betaBusy) return;
+        betaBusy = true;
+        resolveDownloads().then(function () {
+          betaBusy = false;
+          if (BETA_URL) { closeModal(); window.location.href = BETA_URL; }
+          else showBetaError();
+        });
+      });
+    });
+
+    // 正式版：クリックを横取りし、取得済みの最新正式リリースへ進む。
+    // 取得できなかった場合はリリース一覧ページへ誘導する（古い固定
+    // URLの Setup はダウンロードさせない）。静的な href 自体も
+    // リリース一覧ページを指している。
+    var stableBusy = false;
+    document.querySelectorAll('[data-stable-link]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        var isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent || '');
+        // Mac表示でトップのメインボタンがMac用ダウンロードに切り替
+        // わっている場合は、そちらのリンク動作を優先する。
+        if (isMac && (b.id === 'dl-primary-ja' || b.id === 'dl-primary-en')) return;
+        e.preventDefault();
+        if (STABLE_URL) { window.location.href = STABLE_URL; return; }
+        if (stableBusy) return;
+        stableBusy = true;
+        resolveDownloads().then(function () {
+          stableBusy = false;
+          window.location.href = STABLE_URL || RELEASES_URL;
+        });
+      });
+    });
+
+    resolveDownloads();
   })();
 </script>
 </body>
