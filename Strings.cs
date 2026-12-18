@@ -39,6 +39,30 @@ public static class Strings
     public static string OpenInBrowser => S("ブラウザで開く", "Open in Browser");
     public static string Delete => S("削除", "Delete");
 
+    // The memo panel.
+    public static string Memos => S("メモ", "Memos");
+    public static string AddMemo => S("メモを追加", "Add memo");
+    public static string AddMemoFolder => S("フォルダを追加", "Add folder");
+    public static string Unfiled => S("未整理", "Unfiled");
+    public static string NewFolderName => S("新しいフォルダ", "New folder");
+    public static string NoMemos => S(
+        "このフォルダにメモはありません。「＋」で追加できます。",
+        "No memos in this folder. Add one with the + button.");
+    public static string UntitledMemo => S("無題のメモ", "Untitled memo");
+    public static string RenameFolder => S("名前を変える", "Rename");
+    public static string DeleteFolder => S("フォルダを消す", "Delete folder");
+    public static string Decide => S("決定", "Done");
+    public static string FolderNameHint => S("フォルダ名", "Folder name");
+    public static string DeleteFolderTitle => S("フォルダを削除しますか？", "Delete this folder?");
+    public static string DeleteFolderWithMemos(string name, int count) => S(
+        $"「{name}」と、中のメモ{count}件も一緒に削除されます。元に戻せません。",
+        $"\"{name}\" and its {count} memo(s) will also be deleted. This cannot be undone.");
+    public static string DeleteFolderOnly(string name) => S(
+        $"「{name}」を削除します。",
+        $"\"{name}\" will be deleted.");
+    public static string DeleteConfirm => S("削除する", "Delete");
+    public static string Cancel => S("キャンセル", "Cancel");
+
     public static string UpdateTitle => S("アップデート", "Update");
     public static string Checking => S("アップデートを確認しています…", "Checking for updates…");
     public static string Later => S("あとで", "Later");

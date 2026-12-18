@@ -80,6 +80,22 @@ public partial class App : Application
 
             TrayIcon.SetIcons(this, new TrayIcons { tray });
 
+            // Update cue (v0.6.14): when the version changed since
+            // the last run, this launch is the restart right after
+            // an in-app update — open the panel once so the user
+            // can see the update landed (the footer shows the new
+            // version number). A first-ever run only records the
+            // version: that launch comes from the installer, whose
+            // completion screen has its own launch button.
+            var currentVersion = Updater.CurrentVersion.ToString(3);
+            var justUpdated = UpdateCue.ShouldOpenPanel(Settings.LastRunVersion, currentVersion);
+            if (Settings.LastRunVersion != currentVersion)
+            {
+                Settings.LastRunVersion = currentVersion;
+                Settings.Save();
+            }
+            if (justUpdated) _window.ShowNearTray();
+
             // A few seconds after launch: if the app sits in a folder it
             // cannot write to (Downloads etc.), explain once that in-app
             // updates need the app to live somewhere writable. Otherwise

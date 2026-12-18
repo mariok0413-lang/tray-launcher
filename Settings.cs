@@ -17,6 +17,14 @@ public sealed class Settings
     public string? DismissedUpdateVersion { get; set; }
     public string? SelectedMemoFolderId { get; set; }
 
+    // The app version that ran last time (e.g. "0.6.13"). When it
+    // differs from the current version at startup, the previous
+    // process was the old version that just applied an in-app
+    // update, so the panel opens once as the visible sign the
+    // update landed (see UpdateCue). Null on the first ever run,
+    // which only records the version.
+    public string? LastRunVersion { get; set; }
+
     private static string Dir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TrayAccordion");
 

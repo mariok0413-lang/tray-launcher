@@ -28,6 +28,7 @@
         <StackPanel Orientation="Horizontal" Spacing="4">
           <Button x:Name="FolderPanelButton" Padding="10,3" FontSize="11.5" />
           <Button x:Name="LinkPanelButton" Padding="10,3" FontSize="11.5" />
+          <Button x:Name="MemoPanelButton" Padding="10,3" FontSize="11.5" />
         </StackPanel>
       </Border>
       <Panel x:Name="ContentPanel">

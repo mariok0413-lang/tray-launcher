@@ -16,13 +16,20 @@ public partial class MainWindow : Window
     private readonly Settings _settings;
     private bool _pickerOpen;
     private bool _menuOpen;
+    // A modal interaction owned by a ported panel (the memo
+    // panel's folder-delete confirmation or a chip context menu)
+    // is open; the auto-hide must not fire while it is up.
+    private bool _dialogOpen;
 
     // Panel hosting (StowBoard port, PORTING-DESIGN §4.0): the
     // window switches its content between the folder columns and
-    // the ported panels. Stage 1 adds the link panel; the switcher
-    // is the provisional footer button row until stage 5.
+    // the ported panels. Stage 1 adds the link panel, stage 2 the
+    // memo panel; the switcher is the provisional footer button
+    // row until stage 5.
     private readonly LinkStore _linkStore;
     private readonly LinkPanel _linkPanel;
+    private readonly MemoStore _memoStore;
+    private readonly MemoPanel _memoPanel;
     // 430 (the folder view's long-standing height) + the switcher
     // strip, so the content area keeps its previous size.
     private const double PanelWindowHeight = 466;
@@ -110,30 +117,43 @@ public partial class MainWindow : Window
         AddFolderButton.Content = Strings.AddFolder;
         UpdateCheckButton.Content = Strings.CheckForUpdates;
         QuitButton.Content = Strings.Quit;
-        FooterLabel.Text = Strings.AppName;
+        // The footer carries the version too (v0.6.14): until now
+        // the only place to check the running version was the
+        // update window, which made it hard to tell whether an
+        // update had actually landed.
+        FooterLabel.Text = $"{Strings.AppName} v{Updater.CurrentVersion.ToString(3)}";
 
         _linkStore = LinkStore.Load();
         _linkPanel = new LinkPanel(_linkStore);
         _linkPanel.RequestHide += Hide;
         _linkPanel.IsVisible = false;
         ContentPanel.Children.Add(_linkPanel);
+        _memoStore = MemoStore.Load();
+        _memoPanel = new MemoPanel(_memoStore, _settings);
+        _memoPanel.InteractionLockChanged += locked => _dialogOpen = locked;
+        _memoPanel.IsVisible = false;
+        ContentPanel.Children.Add(_memoPanel);
         FolderPanelButton.Content = Strings.Folders;
         LinkPanelButton.Content = Strings.Links;
+        MemoPanelButton.Content = Strings.Memos;
         FolderPanelButton.Click += (_, _) => ShowPanel("folder");
         LinkPanelButton.Click += (_, _) => ShowPanel("link");
+        MemoPanelButton.Click += (_, _) => ShowPanel("memo");
 
         ApplyPalette();
         _linkPanel.RefreshPalette(IsDark);
+        _memoPanel.RefreshPalette(IsDark);
         BuildColumns();
         UpdateSwitcherButtons();
-        if (_settings.ActivePanel == "link") ShowPanel("link");
+        if (_settings.ActivePanel is "link" or "memo") ShowPanel(_settings.ActivePanel);
         if (Application.Current is not null)
         {
             Application.Current.ActualThemeVariantChanged += (_, _) =>
             {
                 ApplyPalette();
                 _linkPanel.RefreshPalette(IsDark);
-                if (_settings.ActivePanel != "link") BuildColumns();
+                _memoPanel.RefreshPalette(IsDark);
+                if (_settings.ActivePanel == "folder") BuildColumns();
                 UpdateSwitcherButtons();
             };
         }
@@ -149,14 +169,14 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
         Deactivated += (_, _) =>
         {
-            if (_pickerOpen || _menuOpen || !IsVisible) return;
+            if (_pickerOpen || _menuOpen || _dialogOpen || !IsVisible) return;
             // Delay the auto-hide slightly: a tray-icon click deactivates
             // the window before the click event toggles it, and hiding
             // immediately would make the toggle reopen the panel at once.
             var t = DateTime.UtcNow;
             DispatcherTimer.RunOnce(() =>
             {
-                if (IsVisible && !IsActive && LastToggleUtc <= t && !_pickerOpen && !_menuOpen
+                if (IsVisible && !IsActive && LastToggleUtc <= t && !_pickerOpen && !_menuOpen && !_dialogOpen
                     && DateTime.UtcNow - _lastShownUtc > TimeSpan.FromMilliseconds(800))
                     Hide();
             }, TimeSpan.FromMilliseconds(250));
@@ -247,12 +267,13 @@ public partial class MainWindow : Window
     // ported panels are a fixed 300px wide like the Mac version.
     private void ShowPanel(string panel)
     {
-        if (panel != "link") panel = "folder";
+        if (panel != "link" && panel != "memo") panel = "folder";
         _settings.ActivePanel = panel;
         _settings.Save();
         var folder = panel == "folder";
         Scroller.IsVisible = folder;
-        _linkPanel.IsVisible = !folder;
+        _linkPanel.IsVisible = panel == "link";
+        _memoPanel.IsVisible = panel == "memo";
         AddFolderButton.IsVisible = folder;
         UpdateSwitcherButtons();
         if (folder)
@@ -269,11 +290,12 @@ public partial class MainWindow : Window
 
     private void UpdateSwitcherButtons()
     {
-        var folder = _settings.ActivePanel != "link";
-        FolderPanelButton.Background = folder ? SelectedBrush : Brushes.Transparent;
-        LinkPanelButton.Background = folder ? Brushes.Transparent : SelectedBrush;
+        FolderPanelButton.Background = _settings.ActivePanel == "folder" ? SelectedBrush : Brushes.Transparent;
+        LinkPanelButton.Background = _settings.ActivePanel == "link" ? SelectedBrush : Brushes.Transparent;
+        MemoPanelButton.Background = _settings.ActivePanel == "memo" ? SelectedBrush : Brushes.Transparent;
         FolderPanelButton.Foreground = TextBrush;
         LinkPanelButton.Foreground = TextBrush;
+        MemoPanelButton.Foreground = TextBrush;
     }
 
     // ---------- columns ----------
@@ -711,10 +733,13 @@ public partial class MainWindow : Window
     // Dropping folders anywhere on the window adds them to the root list.
     // While another panel is showing, drops are ignored: the Mac
     // version's drop behavior is per-panel, and silently adding a
-    // root behind the link panel would be a surprise.
+    // root behind another panel would be a surprise. Memo drags
+    // inside the memo panel are that panel's own business and are
+    // left completely alone here.
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = _settings.ActivePanel != "link" && e.Data.Contains(DataFormats.Files)
+        if (e.Data.Contains(MemoPanel.MemoDragFormat)) return;
+        e.DragEffects = _settings.ActivePanel == "folder" && e.Data.Contains(DataFormats.Files)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
         e.Handled = true;
@@ -722,7 +747,8 @@ public partial class MainWindow : Window
 
     private void OnDrop(object? sender, DragEventArgs e)
     {
-        if (_settings.ActivePanel == "link") { e.Handled = true; return; }
+        if (e.Data.Contains(MemoPanel.MemoDragFormat)) { e.Handled = true; return; }
+        if (_settings.ActivePanel != "folder") { e.Handled = true; return; }
         var files = e.Data.GetFiles();
         if (files is null) return;
         var added = false;
