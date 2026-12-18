@@ -535,7 +535,7 @@
       <div class="acc-panel"><div class="acc-inner download">
         <div class="dl-btns">
           <a class="btn" id="dl-primary-ja" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe">Windows版 正式版 v0.6.13 をダウンロード</a>
-          <button type="button" class="btn btn-beta beta-top" data-beta-open>β版 v0.6.12（Windows）をダウンロード</button>
+          <button type="button" class="btn btn-beta beta-top" data-beta-open>β版 v0.6.14（Windows）をダウンロード</button>
         </div>
         <p class="meta" id="dl-note-ja">正式版 v0.6.13 を公開しました。開発中のβ版（試験版）は右のボタンからどうぞ。</p>
         <p>
@@ -686,6 +686,17 @@
         <section class="subacc">
           <button type="button" class="subacc-head" aria-expanded="false">StowBoard（Windows版）の変更履歴<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.6.14 β（2026年12月18日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>β版（試験版）です。動作確認中のバージョンのため、思いがけない不具合が出ることがあります</li>
+              <li>メモパネルを追加しました（StowBoardの機能移植・第2段階）。メモをフォルダで分けて管理でき、行をドラッグして並べ替えやフォルダへの移動ができます。本文中のURLは Ctrl+クリックで開けます</li>
+              <li>パネルの右下に現在のバージョンを表示するようにしました</li>
+              <li>アプリ内アップデートで再起動した直後、パネルが1回自動で開くようになりました</li>
+            </ul>
+          </div></div>
+        </section>
         <section class="subacc">
           <button type="button" class="subacc-head" aria-expanded="false">v0.6.13（2026年12月18日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
@@ -888,7 +899,7 @@
               <li>「Windows起動時に自動で開く」設定あり（トレイアイコンの右クリックから）</li>
             </ul>
             <p><a class="btn sub" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe">正式版 v0.6.13 をダウンロード</a>
-            <button type="button" class="btn sub btn-beta" data-beta-open>β版（v0.6.12）をダウンロード</button></p>
+            <button type="button" class="btn sub btn-beta" data-beta-open>β版（v0.6.14）をダウンロード</button></p>
             <p class="meta">β版は開発中の試験版です。通常は正式版をおすすめします。</p>
           </div></div>
         </section>
@@ -982,7 +993,7 @@
       <div class="acc-panel"><div class="acc-inner download">
         <div class="dl-btns">
           <a class="btn" id="dl-primary-en" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe">Download StowBoard for Windows (stable v0.6.13)</a>
-          <button type="button" class="btn btn-beta beta-top" data-beta-open>Download the beta v0.6.12 (Windows)</button>
+          <button type="button" class="btn btn-beta beta-top" data-beta-open>Download the beta v0.6.14 (Windows)</button>
         </div>
         <p class="meta" id="dl-note-en">The stable v0.6.13 build is now available. For the beta (prerelease), use the button on the right.</p>
         <p>
@@ -1133,6 +1144,17 @@
         <section class="subacc">
           <button type="button" class="subacc-head" aria-expanded="false">StowBoard (Windows) changelog<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.6.14 Beta (Dec 18, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>This is a beta (prerelease) build, still under testing; unexpected issues may occur</li>
+              <li>Added the Memo panel (stage 2 of porting the StowBoard features to Windows). Organize memos into folders, drag rows to reorder them or move them between folders, and Ctrl+click a URL in the body to open it</li>
+              <li>The panel footer now shows the current version</li>
+              <li>After an in-app update restarts the app, the panel now opens once automatically</li>
+            </ul>
+          </div></div>
+        </section>
         <section class="subacc">
           <button type="button" class="subacc-head" aria-expanded="false">v0.6.13 (Dec 18, 2026)<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
@@ -1335,7 +1357,7 @@
               <li>Optional "Launch at Windows startup" setting (from the tray icon's right-click menu)</li>
             </ul>
             <p><a class="btn sub" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe">Download the stable v0.6.13</a>
-            <button type="button" class="btn sub btn-beta" data-beta-open>Download the beta (v0.6.12)</button></p>
+            <button type="button" class="btn sub btn-beta" data-beta-open>Download the beta (v0.6.14)</button></p>
             <p class="meta">The beta is a development build; the stable release is recommended for everyday use.</p>
           </div></div>
         </section>
@@ -1649,9 +1671,9 @@
 <script>
   // β版ダウンロードの確認モーダル（「同意」でのみダウンロードを開始する）
   (function () {
-    // フォールバックは v0.6.12 の固定URL。ページ読み込み後、GitHub API
+    // フォールバックは v0.6.14 の固定URL。ページ読み込み後、GitHub API
     // から最新のプレリリースを引き直して差し替える（下記）。
-    var BETA_URL = 'https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.12/TrayLauncher-Setup.exe';
+    var BETA_URL = 'https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.14/TrayLauncher-Setup.exe';
     // 正式版ボタンも同じ方式：フォールバックは v0.6.13 の固定URLで、
     // ページ読み込み後に最新の正式リリースへ差し替える（下記）。
     var STABLE_URL = 'https://github.com/mariok0413-lang/tray-launcher/releases/download/v0.6.13/TrayLauncher-Setup.exe';
