@@ -55,7 +55,7 @@
                 </Grid>
                 <TextBlock Text="StowBoard" FontSize="21" FontWeight="Bold" LetterSpacing="1"
                            Foreground="#E6F6FF" HorizontalAlignment="Center" />
-                <TextBlock Name="VersionText" Text="VERSION 0.6.14" FontFamily="Consolas, Courier New, monospace"
+                <TextBlock Name="VersionText" Text="VERSION 0.6.15" FontFamily="Consolas, Courier New, monospace"
                            FontSize="12" LetterSpacing="2.5" Foreground="#67E8F9"
                            HorizontalAlignment="Center" />
               </StackPanel>
