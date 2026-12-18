@@ -10,8 +10,8 @@ public sealed record UpdateInfo(Version Version, string Notes, string DownloadUr
 
 public static class Updater
 {
-    private const string ReleasesApi =
-        "https://api.github.com/repos/mariok0413-lang/tray-launcher/releases?per_page=30";
+    private const string LatestReleaseApi =
+        "https://api.github.com/repos/mariok0413-lang/tray-launcher/releases/latest";
 
     private static readonly HttpClient Http = CreateHttp(TimeSpan.FromSeconds(30));
 
@@ -90,72 +90,113 @@ public static class Updater
 
     // Returns update info when a newer release exists on GitHub, else null.
     // Throws on network / parse errors; callers decide whether to stay silent.
+    // Stable releases only (releases/latest): betas are distributed and
+    // verified through the intro page instead, and the in-app update
+    // path itself is verified when a beta is promoted to stable.
     public static async Task<UpdateInfo?> CheckAsync()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-        var json = await Http.GetStringAsync(ReleasesApi, cts.Token);
-        return SelectUpdate(json, CurrentVersion, AssetCandidates());
-    }
+        var json = await Http.GetStringAsync(LatestReleaseApi, cts.Token);
+        using var doc = JsonDocument.Parse(json);
+        var root = doc.RootElement;
 
-    private static string[] AssetCandidates() =>
-        OperatingSystem.IsWindows()
+        var tag = root.GetProperty("tag_name").GetString() ?? "";
+        if (!Version.TryParse(tag.TrimStart('v'), out var latest)) return null;
+        if (latest <= CurrentVersion) return null;
+
+        // Prefer the update-dedicated assets so GitHub's download counts
+        // can tell in-app updates apart from fresh downloads. Older
+        // releases only ship the plain assets, so fall back to those.
+        var candidates = OperatingSystem.IsWindows()
             ? new[] { "tray-launcher-update.exe", "tray-launcher.exe" }
             : RuntimeInformation.OSArchitecture == Architecture.Arm64
                 ? new[] { "tray-launcher-mac-arm64-update.zip", "tray-launcher-mac-arm64.zip" }
                 : new[] { "tray-launcher-mac-x64-update.zip", "tray-launcher-mac-x64.zip" };
 
-    // Picks the update to offer from a GitHub releases-list response.
-    // Like the Mac (Swift) updater, prereleases are included so beta
-    // builds can be verified through the in-app update path before they
-    // are promoted to stable. Only this app's tags count: they start
-    // with "v", while StowBoard's releases use "swift-v" and must never
-    // be offered here. Among releases newer than `current`, the highest
-    // version that actually ships a matching asset wins; when nothing
-    // newer exists the result is null. Public so the selection logic
-    // can be unit-checked against mock JSON.
-    public static UpdateInfo? SelectUpdate(string releasesJson, Version current, string[] candidates)
-    {
-        using var doc = JsonDocument.Parse(releasesJson);
-        UpdateInfo? best = null;
-        foreach (var root in doc.RootElement.EnumerateArray())
+        string? url = null;
+        var assetName = candidates[^1];
+        if (root.TryGetProperty("assets", out var assets))
         {
-            var tag = root.TryGetProperty("tag_name", out var tagEl)
-                ? tagEl.GetString() ?? "" : "";
-            if (!tag.StartsWith("v", StringComparison.Ordinal) ||
-                tag.StartsWith("swift-", StringComparison.Ordinal))
-                continue;
-            if (!Version.TryParse(tag.AsSpan(1), out var version)) continue;
-            if (version <= current) continue;
-            if (best is not null && version <= best.Version) continue;
-
-            // Prefer the update-dedicated assets so GitHub's download
-            // counts can tell in-app updates apart from fresh downloads.
-            // Older releases only ship the plain assets, so fall back
-            // to those.
-            string? url = null;
-            var assetName = candidates[^1];
-            if (root.TryGetProperty("assets", out var assets))
+            foreach (var candidate in candidates)
             {
-                foreach (var candidate in candidates)
+                foreach (var asset in assets.EnumerateArray())
                 {
-                    foreach (var asset in assets.EnumerateArray())
+                    if (asset.GetProperty("name").GetString() == candidate)
                     {
-                        if (asset.GetProperty("name").GetString() == candidate)
-                        {
-                            url = asset.GetProperty("browser_download_url").GetString();
-                            assetName = candidate;
-                            break;
-                        }
+                        url = asset.GetProperty("browser_download_url").GetString();
+                        assetName = candidate;
+                        break;
                     }
-                    if (url is not null) break;
                 }
+                if (url is not null) break;
             }
-            if (url is null) continue;
-
-            var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "";
-            best = new UpdateInfo(version, notes, url, assetName);
         }
-        return best;
+        if (url is null) return null;
+
+        var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "";
+        return new UpdateInfo(latest, notes, url, assetName);
+    }
+
+    // Replaces the executable at `currentExePath` with the downloaded
+    // update, in place. Simply launching the download from the temp
+    // folder (the previous behavior) left the installed exe untouched,
+    // so the next launch from a shortcut ran the old version again.
+    // A running exe cannot be overwritten on Windows, but it can be
+    // renamed aside: move the current exe to "<exe>.old", copy the
+    // download into the original path, and let the caller launch from
+    // there. The ".old" file is removed on a later startup (see
+    // CleanupOldExecutable). Returns false when the swap could not be
+    // completed; the original path is never left empty (a failed copy
+    // rolls the old exe back). Public so the file mechanics can be
+    // unit-checked off-device.
+    public static bool TryReplaceExecutable(string currentExePath, string downloadedPath)
+    {
+        if (string.IsNullOrEmpty(currentExePath) || !File.Exists(currentExePath))
+            return false;
+        if (string.Equals(Path.GetFullPath(currentExePath),
+                Path.GetFullPath(downloadedPath), StringComparison.OrdinalIgnoreCase))
+            return true; // already running from the downloaded file itself
+        var oldPath = currentExePath + ".old";
+        try
+        {
+            if (File.Exists(oldPath))
+            {
+                try { File.Delete(oldPath); }
+                catch { /* still locked: the Move below fails and we fall back */ }
+            }
+            File.Move(currentExePath, oldPath);
+            try
+            {
+                File.Copy(downloadedPath, currentExePath);
+            }
+            catch
+            {
+                if (!File.Exists(currentExePath) && File.Exists(oldPath))
+                    File.Move(oldPath, currentExePath);
+                throw;
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log($"windows install: replace failed: {ex.Message}");
+            return false;
+        }
+    }
+
+    // Best-effort removal of the executable a previous update set
+    // aside as "<exe>.old". Called on startup; failures (the old
+    // process still shutting down) are retried on the next launch.
+    public static void CleanupOldExecutable()
+    {
+        try
+        {
+            var currentExe = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(currentExe)) return;
+            var oldPath = currentExe + ".old";
+            if (File.Exists(oldPath)) File.Delete(oldPath);
+        }
+        catch { /* ignore: retried on the next launch */ }
     }
 
     public static async Task<string> DownloadAsync(UpdateInfo info, IProgress<int>? progress)
@@ -184,8 +225,10 @@ public static class Updater
     }
 
     // Starts the downloaded update and quits this instance.
-    // Windows: the new exe is launched directly (settings are per-user and
-    // carry over). macOS: a detached shell script waits for this process to
+    // Windows: the downloaded exe replaces this exe in place (see
+    // TryReplaceExecutable) and is launched from the original path, so
+    // the installed copy itself becomes the new version. macOS: a
+    // detached shell script waits for this process to
     // exit, swaps the .app bundle (keeping a backup until the copy works),
     // and reopens the app. The script takes no command-line arguments —
     // every path is baked into it — and traces itself into the log file,
@@ -198,7 +241,19 @@ public static class Updater
             if (exeDir is not null)
                 _logPath = Path.Combine(exeDir, "TrayLauncher-update-log.txt");
             Log($"windows install: launching {downloadedPath}");
-            Process.Start(new ProcessStartInfo(downloadedPath) { UseShellExecute = true });
+            // Replace the installed exe in place first, so shortcuts,
+            // the Run key and the next launch all run the new version
+            // from the original path. If the swap fails, fall back to
+            // launching the download directly (the pre-fix behavior).
+            var launchPath = downloadedPath;
+            var currentExe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(currentExe) &&
+                TryReplaceExecutable(currentExe, downloadedPath))
+            {
+                launchPath = currentExe;
+                Log($"windows install: replaced {currentExe} in place; launching it");
+            }
+            Process.Start(new ProcessStartInfo(launchPath) { UseShellExecute = true });
             QuitApp();
             return;
         }

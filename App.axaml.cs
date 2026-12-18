@@ -28,6 +28,9 @@ public partial class App : Application
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Settings = Settings.Load();
             ApplyStartupRegistration();
+            // Remove the previous executable an in-app update set
+            // aside as "<exe>.old" (best effort, Windows only).
+            if (OperatingSystem.IsWindows()) Updater.CleanupOldExecutable();
 
             _window = new MainWindow(this);
 

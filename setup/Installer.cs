@@ -18,6 +18,13 @@ public static class Paths
 
     public static string ShortcutPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "Microsoft", "Windows", "Start Menu", "Programs", "StowBoard.lnk");
+
+    // The shortcut name used up to v0.6.11, before the display name was
+    // unified to StowBoard. Removed on install/uninstall so an upgrade
+    // does not leave a stale "Tray Launcher" entry in the Start menu.
+    public static string LegacyShortcutPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "Microsoft", "Windows", "Start Menu", "Programs", "Tray Launcher.lnk");
 
     public static string SettingsDir => Path.Combine(
@@ -73,8 +80,10 @@ public static class Installer
             if (startMenu)
             {
                 ShellLink.CreateShortcut(Paths.ShortcutPath, Paths.AppExe, Paths.InstallDir,
-                    "Tray Launcher");
+                    "StowBoard");
             }
+            try { if (File.Exists(Paths.LegacyShortcutPath)) File.Delete(Paths.LegacyShortcutPath); }
+            catch { /* ignore: a stale legacy shortcut is cosmetic */ }
             Report(Strings.StepShortcut);
 
             // 5. Auto-start + app settings agreement
@@ -94,9 +103,9 @@ public static class Installer
             // 6. Uninstall registration (Apps & features)
             using (var key = Registry.CurrentUser.CreateSubKey(Paths.UninstallKeyPath))
             {
-                key.SetValue("DisplayName", "Tray Launcher");
+                key.SetValue("DisplayName", "StowBoard");
                 key.SetValue("DisplayVersion", Paths.DisplayVersion);
-                key.SetValue("Publisher", "Tray Launcher");
+                key.SetValue("Publisher", "StowBoard");
                 key.SetValue("InstallLocation", Paths.InstallDir);
                 key.SetValue("DisplayIcon", Paths.AppExe);
                 key.SetValue("UninstallString", $"\"{Paths.UninstallExe}\" /uninstall");
@@ -181,6 +190,8 @@ public static class Installer
             }
 
             try { if (File.Exists(Paths.ShortcutPath)) File.Delete(Paths.ShortcutPath); }
+            catch { /* ignore */ }
+            try { if (File.Exists(Paths.LegacyShortcutPath)) File.Delete(Paths.LegacyShortcutPath); }
             catch { /* ignore */ }
 
             try { Registry.CurrentUser.DeleteSubKeyTree(Paths.UninstallKeyPath, throwOnMissingSubKey: false); }

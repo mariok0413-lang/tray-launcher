@@ -11,7 +11,7 @@ public static class Strings
 
     private static string S(string ja, string en) => IsJapanese ? ja : en;
 
-    public static string AppName => S("トレイランチャー", "Tray Launcher");
+    public static string AppName => S("StowBoard", "StowBoard");
     public static string OpenClose => S("開く / 閉じる", "Open / Close");
     public static string CheckForUpdates => S("更新を確認", "Check for Updates");
     public static string LaunchAtStartup => S("Windows起動時に自動で開く", "Launch at Windows startup");

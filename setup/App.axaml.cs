@@ -8,7 +8,7 @@ public partial class App : Application
 {
     public override void Initialize()
     {
-        Name = "Tray Launcher Setup";
+        Name = "StowBoard Setup";
         AvaloniaXamlLoader.Load(this);
     }
 

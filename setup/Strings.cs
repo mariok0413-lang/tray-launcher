@@ -11,8 +11,8 @@ public static class Strings
 
     private static string S(string ja, string en) => IsJapanese ? ja : en;
 
-    public static string SetupTitle => "TRAY LAUNCHER // SETUP";
-    public static string InstallHeading => S("Tray Launcher をインストール", "Install Tray Launcher");
+    public static string SetupTitle => "STOWBOARD // SETUP";
+    public static string InstallHeading => S("StowBoard をインストール", "Install StowBoard");
     public static string Description => S(
         "フォルダやファイルにすぐアクセスできる、タスクトレイ常駐ランチャーです。",
         "A tray-resident launcher for quick access to your folders and files.");
@@ -25,7 +25,7 @@ public static class Strings
     public static string Installing => S("インストールしています…", "Installing…");
     public static string InstallingStatus => "INSTALLING";
     public static string StepPrepare => S("インストール先を準備しました", "Prepared the install location");
-    public static string StepPayload => S("Tray Launcher 本体を配置しました", "Installed the Tray Launcher app");
+    public static string StepPayload => S("StowBoard 本体を配置しました", "Installed the StowBoard app");
     public static string StepUninstaller => S("アンインストーラーを配置しました", "Installed the uninstaller");
     public static string StepShortcut => S("ショートカットを作成しました", "Created the shortcut");
     public static string StepAutoStart => S("自動起動を設定しました", "Configured auto-start");
@@ -35,14 +35,14 @@ public static class Strings
 
     public static string CompleteHeading => S("インストールが完了しました", "Installation complete");
     public static string CompleteHint => S("タスクトレイのアイコンから開けます。", "Open it from the tray icon.");
-    public static string LaunchNow => S("Tray Launcher を起動する", "Launch Tray Launcher");
+    public static string LaunchNow => S("StowBoard を起動する", "Launch StowBoard");
     public static string Done => S("完了", "Done");
     public static string CompleteStatus => "COMPLETE";
 
-    public static string UninstallHeading => S("Tray Launcher をアンインストール", "Uninstall Tray Launcher");
+    public static string UninstallHeading => S("StowBoard をアンインストール", "Uninstall StowBoard");
     public static string UninstallBody => S(
-        "Tray Launcher をこのPCから削除します。よろしいですか？",
-        "Remove Tray Launcher from this PC?");
+        "StowBoard をこのPCから削除します。よろしいですか？",
+        "Remove StowBoard from this PC?");
     public static string Uninstall => S("アンインストール", "Uninstall");
     public static string Cancel => S("キャンセル", "Cancel");
     public static string UninstallingStatus => "UNINSTALLING";

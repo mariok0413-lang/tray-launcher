@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="TrayLauncherSetup.MainWindow"
-        Title="Tray Launcher Setup"
+        Title="StowBoard Setup"
         Width="880" Height="560"
         CanResize="False"
         SystemDecorations="None"
@@ -53,7 +53,7 @@
                   <Image Name="AppIcon" Width="128" Height="128"
                          HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
-                <TextBlock Text="Tray Launcher" FontSize="21" FontWeight="Bold" LetterSpacing="1"
+                <TextBlock Text="StowBoard" FontSize="21" FontWeight="Bold" LetterSpacing="1"
                            Foreground="#E6F6FF" HorizontalAlignment="Center" />
                 <TextBlock Text="VERSION 0.6.11" FontFamily="Consolas, Courier New, monospace"
                            FontSize="12" LetterSpacing="2.5" Foreground="#67E8F9"

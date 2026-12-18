@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="TrayAccordion.MainWindow"
-        Title="トレイランチャー"
+        Title="StowBoard"
         Width="380"
         CanResize="False"
         SystemDecorations="None"
@@ -17,7 +17,7 @@
           <Button x:Name="AddFolderButton" Content="＋ フォルダを追加" Padding="10,4" FontSize="12" />
           <Button x:Name="UpdateCheckButton" Content="更新を確認" Padding="10,4" FontSize="12" />
           <Button x:Name="QuitButton" Content="終了" Padding="10,4" FontSize="12" DockPanel.Dock="Right" />
-          <TextBlock x:Name="FooterLabel" Text="トレイランチャー" Foreground="#8A8A82" FontSize="11"
+          <TextBlock x:Name="FooterLabel" Text="StowBoard" Foreground="#8A8A82" FontSize="11"
                      HorizontalAlignment="Right" VerticalAlignment="Center" />
         </DockPanel>
       </Border>
