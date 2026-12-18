@@ -10,8 +10,8 @@ public sealed record UpdateInfo(Version Version, string Notes, string DownloadUr
 
 public static class Updater
 {
-    private const string LatestReleaseApi =
-        "https://api.github.com/repos/mariok0413-lang/tray-launcher/releases/latest";
+    private const string ReleasesApi =
+        "https://api.github.com/repos/mariok0413-lang/tray-launcher/releases?per_page=30";
 
     private static readonly HttpClient Http = CreateHttp(TimeSpan.FromSeconds(30));
 
@@ -93,45 +93,69 @@ public static class Updater
     public static async Task<UpdateInfo?> CheckAsync()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-        var json = await Http.GetStringAsync(LatestReleaseApi, cts.Token);
-        using var doc = JsonDocument.Parse(json);
-        var root = doc.RootElement;
+        var json = await Http.GetStringAsync(ReleasesApi, cts.Token);
+        return SelectUpdate(json, CurrentVersion, AssetCandidates());
+    }
 
-        var tag = root.GetProperty("tag_name").GetString() ?? "";
-        if (!Version.TryParse(tag.TrimStart('v'), out var latest)) return null;
-        if (latest <= CurrentVersion) return null;
-
-        // Prefer the update-dedicated assets so GitHub's download counts
-        // can tell in-app updates apart from fresh downloads. Older
-        // releases only ship the plain assets, so fall back to those.
-        var candidates = OperatingSystem.IsWindows()
+    private static string[] AssetCandidates() =>
+        OperatingSystem.IsWindows()
             ? new[] { "tray-launcher-update.exe", "tray-launcher.exe" }
             : RuntimeInformation.OSArchitecture == Architecture.Arm64
                 ? new[] { "tray-launcher-mac-arm64-update.zip", "tray-launcher-mac-arm64.zip" }
                 : new[] { "tray-launcher-mac-x64-update.zip", "tray-launcher-mac-x64.zip" };
 
-        string? url = null;
-        var assetName = candidates[^1];
-        if (root.TryGetProperty("assets", out var assets))
+    // Picks the update to offer from a GitHub releases-list response.
+    // Like the Mac (Swift) updater, prereleases are included so beta
+    // builds can be verified through the in-app update path before they
+    // are promoted to stable. Only this app's tags count: they start
+    // with "v", while StowBoard's releases use "swift-v" and must never
+    // be offered here. Among releases newer than `current`, the highest
+    // version that actually ships a matching asset wins; when nothing
+    // newer exists the result is null. Public so the selection logic
+    // can be unit-checked against mock JSON.
+    public static UpdateInfo? SelectUpdate(string releasesJson, Version current, string[] candidates)
+    {
+        using var doc = JsonDocument.Parse(releasesJson);
+        UpdateInfo? best = null;
+        foreach (var root in doc.RootElement.EnumerateArray())
         {
-            foreach (var candidate in candidates)
-            {
-                foreach (var asset in assets.EnumerateArray())
-                {
-                    if (asset.GetProperty("name").GetString() == candidate)
-                    {
-                        url = asset.GetProperty("browser_download_url").GetString();
-                        assetName = candidate;
-                        break;
-                    }
-                }
-                if (url is not null) break;
-            }
-        }
-        if (url is null) return null;
+            var tag = root.TryGetProperty("tag_name", out var tagEl)
+                ? tagEl.GetString() ?? "" : "";
+            if (!tag.StartsWith("v", StringComparison.Ordinal) ||
+                tag.StartsWith("swift-", StringComparison.Ordinal))
+                continue;
+            if (!Version.TryParse(tag.AsSpan(1), out var version)) continue;
+            if (version <= current) continue;
+            if (best is not null && version <= best.Version) continue;
 
-        var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "";
-        return new UpdateInfo(latest, notes, url, assetName);
+            // Prefer the update-dedicated assets so GitHub's download
+            // counts can tell in-app updates apart from fresh downloads.
+            // Older releases only ship the plain assets, so fall back
+            // to those.
+            string? url = null;
+            var assetName = candidates[^1];
+            if (root.TryGetProperty("assets", out var assets))
+            {
+                foreach (var candidate in candidates)
+                {
+                    foreach (var asset in assets.EnumerateArray())
+                    {
+                        if (asset.GetProperty("name").GetString() == candidate)
+                        {
+                            url = asset.GetProperty("browser_download_url").GetString();
+                            assetName = candidate;
+                            break;
+                        }
+                    }
+                    if (url is not null) break;
+                }
+            }
+            if (url is null) continue;
+
+            var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "";
+            best = new UpdateInfo(version, notes, url, assetName);
+        }
+        return best;
     }
 
     public static async Task<string> DownloadAsync(UpdateInfo info, IProgress<int>? progress)

@@ -1,0 +1,264 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Win32;
+
+namespace TrayLauncherSetup;
+
+public static class Paths
+{
+    public static string InstallDir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Programs", "TrayAccordion");
+
+    public static string AppExe => Path.Combine(InstallDir, "tray-launcher.exe");
+    public static string UninstallExe => Path.Combine(InstallDir, "uninstall.exe");
+
+    public static string ShortcutPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "Microsoft", "Windows", "Start Menu", "Programs", "Tray Launcher.lnk");
+
+    public static string SettingsDir => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TrayAccordion");
+
+    public static string SettingsFile => Path.Combine(SettingsDir, "settings.json");
+
+    public const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    public const string RunValueName = "TrayAccordion";
+    public const string UninstallKeyPath =
+        @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TrayAccordion";
+    public const string DisplayVersion = "0.6.12";
+}
+
+public static class Installer
+{
+    // Steps are reported through `progress` as (fraction, logLine).
+    public static async Task InstallAsync(
+        bool autoStart, bool startMenu,
+        IProgress<(double Fraction, string? Log)> progress)
+    {
+        await Task.Run(() =>
+        {
+            var step = 0;
+            const int totalSteps = 6;
+            void Report(string log)
+            {
+                step++;
+                progress.Report(((double)step / totalSteps, log));
+            }
+
+            // 1. Install directory
+            Directory.CreateDirectory(Paths.InstallDir);
+            Report(Strings.StepPrepare);
+
+            // 2. Payload exe (embedded resource)
+            var asm = typeof(Installer).Assembly;
+            using (var stream = asm.GetManifestResourceStream("payload.exe")
+                   ?? throw new InvalidOperationException("payload.exe resource not found"))
+            using (var file = File.Create(Paths.AppExe))
+            {
+                stream.CopyTo(file);
+            }
+            Report(Strings.StepPayload);
+
+            // 3. uninstall.exe = a copy of this setup exe
+            var self = Environment.ProcessPath
+                ?? throw new InvalidOperationException("cannot locate setup exe path");
+            File.Copy(self, Paths.UninstallExe, overwrite: true);
+            Report(Strings.StepUninstaller);
+
+            // 4. Start Menu shortcut
+            if (startMenu)
+            {
+                ShellLink.CreateShortcut(Paths.ShortcutPath, Paths.AppExe, Paths.InstallDir,
+                    "Tray Launcher");
+            }
+            Report(Strings.StepShortcut);
+
+            // 5. Auto-start + app settings agreement
+            using (var run = Registry.CurrentUser.OpenSubKey(Paths.RunKeyPath, writable: true))
+            {
+                if (run is not null)
+                {
+                    if (autoStart)
+                        run.SetValue(Paths.RunValueName, $"\"{Paths.AppExe}\"");
+                    else
+                        run.DeleteValue(Paths.RunValueName, throwOnMissingValue: false);
+                }
+            }
+            SyncAppSettings(autoStart);
+            Report(Strings.StepAutoStart);
+
+            // 6. Uninstall registration (Apps & features)
+            using (var key = Registry.CurrentUser.CreateSubKey(Paths.UninstallKeyPath))
+            {
+                key.SetValue("DisplayName", "Tray Launcher");
+                key.SetValue("DisplayVersion", Paths.DisplayVersion);
+                key.SetValue("Publisher", "Tray Launcher");
+                key.SetValue("InstallLocation", Paths.InstallDir);
+                key.SetValue("DisplayIcon", Paths.AppExe);
+                key.SetValue("UninstallString", $"\"{Paths.UninstallExe}\" /uninstall");
+                key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+                key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+            }
+            Report(Strings.StepRegister);
+        });
+    }
+
+    // Keep the main app's settings.json in agreement with the setup choices,
+    // so the tray menu's "launch at startup" checkbox shows the same state.
+    // Mirrors the main app's Settings defaults when no file exists yet
+    // (its Load() only honors StartWithWindows when Roots is non-empty).
+    private static void SyncAppSettings(bool autoStart)
+    {
+        try
+        {
+            JsonObject root;
+            if (File.Exists(Paths.SettingsFile))
+            {
+                root = JsonNode.Parse(File.ReadAllText(Paths.SettingsFile)) as JsonObject
+                       ?? new JsonObject();
+            }
+            else
+            {
+                root = new JsonObject
+                {
+                    ["Roots"] = new JsonArray(DefaultRoots().Select(r => (JsonNode)r).ToArray()),
+                    ["LocationNoticeShown"] = false,
+                };
+            }
+            root["StartWithWindows"] = autoStart;
+            Directory.CreateDirectory(Paths.SettingsDir);
+            File.WriteAllText(Paths.SettingsFile,
+                root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        }
+        catch { /* settings sync is best-effort; the Run key is the source of truth */ }
+    }
+
+    private static IEnumerable<string> DefaultRoots()
+    {
+        var list = new List<string>();
+        var candidates = new[]
+        {
+            Environment.SpecialFolder.DesktopDirectory,
+            Environment.SpecialFolder.MyDocuments,
+            Environment.SpecialFolder.MyPictures,
+            Environment.SpecialFolder.MyMusic,
+            Environment.SpecialFolder.MyVideos,
+        };
+        foreach (var c in candidates)
+        {
+            var p = Environment.GetFolderPath(c);
+            if (!string.IsNullOrEmpty(p) && Directory.Exists(p) && !list.Contains(p))
+                list.Add(p);
+        }
+        var downloads = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        if (Directory.Exists(downloads) && !list.Contains(downloads))
+            list.Insert(Math.Min(2, list.Count), downloads);
+        return list;
+    }
+
+    public static async Task UninstallAsync(IProgress<string?> progress)
+    {
+        await Task.Run(() =>
+        {
+            // Stop the app if it is running (installed name and assembly name).
+            foreach (var name in new[] { "tray-launcher", "TrayAccordion" })
+            {
+                foreach (var proc in Process.GetProcessesByName(name))
+                {
+                    try { proc.Kill(); proc.WaitForExit(3000); } catch { /* ignore */ }
+                    proc.Dispose();
+                }
+            }
+
+            using (var run = Registry.CurrentUser.OpenSubKey(Paths.RunKeyPath, writable: true))
+            {
+                run?.DeleteValue(Paths.RunValueName, throwOnMissingValue: false);
+            }
+
+            try { if (File.Exists(Paths.ShortcutPath)) File.Delete(Paths.ShortcutPath); }
+            catch { /* ignore */ }
+
+            try { Registry.CurrentUser.DeleteSubKeyTree(Paths.UninstallKeyPath, throwOnMissingSubKey: false); }
+            catch { /* ignore */ }
+
+            // Remove payload now; the folder (and this uninstall.exe itself)
+            // is removed by a detached cmd after we exit.
+            try { if (File.Exists(Paths.AppExe)) File.Delete(Paths.AppExe); } catch { /* cmd will retry */ }
+
+            progress.Report(Strings.UninstallDone);
+
+            var cmd = $"ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"{Paths.InstallDir}\"";
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "cmd.exe",
+                Arguments = $"/c {cmd}",
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                WindowStyle = ProcessWindowStyle.Hidden,
+            });
+        });
+    }
+}
+
+// Minimal IShellLink COM interop for creating the Start Menu shortcut.
+internal static class ShellLink
+{
+    public static void CreateShortcut(string lnkPath, string targetPath, string workingDir, string description)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(lnkPath)!);
+        var link = (IShellLink)new ShellLinkClass();
+        link.SetPath(targetPath);
+        link.SetWorkingDirectory(workingDir);
+        link.SetDescription(description);
+        link.SetIconLocation(targetPath, 0);
+        ((IPersistFile)link).Save(lnkPath, true);
+        Marshal.ReleaseComObject(link);
+    }
+
+    [ComImport]
+    [Guid("00021401-0000-0000-C000-000000000046")]
+    private class ShellLinkClass { }
+
+    [ComImport]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [Guid("000214F9-0000-0000-C000-000000000046")]
+    private interface IShellLink
+    {
+        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszFile, int cchMaxPath, out IntPtr pfd, int fFlags);
+        void GetIDList(out IntPtr ppidl);
+        void SetIDList(IntPtr pidl);
+        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszName, int cchMaxName);
+        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
+        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszDir, int cchMaxPath);
+        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
+        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszArgs, int cchMaxPath);
+        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
+        void GetHotkey(out short pwHotkey);
+        void SetHotkey(short wHotkey);
+        void GetShowCmd(out int piShowCmd);
+        void SetShowCmd(int iShowCmd);
+        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder pszIconPath, int cchIconPath, out int piIcon);
+        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
+        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, int dwReserved);
+        void Resolve(IntPtr hwnd, int fFlags);
+        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+    }
+
+    [ComImport]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [Guid("0000010b-0000-0000-C000-000000000046")]
+    private interface IPersistFile
+    {
+        void GetClassID(out Guid pClassID);
+        [PreserveSig] int IsDirty();
+        void Load([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, uint dwMode);
+        void Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, [MarshalAs(UnmanagedType.Bool)] bool fRemember);
+        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
+        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
+    }
+}

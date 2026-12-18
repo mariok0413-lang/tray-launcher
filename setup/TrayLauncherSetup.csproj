@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TrayLauncherSetup</AssemblyName>
+    <RootNamespace>TrayLauncherSetup</RootNamespace>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <Version>0.6.12</Version>
+    <!-- The setup is Windows-only (registry / COM shortcut interop). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.5" />
+    <PackageReference Include="Microsoft.Win32.Registry" Version="5.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="app.ico" />
+    <AvaloniaResource Include="Assets\icon.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The v0.6.12 single-file app build, embedded as the install payload.
+         Written out at install time as tray-launcher.exe. -->
+    <EmbeddedResource Include="..\publish-v0612\TrayAccordion.exe">
+      <LogicalName>payload.exe</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

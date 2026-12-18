@@ -7,7 +7,7 @@
     <AssemblyName>TrayAccordion</AssemblyName>
     <RootNamespace>TrayAccordion</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>0.6.10</Version>
+    <Version>0.6.12</Version>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.2.5" />
@@ -17,5 +17,16 @@
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="app.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The installer (setup/) is a separate project that happens to
+         live in a subfolder; keep its sources and generated files
+         out of the app build. -->
+    <Compile Remove="setup\**" />
+    <AvaloniaXaml Remove="setup\**" />
+    <AvaloniaResource Remove="setup\**" />
+    <EmbeddedResource Remove="setup\**" />
+    <None Remove="setup\**" />
+    <Content Remove="setup\**" />
   </ItemGroup>
 </Project>

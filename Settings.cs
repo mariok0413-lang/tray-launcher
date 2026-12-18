@@ -8,8 +8,21 @@ public sealed class Settings
     public bool StartWithWindows { get; set; }
     public bool LocationNoticeShown { get; set; }
 
+    // Panel state (StowBoard port, PORTING-DESIGN §4.0). Values use
+    // the Mac version's ActivePanel raw values ("folder", "link",
+    // "memo", "favorites", "search") so the two apps' data stays
+    // comparable. Missing fields in older settings.json files fall
+    // back to these defaults, so existing users are unaffected.
+    public string ActivePanel { get; set; } = "folder";
+    public string? DismissedUpdateVersion { get; set; }
+    public string? SelectedMemoFolderId { get; set; }
+
     private static string Dir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TrayAccordion");
+
+    // The %AppData%\TrayAccordion folder, shared with the per-panel
+    // data stores (LinkStore, and MemoStore in a later stage).
+    internal static string DataDirectory => Dir;
 
     private static string FilePath => Path.Combine(Dir, "settings.json");
 

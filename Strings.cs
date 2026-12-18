@@ -26,6 +26,19 @@ public static class Strings
     public static string RemoveFromList => S("このフォルダを一覧から外す", "Remove from List");
     public static string PickerTitle => S("一覧に追加するフォルダ", "Choose a folder to add");
 
+    // Panels (StowBoard port) and the link panel.
+    public static string Folders => S("フォルダ", "Folders");
+    public static string Links => S("リンク", "Links");
+    public static string AddLink => S("リンクを追加", "Add link");
+    public static string LinkName => S("名前", "Name");
+    public static string LinkUrl => S("URL", "URL");
+    public static string LinkTag => S("タグ（任意）", "Tag (optional)");
+    public static string NoName => S("（名前なし）", "(No name)");
+    public static string NoUrl => S("（URLなし）", "(No URL)");
+    public static string NoLinks => S("リンクはまだありません。「＋」で追加できます。", "No links yet. Add one with the + button.");
+    public static string OpenInBrowser => S("ブラウザで開く", "Open in Browser");
+    public static string Delete => S("削除", "Delete");
+
     public static string UpdateTitle => S("アップデート", "Update");
     public static string Checking => S("アップデートを確認しています…", "Checking for updates…");
     public static string Later => S("あとで", "Later");

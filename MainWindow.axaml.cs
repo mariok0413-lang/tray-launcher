@@ -17,6 +17,16 @@ public partial class MainWindow : Window
     private bool _pickerOpen;
     private bool _menuOpen;
 
+    // Panel hosting (StowBoard port, PORTING-DESIGN §4.0): the
+    // window switches its content between the folder columns and
+    // the ported panels. Stage 1 adds the link panel; the switcher
+    // is the provisional footer button row until stage 5.
+    private readonly LinkStore _linkStore;
+    private readonly LinkPanel _linkPanel;
+    // 430 (the folder view's long-standing height) + the switcher
+    // strip, so the content area keeps its previous size.
+    private const double PanelWindowHeight = 466;
+
     // Set by App.ToggleWindow so the delayed auto-hide on Deactivated
     // does not fight with tray-icon toggling.
     public DateTime LastToggleUtc { get; set; } = DateTime.MinValue;
@@ -71,6 +81,7 @@ public partial class MainWindow : Window
             OuterBorder.Background = B("#1E1E1E");
             OuterBorder.BorderBrush = B("#454545");
             FooterBorder.BorderBrush = B("#3A3A36");
+            SwitcherBorder.BorderBrush = B("#3A3A36");
         }
         else
         {
@@ -84,6 +95,7 @@ public partial class MainWindow : Window
             OuterBorder.Background = B("#F7F7F5");
             OuterBorder.BorderBrush = B("#D8D8D2");
             FooterBorder.BorderBrush = B("#E2E2DC");
+            SwitcherBorder.BorderBrush = B("#E2E2DC");
         }
         FooterLabel.Foreground = SubTextBrush;
     }
@@ -99,14 +111,30 @@ public partial class MainWindow : Window
         UpdateCheckButton.Content = Strings.CheckForUpdates;
         QuitButton.Content = Strings.Quit;
         FooterLabel.Text = Strings.AppName;
+
+        _linkStore = LinkStore.Load();
+        _linkPanel = new LinkPanel(_linkStore);
+        _linkPanel.RequestHide += Hide;
+        _linkPanel.IsVisible = false;
+        ContentPanel.Children.Add(_linkPanel);
+        FolderPanelButton.Content = Strings.Folders;
+        LinkPanelButton.Content = Strings.Links;
+        FolderPanelButton.Click += (_, _) => ShowPanel("folder");
+        LinkPanelButton.Click += (_, _) => ShowPanel("link");
+
         ApplyPalette();
+        _linkPanel.RefreshPalette(IsDark);
         BuildColumns();
+        UpdateSwitcherButtons();
+        if (_settings.ActivePanel == "link") ShowPanel("link");
         if (Application.Current is not null)
         {
             Application.Current.ActualThemeVariantChanged += (_, _) =>
             {
                 ApplyPalette();
-                BuildColumns();
+                _linkPanel.RefreshPalette(IsDark);
+                if (_settings.ActivePanel != "link") BuildColumns();
+                UpdateSwitcherButtons();
             };
         }
         AddFolderButton.Click += OnAddFolderClick;
@@ -211,6 +239,43 @@ public partial class MainWindow : Window
         Position = new PixelPoint(area.X + area.Width - w - 12, y);
     }
 
+    // ---------- panels ----------
+
+    // Switches the visible panel and remembers the choice in
+    // settings.json (ActivePanel, the Mac version's raw values).
+    // The folder view keeps its variable-width column layout; the
+    // ported panels are a fixed 300px wide like the Mac version.
+    private void ShowPanel(string panel)
+    {
+        if (panel != "link") panel = "folder";
+        _settings.ActivePanel = panel;
+        _settings.Save();
+        var folder = panel == "folder";
+        Scroller.IsVisible = folder;
+        _linkPanel.IsVisible = !folder;
+        AddFolderButton.IsVisible = folder;
+        UpdateSwitcherButtons();
+        if (folder)
+        {
+            BuildColumns();
+        }
+        else
+        {
+            Height = PanelWindowHeight;
+            Width = 318;
+            RepositionToRightEdge();
+        }
+    }
+
+    private void UpdateSwitcherButtons()
+    {
+        var folder = _settings.ActivePanel != "link";
+        FolderPanelButton.Background = folder ? SelectedBrush : Brushes.Transparent;
+        LinkPanelButton.Background = folder ? Brushes.Transparent : SelectedBrush;
+        FolderPanelButton.Foreground = TextBrush;
+        LinkPanelButton.Foreground = TextBrush;
+    }
+
     // ---------- columns ----------
 
     private void BuildColumns()
@@ -265,7 +330,7 @@ public partial class MainWindow : Window
 
         var wideCount = Math.Min(2, numCols);
         var winTarget = Math.Max(300, Math.Min(28 + (numCols - wideCount) * 58 + wideCount * 214, 1180));
-        Height = 430;
+        Height = PanelWindowHeight;
         if (firstBuild)
         {
             Width = winTarget;
@@ -644,9 +709,12 @@ public partial class MainWindow : Window
     // ---------- add folder ----------
 
     // Dropping folders anywhere on the window adds them to the root list.
+    // While another panel is showing, drops are ignored: the Mac
+    // version's drop behavior is per-panel, and silently adding a
+    // root behind the link panel would be a surprise.
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        e.DragEffects = e.Data.Contains(DataFormats.Files)
+        e.DragEffects = _settings.ActivePanel != "link" && e.Data.Contains(DataFormats.Files)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
         e.Handled = true;
@@ -654,6 +722,7 @@ public partial class MainWindow : Window
 
     private void OnDrop(object? sender, DragEventArgs e)
     {
+        if (_settings.ActivePanel == "link") { e.Handled = true; return; }
         var files = e.Data.GetFiles();
         if (files is null) return;
         var added = false;

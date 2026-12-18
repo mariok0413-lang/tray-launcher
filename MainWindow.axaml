@@ -21,9 +21,20 @@
                      HorizontalAlignment="Right" VerticalAlignment="Center" />
         </DockPanel>
       </Border>
-      <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" MaxHeight="620">
-        <StackPanel x:Name="RootPanel" Spacing="6" Margin="8" />
-      </ScrollViewer>
+      <!-- Provisional panel switcher (PORTING-DESIGN §4.0): a small
+           button row until stage 5 replaces it with the real
+           right-edge Panel Switcher. -->
+      <Border x:Name="SwitcherBorder" DockPanel.Dock="Bottom" Padding="8,5" BorderBrush="#E2E2DC" BorderThickness="0,1,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button x:Name="FolderPanelButton" Padding="10,3" FontSize="11.5" />
+          <Button x:Name="LinkPanelButton" Padding="10,3" FontSize="11.5" />
+        </StackPanel>
+      </Border>
+      <Panel x:Name="ContentPanel">
+        <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" MaxHeight="620">
+          <StackPanel x:Name="RootPanel" Spacing="6" Margin="8" />
+        </ScrollViewer>
+      </Panel>
     </DockPanel>
   </Border>
 </Window>

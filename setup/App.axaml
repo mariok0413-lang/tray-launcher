@@ -1,0 +1,59 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="TrayLauncherSetup.App">
+  <Application.Styles>
+    <FluentTheme />
+    <Style Selector="CheckBox">
+      <Setter Property="Foreground" Value="#D9F6FF" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="CheckBox /template/ Border#PART_Border">
+      <Setter Property="BorderBrush" Value="#22D3EE" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Border#PART_Border">
+      <Setter Property="Background" Value="#164E63" />
+      <Setter Property="BorderBrush" Value="#22D3EE" />
+    </Style>
+    <Style Selector="Button.hud-primary">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="46,14" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#06B6D4" />
+          <GradientStop Offset="1" Color="#0284C7" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Button.hud-primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#22D3EE" />
+          <GradientStop Offset="1" Color="#0369A1" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Button.hud-ghost">
+      <Setter Property="Foreground" Value="#BAE6FD" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="#7DD3FC88" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="30,10" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="Button.winbtn">
+      <Setter Property="Foreground" Value="#7DD3FC" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button.winbtn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#22D3EE26" />
+    </Style>
+  </Application.Styles>
+</Application>
