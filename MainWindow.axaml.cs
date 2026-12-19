@@ -436,6 +436,41 @@ public partial class MainWindow : Window
         });
     }
 
+    // Drives are shown in the root list from the start, like
+    // Desktop and Documents (a user asked for this: not something
+    // to add by hand, but always there). They are computed live and
+    // never saved into the user's root list; a drive the user added
+    // by hand is not shown twice.
+    private List<string> AutoDrives()
+    {
+        var result = new List<string>();
+        if (!OperatingSystem.IsWindows()) return result;
+        try
+        {
+            foreach (var drive in DriveInfo.GetDrives())
+            {
+                if (!drive.IsReady) continue;
+                var root = drive.Name;
+                var alreadyListed = _settings.Roots.Any(r =>
+                    string.Equals(r.TrimEnd('\\', '/'), root.TrimEnd('\\', '/'),
+                        StringComparison.OrdinalIgnoreCase));
+                if (!alreadyListed) result.Add(root);
+            }
+        }
+        catch { /* ignore */ }
+        return result;
+    }
+
+    private ContextMenu MakeAutoDriveMenu(string root)
+    {
+        var openItem = new MenuItem { Header = OpenLocationLabel() };
+        openItem.Click += (_, _) => OpenPath(root);
+        var menu = new ContextMenu { Items = { openItem } };
+        menu.Opened += (_, _) => _menuOpen = true;
+        menu.Closed += (_, _) => _menuOpen = false;
+        return menu;
+    }
+
     private Control MakeRootColumn(bool focused)
     {
         if (!focused)
@@ -456,6 +491,19 @@ public partial class MainWindow : Window
                     BuildColumns();
                 }, MakeRootMenu(r), isOpen));
             }
+            foreach (var drive in AutoDrives())
+            {
+                var r = drive;
+                var isOpen = _path.Count > 0 &&
+                    string.Equals(_path[0], r, StringComparison.OrdinalIgnoreCase);
+                icons.Children.Add(MakeIconTile(MakeFolderIcon(30), DriveLabel(r), () =>
+                {
+                    _path.Clear();
+                    if (!isOpen) { _path.Add(r); _focus = 1; }
+                    else _focus = 0;
+                    BuildColumns();
+                }, MakeAutoDriveMenu(r), isOpen));
+            }
             return WrapColumn(icons, 54);
         }
 
@@ -472,6 +520,18 @@ public partial class MainWindow : Window
                 else { _path.Clear(); _path.Add(r); _focus = 1; }
                 BuildColumns();
             }, MakeRootMenu(r)));
+        }
+        foreach (var drive in AutoDrives())
+        {
+            var r = drive;
+            var isSelected = _path.Count > 0 &&
+                string.Equals(_path[0], r, StringComparison.OrdinalIgnoreCase);
+            rows.Children.Add(MakeRow(MakeFolderIcon(16), DriveLabel(r), true, isSelected, () =>
+            {
+                if (isSelected) { _path.Clear(); _focus = 0; }
+                else { _path.Clear(); _path.Add(r); _focus = 1; }
+                BuildColumns();
+            }, MakeAutoDriveMenu(r)));
         }
         if (rows.Children.Count == 0)
         {
@@ -1508,43 +1568,9 @@ public partial class MainWindow : Window
     // are listed here directly (user request via a friend, 2026-12-19).
     private void OnAddFolderClick(object? sender, RoutedEventArgs e)
     {
-        var flyout = new MenuFlyout();
-        var pick = new MenuItem { Header = Strings.PickFolder };
-        pick.Click += async (_, _) => await PickFolderAsync();
-        flyout.Items.Add(pick);
-
-        var available = new List<string>();
-        try
-        {
-            foreach (var d in DriveInfo.GetDrives())
-            {
-                if (d.IsReady && !_settings.Roots.Contains(d.Name))
-                    available.Add(d.Name);
-            }
-        }
-        catch { /* drive enumeration is best-effort */ }
-
-        if (available.Count > 0)
-        {
-            flyout.Items.Add(new Separator());
-            flyout.Items.Add(new MenuItem { Header = Strings.Drives, IsEnabled = false });
-            foreach (var path in available)
-            {
-                var p = path;
-                var item = new MenuItem { Header = DriveLabel(p) };
-                item.Click += (_, _) =>
-                {
-                    if (!_settings.Roots.Contains(p))
-                    {
-                        _settings.Roots.Add(p);
-                        _settings.Save();
-                        BuildColumns();
-                    }
-                };
-                flyout.Items.Add(item);
-            }
-        }
-        flyout.ShowAt(AddFolderButton);
+        // Drives are always in the list now, so the add button only
+        // picks folders (the drive section of this menu went away).
+        _ = PickFolderAsync();
     }
 
     private static string DriveLabel(string path)
