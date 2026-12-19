@@ -769,7 +769,62 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private async void OnAddFolderClick(object? sender, RoutedEventArgs e)
+    // The add button opens a small menu: pick a folder as before, or
+    // add a whole drive (C:\, D:\, ...) as a root. A drive root cannot
+    // be chosen in the folder picker itself, which is why the drives
+    // are listed here directly (user request via a friend, 2026-12-19).
+    private void OnAddFolderClick(object? sender, RoutedEventArgs e)
+    {
+        var flyout = new MenuFlyout();
+        var pick = new MenuItem { Header = Strings.PickFolder };
+        pick.Click += async (_, _) => await PickFolderAsync();
+        flyout.Items.Add(pick);
+
+        var available = new List<string>();
+        try
+        {
+            foreach (var d in DriveInfo.GetDrives())
+            {
+                if (d.IsReady && !_settings.Roots.Contains(d.Name))
+                    available.Add(d.Name);
+            }
+        }
+        catch { /* drive enumeration is best-effort */ }
+
+        if (available.Count > 0)
+        {
+            flyout.Items.Add(new Separator());
+            flyout.Items.Add(new MenuItem { Header = Strings.Drives, IsEnabled = false });
+            foreach (var path in available)
+            {
+                var p = path;
+                var item = new MenuItem { Header = DriveLabel(p) };
+                item.Click += (_, _) =>
+                {
+                    if (!_settings.Roots.Contains(p))
+                    {
+                        _settings.Roots.Add(p);
+                        _settings.Save();
+                        BuildColumns();
+                    }
+                };
+                flyout.Items.Add(item);
+            }
+        }
+        flyout.ShowAt(AddFolderButton);
+    }
+
+    private static string DriveLabel(string path)
+    {
+        try
+        {
+            var label = new DriveInfo(path).VolumeLabel;
+            return string.IsNullOrEmpty(label) ? path : $"{path} ({label})";
+        }
+        catch { return path; }
+    }
+
+    private async Task PickFolderAsync()
     {
         _pickerOpen = true;
         try

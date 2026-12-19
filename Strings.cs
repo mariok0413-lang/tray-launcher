@@ -25,6 +25,8 @@ public static class Strings
         : S("エクスプローラーで場所を開く", "Open Location in Explorer");
     public static string RemoveFromList => S("このフォルダを一覧から外す", "Remove from List");
     public static string PickerTitle => S("一覧に追加するフォルダ", "Choose a folder to add");
+    public static string PickFolder => S("フォルダを選ぶ", "Choose a folder");
+    public static string Drives => S("ドライブ", "Drives");
 
     // Panels (StowBoard port) and the link panel.
     public static string Folders => S("フォルダ", "Folders");
