@@ -1,4 +1,4 @@
-# トレイランチャー
+# StowBoard
 
 日本語 | [English](#english)
 
@@ -77,7 +77,7 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 
 # English
 
-# Tray Launcher
+# StowBoard
 
 A folder & file launcher that lives in your tray (Windows / Mac).
 Browse folders quickly with a horizontal accordion, like the column view in Finder.
