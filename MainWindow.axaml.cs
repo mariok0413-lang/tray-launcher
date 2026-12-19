@@ -633,9 +633,47 @@ public partial class MainWindow : Window
         var openItem = new MenuItem { Header = OpenLocationLabel() };
         openItem.Click += (_, _) => OpenPath(isFolder ? path : Path.GetDirectoryName(path) ?? path);
         var menu = new ContextMenu { Items = { openItem } };
+        // Files also get "Open with" (Windows only): the OS picker
+        // lets the user choose which app version opens the file
+        // (requested by a user with several After Effects versions).
+        if (!isFolder && OperatingSystem.IsWindows())
+        {
+            var openWithItem = new MenuItem { Header = Strings.OpenWith };
+            openWithItem.Click += (_, _) => OpenWithDialog(path);
+            menu.Items.Add(openWithItem);
+        }
         menu.Opened += (_, _) => _menuOpen = true;
         menu.Closed += (_, _) => _menuOpen = false;
         return menu;
+    }
+
+    // ---------- open with (Windows shell dialog) ----------
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential,
+        CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct OpenAsInfo
+    {
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)]
+        public string? FileName;
+        [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)]
+        public string? ClassName;
+        public int Flags;
+    }
+
+    private const int OaifExec = 0x00000004; // open the file with the chosen app
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SHOpenWithDialog(IntPtr hwndParent, ref OpenAsInfo info);
+
+    private void OpenWithDialog(string path)
+    {
+        try
+        {
+            var info = new OpenAsInfo { FileName = path, ClassName = null, Flags = OaifExec };
+            var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+            SHOpenWithDialog(hwnd, ref info);
+        }
+        catch { /* ignore */ }
     }
 
     private ContextMenu MakeRootMenu(string root)

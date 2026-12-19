@@ -24,6 +24,7 @@ public static class Strings
         ? S("Finderで場所を開く", "Open Location in Finder")
         : S("エクスプローラーで場所を開く", "Open Location in Explorer");
     public static string RemoveFromList => S("このフォルダを一覧から外す", "Remove from List");
+    public static string OpenWith => S("プログラムから開く", "Open With");
     public static string PickerTitle => S("一覧に追加するフォルダ", "Choose a folder to add");
     public static string PickFolder => S("フォルダを選ぶ", "Choose a folder");
     public static string Drives => S("ドライブ", "Drives");
