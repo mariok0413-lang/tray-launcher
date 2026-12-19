@@ -7,7 +7,7 @@
     <AssemblyName>TrayLauncherSetup</AssemblyName>
     <RootNamespace>TrayLauncherSetup</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>0.6.21</Version>
+    <Version>0.6.22</Version>
     <!-- The setup is Windows-only (registry / COM shortcut interop). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -22,9 +22,9 @@
     <AvaloniaResource Include="Assets\icon.png" />
   </ItemGroup>
   <ItemGroup>
-    <!-- The v0.6.21 single-file app build, embedded as the install payload.
+    <!-- The v0.6.22 single-file app build, embedded as the install payload.
          Written out at install time as tray-launcher.exe. -->
-    <EmbeddedResource Include="..\publish-v0621\TrayAccordion.exe">
+    <EmbeddedResource Include="..\publish-v0622\TrayAccordion.exe">
       <LogicalName>payload.exe</LogicalName>
     </EmbeddedResource>
   </ItemGroup>
