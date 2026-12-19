@@ -775,23 +775,28 @@ public partial class MainWindow : Window
                        BitConverter.ToInt32(bytes, 0) == 2;
                 sources = list.Cast<object>().OfType<string>().ToList();
             }
-            foreach (var src in sources)
+            // The file work runs off the UI thread so a big paste
+            // cannot freeze the panel.
+            await Task.Run(() =>
             {
-                var name = Path.GetFileName(src.TrimEnd('\\', '/'));
-                if (name.Length == 0) continue;
-                var dest = UniqueDestination(destDir, name);
-                if (string.Equals(src.TrimEnd('\\'), dest.TrimEnd('\\'),
-                        StringComparison.OrdinalIgnoreCase)) continue;
-                var isDir = Directory.Exists(src);
-                if (!isDir && !File.Exists(src)) continue;
-                if (move)
+                foreach (var src in sources)
                 {
-                    MovePath(src, dest, isDir);
-                    SyncRootPath(src, null);
+                    var name = Path.GetFileName(src.TrimEnd('\\', '/'));
+                    if (name.Length == 0) continue;
+                    var dest = UniqueDestination(destDir, name);
+                    if (string.Equals(src.TrimEnd('\\'), dest.TrimEnd('\\'),
+                            StringComparison.OrdinalIgnoreCase)) continue;
+                    var isDir = Directory.Exists(src);
+                    if (!isDir && !File.Exists(src)) continue;
+                    if (move)
+                    {
+                        MovePath(src, dest, isDir);
+                        SyncRootPath(src, null);
+                    }
+                    else if (isDir) CopyDirectory(src, dest);
+                    else File.Copy(src, dest);
                 }
-                else if (isDir) CopyDirectory(src, dest);
-                else File.Copy(src, dest);
-            }
+            });
             BuildColumns();
         }
         catch { /* ignore */ }
@@ -1250,6 +1255,11 @@ public partial class MainWindow : Window
 
     private static readonly Dictionary<string, Avalonia.Media.Imaging.Bitmap?> ShellImageCache = new();
 
+    // Cap concurrent shell image loads: asking the shell for many
+    // thumbnails at once (a folder full of screenshots) made the
+    // panel feel laggy after a rebuild.
+    private static readonly SemaphoreSlim ShellImageGate = new(3, 3);
+
     private static async Task SwapInShellImageAsync(string path, double size, Grid host)
     {
         var px = size <= 20 ? 32 : 64;
@@ -1265,7 +1275,9 @@ public partial class MainWindow : Window
                 return;
             }
         }
-        bmp = await Task.Run(() => GetShellBitmap(path, px));
+        await ShellImageGate.WaitAsync();
+        try { bmp = await Task.Run(() => GetShellBitmap(path, px)); }
+        finally { ShellImageGate.Release(); }
         lock (ShellImageCache) ShellImageCache[key] = bmp;
         if (bmp != null) ReplaceIcon(host, bmp, size);
     }
