@@ -727,6 +727,14 @@ public partial class MainWindow : Window
     {
         try
         {
+            // On Windows, write CF_HDROP directly: the Avalonia
+            // clipboard data did not show up in Explorer, so pasting
+            // there was impossible (reported by a user).
+            if (OperatingSystem.IsWindows())
+            {
+                SetFileClipboardWin32(new[] { path }, move);
+                return;
+            }
             var data = new DataObject();
             data.Set(DataFormats.FileNames, new[] { path });
             // Preferred DropEffect: 2 = move (cut), 1 = copy.
@@ -740,6 +748,8 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (OperatingSystem.IsWindows())
+                return IsClipboardFormatAvailable(CfHDrop);
             var files = await Clipboard!.GetDataAsync(DataFormats.FileNames);
             return files is System.Collections.IEnumerable list && list.Cast<object>().Any();
         }
@@ -750,14 +760,23 @@ public partial class MainWindow : Window
     {
         try
         {
-            var files = await Clipboard!.GetDataAsync(DataFormats.FileNames);
-            if (files is not System.Collections.IEnumerable list) return;
-            var effect = await Clipboard.GetDataAsync("Preferred DropEffect");
-            var move = effect is byte[] bytes && bytes.Length >= 4 &&
-                       BitConverter.ToInt32(bytes, 0) == 2;
-            foreach (var item in list)
+            List<string> sources;
+            bool move;
+            if (OperatingSystem.IsWindows())
             {
-                if (item is not string src) continue;
+                if (!TryGetFileClipboardWin32(out sources, out move)) return;
+            }
+            else
+            {
+                var files = await Clipboard!.GetDataAsync(DataFormats.FileNames);
+                if (files is not System.Collections.IEnumerable list) return;
+                var effect = await Clipboard.GetDataAsync("Preferred DropEffect");
+                move = effect is byte[] bytes && bytes.Length >= 4 &&
+                       BitConverter.ToInt32(bytes, 0) == 2;
+                sources = list.Cast<object>().OfType<string>().ToList();
+            }
+            foreach (var src in sources)
+            {
                 var name = Path.GetFileName(src.TrimEnd('\\', '/'));
                 if (name.Length == 0) continue;
                 var dest = UniqueDestination(destDir, name);
@@ -822,6 +841,125 @@ public partial class MainWindow : Window
             CopyDirectory(sub, Path.Combine(dest, Path.GetFileName(sub)));
     }
 
+    // ---------- Win32 clipboard (CF_HDROP) ----------
+
+    private const uint CfHDrop = 15;
+    private const uint GmemMoveable = 0x0002;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool OpenClipboard(IntPtr hwndNewOwner);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool CloseClipboard();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool EmptyClipboard();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr SetClipboardData(uint format, IntPtr data);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr GetClipboardData(uint format);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool IsClipboardFormatAvailable(uint format);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint RegisterClipboardFormat(string format);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern IntPtr GlobalAlloc(uint flags, UIntPtr bytes);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern IntPtr GlobalLock(IntPtr mem);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool GlobalUnlock(IntPtr mem);
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint DragQueryFile(IntPtr hDrop, uint iFile,
+        System.Text.StringBuilder? file, uint cch);
+
+    private void SetFileClipboardWin32(string[] paths, bool move)
+    {
+        var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (!OpenClipboard(hwnd)) return;
+        try
+        {
+            EmptyClipboard();
+            // DROPFILES header (20 bytes) + double-null-terminated
+            // wide-char path list.
+            var listText = string.Join("\0", paths) + "\0\0";
+            var listBytes = System.Text.Encoding.Unicode.GetBytes(listText);
+            var mem = GlobalAlloc(GmemMoveable, (UIntPtr)(20 + listBytes.Length));
+            if (mem != IntPtr.Zero)
+            {
+                var ptr = GlobalLock(mem);
+                if (ptr != IntPtr.Zero)
+                {
+                    System.Runtime.InteropServices.Marshal.WriteInt32(ptr, 0, 20); // pFiles
+                    System.Runtime.InteropServices.Marshal.WriteInt32(ptr, 16, 1); // fWide
+                    System.Runtime.InteropServices.Marshal.Copy(listBytes, 0, ptr + 20, listBytes.Length);
+                    GlobalUnlock(mem);
+                    SetClipboardData(CfHDrop, mem);
+                }
+            }
+            var effectFormat = RegisterClipboardFormat("Preferred DropEffect");
+            if (effectFormat != 0)
+            {
+                var emem = GlobalAlloc(GmemMoveable, (UIntPtr)4);
+                if (emem != IntPtr.Zero)
+                {
+                    var eptr = GlobalLock(emem);
+                    if (eptr != IntPtr.Zero)
+                    {
+                        System.Runtime.InteropServices.Marshal.WriteInt32(eptr, 0, move ? 2 : 1);
+                        GlobalUnlock(emem);
+                        SetClipboardData(effectFormat, emem);
+                    }
+                }
+            }
+        }
+        finally { CloseClipboard(); }
+    }
+
+    private bool TryGetFileClipboardWin32(out List<string> paths, out bool move)
+    {
+        paths = new List<string>();
+        move = false;
+        var hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero;
+        if (!OpenClipboard(hwnd)) return false;
+        try
+        {
+            var hDrop = GetClipboardData(CfHDrop);
+            if (hDrop == IntPtr.Zero) return false;
+            var count = DragQueryFile(hDrop, 0xFFFFFFFF, null, 0);
+            for (uint i = 0; i < count; i++)
+            {
+                var len = DragQueryFile(hDrop, i, null, 0);
+                var sb = new System.Text.StringBuilder((int)len + 1);
+                DragQueryFile(hDrop, i, sb, len + 1);
+                paths.Add(sb.ToString());
+            }
+            var effectFormat = RegisterClipboardFormat("Preferred DropEffect");
+            if (effectFormat != 0)
+            {
+                var emem = GetClipboardData(effectFormat);
+                if (emem != IntPtr.Zero)
+                {
+                    var eptr = GlobalLock(emem);
+                    if (eptr != IntPtr.Zero)
+                    {
+                        move = System.Runtime.InteropServices.Marshal.ReadInt32(eptr, 0) == 2;
+                        GlobalUnlock(emem);
+                    }
+                }
+            }
+            return paths.Count > 0;
+        }
+        finally { CloseClipboard(); }
+    }
+
     // ---------- rename ----------
 
     private async void ShowRenameDialog(string path, bool isFolder)
@@ -871,8 +1009,7 @@ public partial class MainWindow : Window
                 }
             }
         };
-        cancelButton.Click += (_, _) => dialog.Close(false);
-        okButton.Click += (_, _) =>
+        void TryConfirm()
         {
             var newName = box.Text?.Trim() ?? "";
             if (newName.Length == 0 ||
@@ -906,6 +1043,18 @@ public partial class MainWindow : Window
                 error.Text = Strings.RenameFailed;
                 error.IsVisible = true;
             }
+        }
+        cancelButton.Click += (_, _) => dialog.Close(false);
+        okButton.Click += (_, _) => TryConfirm();
+        // Enter confirms, Escape cancels (a user reported that
+        // Enter did nothing in this dialog).
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter) { TryConfirm(); e.Handled = true; }
+        };
+        dialog.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape) { dialog.Close(false); e.Handled = true; }
         };
         _dialogOpen = true;
         try
@@ -1089,7 +1238,147 @@ public partial class MainWindow : Window
             Stretch = Stretch.Uniform,
         };
         grid.Children.Add(page);
+        // On Windows, swap in the shell image (thumbnail for images
+        // and videos, the real app icon for executables) once it has
+        // loaded, like Explorer does (requested by a user).
+        if (OperatingSystem.IsWindows())
+            _ = SwapInShellImageAsync(filePath, size, grid);
         return grid;
+    }
+
+    // ---------- shell thumbnails / icons (Windows) ----------
+
+    private static readonly Dictionary<string, Avalonia.Media.Imaging.Bitmap?> ShellImageCache = new();
+
+    private static async Task SwapInShellImageAsync(string path, double size, Grid host)
+    {
+        var px = size <= 20 ? 32 : 64;
+        string key;
+        try { key = $"{path}|{px}|{File.GetLastWriteTimeUtc(path).Ticks}"; }
+        catch { return; }
+        Avalonia.Media.Imaging.Bitmap? bmp;
+        lock (ShellImageCache)
+        {
+            if (ShellImageCache.TryGetValue(key, out bmp))
+            {
+                if (bmp != null) ReplaceIcon(host, bmp, size);
+                return;
+            }
+        }
+        bmp = await Task.Run(() => GetShellBitmap(path, px));
+        lock (ShellImageCache) ShellImageCache[key] = bmp;
+        if (bmp != null) ReplaceIcon(host, bmp, size);
+    }
+
+    private static void ReplaceIcon(Grid host, Avalonia.Media.Imaging.Bitmap bmp, double size)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            host.Children.Clear();
+            host.Children.Add(new Image
+            {
+                Source = bmp, Width = size, Height = size,
+                Stretch = Stretch.Uniform,
+                VerticalAlignment = VerticalAlignment.Center
+            });
+        });
+    }
+
+    [System.Runtime.InteropServices.ComImport]
+    [System.Runtime.InteropServices.Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b")]
+    [System.Runtime.InteropServices.InterfaceType(
+        System.Runtime.InteropServices.ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IShellItemImageFactory
+    {
+        void GetImage(ShellImageSize size, int flags, out IntPtr phbm);
+    }
+
+    [System.Runtime.InteropServices.StructLayout(
+        System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct ShellImageSize
+    {
+        public int Cx;
+        public int Cy;
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll",
+        CharSet = System.Runtime.InteropServices.CharSet.Unicode, PreserveSig = false)]
+    private static extern void SHCreateItemFromParsingName(string path, IntPtr pbc,
+        ref Guid riid,
+        [System.Runtime.InteropServices.MarshalAs(
+            System.Runtime.InteropServices.UnmanagedType.Interface)]
+        out IShellItemImageFactory factory);
+
+    [System.Runtime.InteropServices.StructLayout(
+        System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct BitmapHeader
+    {
+        public uint Size;
+        public int Width;
+        public int Height;
+        public ushort Planes;
+        public ushort BitCount;
+        public uint Compression;
+        public uint SizeImage;
+        public int XPelsPerMeter;
+        public int YPelsPerMeter;
+        public uint ClrUsed;
+        public uint ClrImportant;
+    }
+
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+    private static extern int GetDIBits(IntPtr hdc, IntPtr hbmp, uint start, uint lines,
+        byte[] bits, ref BitmapHeader info, uint usage);
+
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+    private static extern IntPtr GetDC(IntPtr hwnd);
+
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+    private static extern int ReleaseDC(IntPtr hwnd, IntPtr hdc);
+
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(IntPtr obj);
+
+    private static Avalonia.Media.Imaging.Bitmap? GetShellBitmap(string path, int px)
+    {
+        IntPtr hbm = IntPtr.Zero;
+        IShellItemImageFactory? factory = null;
+        try
+        {
+            var iid = typeof(IShellItemImageFactory).GUID;
+            SHCreateItemFromParsingName(path, IntPtr.Zero, ref iid, out factory);
+            // flags 0: thumbnail when the shell has one, icon otherwise.
+            factory.GetImage(new ShellImageSize { Cx = px, Cy = px }, 0, out hbm);
+            if (hbm == IntPtr.Zero) return null;
+            var info = new BitmapHeader { Size = 40, Width = 0, Height = 0 };
+            var hdc = GetDC(IntPtr.Zero);
+            try
+            {
+                // First call with no bits reads back the dimensions.
+                if (GetDIBits(hdc, hbm, 0, 0, null!, ref info, 0) == 0) return null;
+                var w = info.Width;
+                var h = Math.Abs(info.Height);
+                if (w <= 0 || h <= 0 || info.BitCount != 32) return null;
+                info.Height = -h; // top-down rows
+                var bits = new byte[w * h * 4];
+                if (GetDIBits(hdc, hbm, 0, (uint)h, bits, ref info, 0) == 0) return null;
+                var wb = new Avalonia.Media.Imaging.WriteableBitmap(
+                    new PixelSize(w, h), new Vector(96, 96),
+                    Avalonia.Platform.PixelFormat.Bgra8888,
+                    Avalonia.Platform.AlphaFormat.Premul);
+                using (var fb = wb.Lock())
+                    System.Runtime.InteropServices.Marshal.Copy(bits, 0, fb.Address, bits.Length);
+                return wb;
+            }
+            finally { ReleaseDC(IntPtr.Zero, hdc); }
+        }
+        catch { return null; }
+        finally
+        {
+            if (hbm != IntPtr.Zero) DeleteObject(hbm);
+            if (factory != null)
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(factory);
+        }
     }
 
     // ---------- add folder ----------
