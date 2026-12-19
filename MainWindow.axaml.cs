@@ -630,21 +630,347 @@ public partial class MainWindow : Window
 
     private ContextMenu MakeItemMenu(string path, bool isFolder)
     {
-        var openItem = new MenuItem { Header = OpenLocationLabel() };
-        openItem.Click += (_, _) => OpenPath(isFolder ? path : Path.GetDirectoryName(path) ?? path);
-        var menu = new ContextMenu { Items = { openItem } };
-        // Files also get "Open with" (Windows only): the OS picker
-        // lets the user choose which app version opens the file
-        // (requested by a user with several After Effects versions).
-        if (!isFolder && OperatingSystem.IsWindows())
+        // Explorer-style item menu (a user asked for the standard
+        // actions): open / open with / run as administrator, cut /
+        // copy / paste, rename, delete (to the recycle bin), copy
+        // path, properties, and the original open-location item.
+        var menu = new ContextMenu();
+        var openItem = new MenuItem { Header = Strings.Open };
+        openItem.Click += (_, _) => OpenPath(path);
+        menu.Items.Add(openItem);
+        if (OperatingSystem.IsWindows())
         {
-            var openWithItem = new MenuItem { Header = Strings.OpenWith };
-            openWithItem.Click += (_, _) => OpenWithDialog(path);
-            menu.Items.Add(openWithItem);
+            if (!isFolder)
+            {
+                var openWithItem = new MenuItem { Header = Strings.OpenWith };
+                openWithItem.Click += (_, _) => OpenWithDialog(path);
+                menu.Items.Add(openWithItem);
+                if (IsExecutableFile(path))
+                {
+                    var runAsItem = new MenuItem { Header = Strings.RunAsAdmin };
+                    runAsItem.Click += (_, _) => RunAsAdmin(path);
+                    menu.Items.Add(runAsItem);
+                }
+            }
         }
-        menu.Opened += (_, _) => _menuOpen = true;
+        menu.Items.Add(new Separator());
+        var cutItem = new MenuItem { Header = Strings.Cut };
+        cutItem.Click += async (_, _) => await SetClipboardFilesAsync(path, move: true);
+        var copyItem = new MenuItem { Header = Strings.Copy };
+        copyItem.Click += async (_, _) => await SetClipboardFilesAsync(path, move: false);
+        var pasteItem = new MenuItem { Header = Strings.Paste, IsEnabled = false };
+        pasteItem.Click += async (_, _) =>
+            await PasteFilesAsync(isFolder ? path : Path.GetDirectoryName(path) ?? path);
+        menu.Items.Add(cutItem);
+        menu.Items.Add(copyItem);
+        menu.Items.Add(pasteItem);
+        menu.Items.Add(new Separator());
+        var renameItem = new MenuItem { Header = Strings.Rename };
+        renameItem.Click += (_, _) => ShowRenameDialog(path, isFolder);
+        var deleteItem = new MenuItem { Header = Strings.Delete };
+        deleteItem.Click += (_, _) => DeleteItem(path, isFolder);
+        menu.Items.Add(renameItem);
+        menu.Items.Add(deleteItem);
+        menu.Items.Add(new Separator());
+        var copyPathItem = new MenuItem { Header = Strings.CopyPath };
+        copyPathItem.Click += async (_, _) =>
+        {
+            try { await Clipboard!.SetTextAsync(path); } catch { /* ignore */ }
+        };
+        menu.Items.Add(copyPathItem);
+        if (OperatingSystem.IsWindows())
+        {
+            var propsItem = new MenuItem { Header = Strings.Properties };
+            propsItem.Click += (_, _) =>
+            {
+                try
+                {
+                    Process.Start(new ProcessStartInfo(path)
+                    { UseShellExecute = true, Verb = "properties" });
+                }
+                catch { /* ignore */ }
+            };
+            menu.Items.Add(propsItem);
+        }
+        var locationItem = new MenuItem { Header = OpenLocationLabel() };
+        locationItem.Click += (_, _) =>
+            OpenPath(isFolder ? path : Path.GetDirectoryName(path) ?? path);
+        menu.Items.Add(locationItem);
+        menu.Opened += async (_, _) =>
+        {
+            _menuOpen = true;
+            pasteItem.IsEnabled = await ClipboardHasFilesAsync();
+        };
         menu.Closed += (_, _) => _menuOpen = false;
         return menu;
+    }
+
+    private static bool IsExecutableFile(string path)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        return ext is ".exe" or ".msi" or ".bat" or ".cmd" or ".com" or ".scr" or ".ps1";
+    }
+
+    private void RunAsAdmin(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(path)
+            { UseShellExecute = true, Verb = "runas" });
+        }
+        catch { /* the UAC prompt was cancelled */ }
+    }
+
+    // ---------- clipboard file operations ----------
+
+    private async Task SetClipboardFilesAsync(string path, bool move)
+    {
+        try
+        {
+            var data = new DataObject();
+            data.Set(DataFormats.FileNames, new[] { path });
+            // Preferred DropEffect: 2 = move (cut), 1 = copy.
+            data.Set("Preferred DropEffect", BitConverter.GetBytes(move ? 2 : 1));
+            await Clipboard!.SetDataObjectAsync(data);
+        }
+        catch { /* ignore */ }
+    }
+
+    private async Task<bool> ClipboardHasFilesAsync()
+    {
+        try
+        {
+            var files = await Clipboard!.GetDataAsync(DataFormats.FileNames);
+            return files is System.Collections.IEnumerable list && list.Cast<object>().Any();
+        }
+        catch { return false; }
+    }
+
+    private async Task PasteFilesAsync(string destDir)
+    {
+        try
+        {
+            var files = await Clipboard!.GetDataAsync(DataFormats.FileNames);
+            if (files is not System.Collections.IEnumerable list) return;
+            var effect = await Clipboard.GetDataAsync("Preferred DropEffect");
+            var move = effect is byte[] bytes && bytes.Length >= 4 &&
+                       BitConverter.ToInt32(bytes, 0) == 2;
+            foreach (var item in list)
+            {
+                if (item is not string src) continue;
+                var name = Path.GetFileName(src.TrimEnd('\\', '/'));
+                if (name.Length == 0) continue;
+                var dest = UniqueDestination(destDir, name);
+                if (string.Equals(src.TrimEnd('\\'), dest.TrimEnd('\\'),
+                        StringComparison.OrdinalIgnoreCase)) continue;
+                var isDir = Directory.Exists(src);
+                if (!isDir && !File.Exists(src)) continue;
+                if (move)
+                {
+                    MovePath(src, dest, isDir);
+                    SyncRootPath(src, null);
+                }
+                else if (isDir) CopyDirectory(src, dest);
+                else File.Copy(src, dest);
+            }
+            BuildColumns();
+        }
+        catch { /* ignore */ }
+    }
+
+    private static string UniqueDestination(string dir, string name)
+    {
+        var dest = Path.Combine(dir, name);
+        if (!File.Exists(dest) && !Directory.Exists(dest)) return dest;
+        var ext = Path.GetExtension(name);
+        var stem = ext.Length == 0 ? name : name[..^ext.Length];
+        dest = Path.Combine(dir, $"{stem} - コピー{ext}");
+        for (var i = 2; File.Exists(dest) || Directory.Exists(dest); i++)
+            dest = Path.Combine(dir, $"{stem} - コピー ({i}){ext}");
+        return dest;
+    }
+
+    private static void MovePath(string src, string dest, bool isDir)
+    {
+        try
+        {
+            if (isDir) Directory.Move(src, dest);
+            else File.Move(src, dest);
+        }
+        catch (IOException)
+        {
+            // Cross-volume move: copy, then remove the original.
+            if (isDir)
+            {
+                CopyDirectory(src, dest);
+                Directory.Delete(src, true);
+            }
+            else
+            {
+                File.Copy(src, dest);
+                File.Delete(src);
+            }
+        }
+    }
+
+    private static void CopyDirectory(string src, string dest)
+    {
+        Directory.CreateDirectory(dest);
+        foreach (var file in Directory.GetFiles(src))
+            File.Copy(file, Path.Combine(dest, Path.GetFileName(file)));
+        foreach (var sub in Directory.GetDirectories(src))
+            CopyDirectory(sub, Path.Combine(dest, Path.GetFileName(sub)));
+    }
+
+    // ---------- rename ----------
+
+    private async void ShowRenameDialog(string path, bool isFolder)
+    {
+        var current = path.TrimEnd('\\', '/');
+        var name = Path.GetFileName(current);
+        var dir = Path.GetDirectoryName(current);
+        if (dir == null || name.Length == 0) return;
+        var box = new TextBox { Text = name, MinWidth = 280 };
+        box.AttachedToVisualTree += (_, _) =>
+        {
+            box.Focus();
+            if (!isFolder)
+            {
+                var dot = name.LastIndexOf('.');
+                box.SelectionStart = 0;
+                box.SelectionEnd = dot > 0 ? dot : name.Length;
+            }
+            else box.SelectAll();
+        };
+        var error = new TextBlock
+        {
+            Foreground = Brushes.Red, FontSize = 11, IsVisible = false,
+            TextWrapping = TextWrapping.Wrap, MaxWidth = 320
+        };
+        var okButton = new Button { Content = Strings.Ok, MinWidth = 76 };
+        var cancelButton = new Button { Content = Strings.Cancel, MinWidth = 76 };
+        var dialog = new Window
+        {
+            Title = Strings.Rename,
+            SizeToContent = SizeToContent.WidthAndHeight,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            CanResize = false,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(14), Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = Strings.RenamePrompt },
+                    box, error,
+                    new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal, Spacing = 8,
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        Children = { cancelButton, okButton }
+                    }
+                }
+            }
+        };
+        cancelButton.Click += (_, _) => dialog.Close(false);
+        okButton.Click += (_, _) =>
+        {
+            var newName = box.Text?.Trim() ?? "";
+            if (newName.Length == 0 ||
+                newName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+            {
+                error.Text = Strings.RenameInvalid;
+                error.IsVisible = true;
+                return;
+            }
+            if (string.Equals(newName, name, StringComparison.Ordinal))
+            {
+                dialog.Close(false);
+                return;
+            }
+            var dest = Path.Combine(dir, newName);
+            if (File.Exists(dest) || Directory.Exists(dest))
+            {
+                error.Text = Strings.RenameExists;
+                error.IsVisible = true;
+                return;
+            }
+            try
+            {
+                if (isFolder) Directory.Move(current, dest);
+                else File.Move(current, dest);
+                SyncRootPath(current, dest);
+                dialog.Close(true);
+            }
+            catch
+            {
+                error.Text = Strings.RenameFailed;
+                error.IsVisible = true;
+            }
+        };
+        _dialogOpen = true;
+        try
+        {
+            if (await dialog.ShowDialog<bool>(this)) BuildColumns();
+        }
+        finally { _dialogOpen = false; }
+    }
+
+    // ---------- delete (recycle bin on Windows) ----------
+
+    [System.Runtime.InteropServices.StructLayout(
+        System.Runtime.InteropServices.LayoutKind.Sequential,
+        CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private struct ShFileOpStruct
+    {
+        public IntPtr Hwnd;
+        public uint Func;
+        public string? From;
+        public string? To;
+        public ushort Flags;
+        public int AnyOperationsAborted;
+        public IntPtr NameMappings;
+        public string? ProgressTitle;
+    }
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll",
+        CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SHFileOperation(ref ShFileOpStruct op);
+
+    private void DeleteItem(string path, bool isFolder)
+    {
+        try
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                var op = new ShFileOpStruct
+                {
+                    Hwnd = TryGetPlatformHandle()?.Handle ?? IntPtr.Zero,
+                    Func = 0x0003, // FO_DELETE
+                    From = path + "\0\0",
+                    Flags = 0x0040 // FOF_ALLOWUNDO: to the recycle bin
+                };
+                if (SHFileOperation(ref op) != 0 || op.AnyOperationsAborted != 0)
+                    return;
+            }
+            else if (isFolder) Directory.Delete(path, true);
+            else File.Delete(path);
+            SyncRootPath(path, null);
+            BuildColumns();
+        }
+        catch { /* ignore */ }
+    }
+
+    /// <summary>Keeps the saved root list in step when a root folder
+    /// itself was renamed (newPath set) or removed (newPath null).</summary>
+    private void SyncRootPath(string oldPath, string? newPath)
+    {
+        static string Key(string p) => p.TrimEnd('\\', '/');
+        var idx = _settings.Roots.FindIndex(r =>
+            string.Equals(Key(r), Key(oldPath), StringComparison.OrdinalIgnoreCase));
+        if (idx < 0) return;
+        if (newPath == null) _settings.Roots.RemoveAt(idx);
+        else _settings.Roots[idx] = newPath;
+        _settings.Save();
     }
 
     // ---------- open with (Windows shell dialog) ----------
