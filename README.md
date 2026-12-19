@@ -5,6 +5,8 @@
 トレイ常駐のフォルダ／ファイルランチャー（Windows / Mac）。
 Finderのカラム表示のような横アコーディオンで、フォルダを素早くたどれます。
 
+> 本ツールは、PCの中に散らばったフォルダ・リンク・メモを毎日何度も開く人が、探すためにエクスプローラーやブラウザを行き来するのが面倒な場合に使い、画面の端から、階層を見渡しながら1クリックで目的の場所を開けるようにするものです。
+
 紹介ページ: https://mariok0413-lang.github.io/tray-launcher/
 
 ## ダウンロード
@@ -79,6 +81,8 @@ dotnet publish -c Release -r win-x64 --self-contained -p:PublishSingleFile=true
 
 A folder & file launcher that lives in your tray (Windows / Mac).
 Browse folders quickly with a horizontal accordion, like the column view in Finder.
+
+> StowBoard is for people who open the same folders, links and notes scattered across their PC many times a day, and are tired of digging through Explorer or switching between apps to find them. From the edge of the screen, it lets you see the hierarchy at a glance and open what you need in one click.
 
 Project page: https://mariok0413-lang.github.io/tray-launcher/
 
