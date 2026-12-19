@@ -366,6 +366,74 @@ public partial class MainWindow : Window
         {
             if (_hscroll is not null) _hscroll.Offset = new Vector(double.MaxValue, 0);
         }, DispatcherPriority.Background);
+        RefreshWatchers();
+    }
+
+    // ---------- folder watching ----------
+
+    private readonly List<FileSystemWatcher> _watchers = new();
+    private DispatcherTimer? _watchTimer;
+    private bool _fsDirty;
+
+    // Watch the folders whose contents are on screen, so changes
+    // made outside the app (for example a cut file pasted into
+    // Explorer) show up in the panel right away instead of lingering
+    // until the next manual refresh (reported as "lag" by a user).
+    private void RefreshWatchers()
+    {
+        foreach (var w in _watchers) w.Dispose();
+        _watchers.Clear();
+        foreach (var dir in _path.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try
+            {
+                if (!Directory.Exists(dir)) continue;
+                var watcher = new FileSystemWatcher(dir)
+                {
+                    NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName,
+                    IncludeSubdirectories = false,
+                };
+                watcher.Created += OnFsChanged;
+                watcher.Deleted += OnFsChanged;
+                watcher.Renamed += OnFsChanged;
+                watcher.EnableRaisingEvents = true;
+                _watchers.Add(watcher);
+            }
+            catch { /* ignore */ }
+        }
+    }
+
+    private void OnFsChanged(object sender, FileSystemEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_menuOpen || _dialogOpen || _pickerOpen || !IsVisible)
+            {
+                _fsDirty = true;
+                return;
+            }
+            if (_watchTimer is null)
+            {
+                _watchTimer = new DispatcherTimer
+                {
+                    Interval = TimeSpan.FromMilliseconds(400)
+                };
+                _watchTimer.Tick += (_, _) =>
+                {
+                    _watchTimer.Stop();
+                    if (_menuOpen || _dialogOpen || _pickerOpen)
+                    {
+                        _fsDirty = true;
+                        return;
+                    }
+                    _fsDirty = false;
+                    if (IsVisible && _settings.ActivePanel == "folder")
+                        BuildColumns();
+                };
+            }
+            _watchTimer.Stop();
+            _watchTimer.Start();
+        });
     }
 
     private Control MakeRootColumn(bool focused)
