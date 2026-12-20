@@ -39,6 +39,15 @@ public static class Strings
     public static string RenameExists => S("同じ名前のものが既にあります", "An item with that name already exists");
     public static string RenameFailed => S("名前の変更に失敗しました", "Rename failed");
     public static string PickerTitle => S("一覧に追加するフォルダ", "Choose a folder to add");
+    public static string TreeView => S("ツリー表示", "Tree View");
+    public static string ColumnView => S("カラム表示", "Column View");
+    public static string TreeHint => S(
+        "左の一覧でフォルダを選ぶと、その下の階層が全部ここに出ます。",
+        "Select a folder on the left to see everything under it here.");
+    public static string Loading => S("読み込み中…", "Loading…");
+    public static string TreeTruncated(int cap) => S(
+        $"（多いため、{cap}件まで表示しています）",
+        $"(Too many items; showing up to {cap})");
     public static string PickFolder => S("フォルダを選ぶ", "Choose a folder");
     public static string Drives => S("ドライブ", "Drives");
 

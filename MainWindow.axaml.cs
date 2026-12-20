@@ -51,6 +51,19 @@ public partial class MainWindow : Window
     // shows the contents of _path[k - 1].
     private readonly List<string> _path = new();
     private ScrollViewer? _hscroll;
+
+    // Tree view mode (trial, v0.6.25): instead of columns, one
+    // list shows the whole hierarchy under the selected root,
+    // expanded and indented, so every level is visible at once.
+    // The enumeration is cached per root and invalidated whenever
+    // the folder contents change (watcher, paste, rename, delete).
+    private sealed record TreeRow(string Path, bool IsDir, int Depth);
+    private List<TreeRow> _treeRows = new();
+    private string? _treeRoot;
+    private bool _treeTruncated;
+    private string? _treeSelected;
+    private int _treeLoadSerial;
+    private StackPanel? _treeRowsPanel;
     private DispatcherTimer? _hoverTimer;
     private Action? _hoverAction;
     private int _focus;
@@ -139,6 +152,17 @@ public partial class MainWindow : Window
         FolderPanelButton.Click += (_, _) => ShowPanel("folder");
         LinkPanelButton.Click += (_, _) => ShowPanel("link");
         MemoPanelButton.Click += (_, _) => ShowPanel("memo");
+        ViewModeButton.Click += (_, _) =>
+        {
+            _settings.FolderViewMode = _settings.FolderViewMode == "tree" ? "columns" : "tree";
+            _settings.Save();
+            while (_path.Count > 1) _path.RemoveAt(_path.Count - 1);
+            _focus = _path.Count > 0 ? 1 : 0;
+            _treeRoot = null;
+            _treeSelected = null;
+            UpdateSwitcherButtons();
+            BuildColumns();
+        };
 
         ApplyPalette();
         _linkPanel.RefreshPalette(IsDark);
@@ -275,6 +299,7 @@ public partial class MainWindow : Window
         _linkPanel.IsVisible = panel == "link";
         _memoPanel.IsVisible = panel == "memo";
         AddFolderButton.IsVisible = folder;
+        ViewModeButton.IsVisible = folder;
         UpdateSwitcherButtons();
         if (folder)
         {
@@ -296,12 +321,17 @@ public partial class MainWindow : Window
         FolderPanelButton.Foreground = TextBrush;
         LinkPanelButton.Foreground = TextBrush;
         MemoPanelButton.Foreground = TextBrush;
+        ViewModeButton.Foreground = TextBrush;
+        ViewModeButton.Background = Brushes.Transparent;
+        ViewModeButton.Content = _settings.FolderViewMode == "tree"
+            ? Strings.ColumnView : Strings.TreeView;
     }
 
     // ---------- columns ----------
 
     private void BuildColumns()
     {
+        if (_settings.FolderViewMode == "tree") { BuildTreeView(); return; }
         var numCols = 1 + _path.Count;
         _focus = Math.Clamp(_focus, 0, numCols - 1);
         var winStart = Math.Min(_focus, Math.Max(0, numCols - 2));
@@ -369,6 +399,204 @@ public partial class MainWindow : Window
         RefreshWatchers();
     }
 
+    // ---------- tree view (trial) ----------
+
+    // The tree view keeps the root list on the left and shows one
+    // wide list next to it: everything under the selected root,
+    // folders and files at every level, indented by depth. There
+    // is no expanding or collapsing; the panel size stays fixed
+    // and the list scrolls. Enumeration runs off the UI thread
+    // with caps so a whole drive cannot freeze or flood the panel.
+    private void BuildTreeView()
+    {
+        _colWidths.Clear();
+        RootPanel.Children.Clear();
+
+        var columns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0 };
+        columns.Children.Add(MakeRootColumn(true));
+
+        var rowsPanel = new StackPanel { Spacing = 1 };
+        _treeRowsPanel = rowsPanel;
+        var root = _path.Count > 0 ? _path[0] : null;
+        if (root is null)
+        {
+            rowsPanel.Children.Add(new TextBlock
+            {
+                Text = Strings.TreeHint,
+                FontSize = 11.5,
+                Foreground = SubTextBrush,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(8, 6),
+            });
+        }
+        else if (!string.Equals(_treeRoot, root, StringComparison.OrdinalIgnoreCase))
+        {
+            rowsPanel.Children.Add(new TextBlock
+            {
+                Text = Strings.Loading,
+                FontSize = 11.5,
+                Foreground = SubTextBrush,
+                Margin = new Thickness(8, 6),
+            });
+            _ = LoadTreeAsync(root, rowsPanel);
+        }
+        else
+        {
+            FillTreeRows(rowsPanel);
+        }
+
+        var vscroll = new ScrollViewer
+        {
+            Content = rowsPanel,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            Height = 380,
+        };
+        columns.Children.Add(new Border
+        {
+            Child = vscroll,
+            Width = 330,
+            Background = ColumnBrush,
+            BorderBrush = BorderBrush,
+            BorderThickness = new Thickness(0, 0, 1, 0),
+        });
+
+        _hscroll = new ScrollViewer
+        {
+            Content = columns,
+            HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            Height = 384,
+        };
+        RootPanel.Children.Add(_hscroll);
+
+        Height = PanelWindowHeight;
+        Width = 575;
+        RepositionToRightEdge();
+        RefreshWatchers();
+    }
+
+    private async Task LoadTreeAsync(string root, StackPanel rowsPanel)
+    {
+        var serial = ++_treeLoadSerial;
+        var (rows, truncated) = await Task.Run(() => EnumerateTree(root));
+        // Discard the result if a newer load started, the mode
+        // changed, or another root was selected meanwhile.
+        if (serial != _treeLoadSerial) return;
+        if (_settings.FolderViewMode != "tree") return;
+        if (_path.Count == 0 || !string.Equals(_path[0], root, StringComparison.OrdinalIgnoreCase)) return;
+        _treeRoot = root;
+        _treeRows = rows;
+        _treeTruncated = truncated;
+        _treeSelected = null;
+        rowsPanel.Children.Clear();
+        FillTreeRows(rowsPanel);
+    }
+
+    private static (List<TreeRow> Rows, bool Truncated) EnumerateTree(string root)
+    {
+        var rows = new List<TreeRow>();
+        var truncated = false;
+        const int maxRows = 1000;
+        const int maxDepth = 8;
+
+        void Walk(string dir, int depth)
+        {
+            if (rows.Count >= maxRows) { truncated = true; return; }
+            List<string> dirs = new(), files = new();
+            try
+            {
+                dirs = Directory.GetDirectories(dir)
+                    .Where(p => !IsHidden(p)).OrderBy(p => p).ToList();
+                files = Directory.GetFiles(dir)
+                    .Where(p => !IsHidden(p)).OrderBy(p => p).ToList();
+            }
+            catch { return; }
+            foreach (var d in dirs)
+            {
+                if (rows.Count >= maxRows) { truncated = true; return; }
+                rows.Add(new TreeRow(d, true, depth));
+                // Never descend into junctions / symlinks: they can
+                // point back to an ancestor and loop forever.
+                var reparse = false;
+                try { reparse = File.GetAttributes(d).HasFlag(FileAttributes.ReparsePoint); }
+                catch { /* treat as a leaf */ }
+                if (!reparse && depth < maxDepth) Walk(d, depth + 1);
+            }
+            foreach (var f in files)
+            {
+                if (rows.Count >= maxRows) { truncated = true; return; }
+                rows.Add(new TreeRow(f, false, depth));
+            }
+        }
+
+        Walk(root, 0);
+        return (rows, truncated);
+    }
+
+    private void FillTreeRows(StackPanel rowsPanel)
+    {
+        if (_treeRows.Count == 0)
+        {
+            rowsPanel.Children.Add(new TextBlock
+            {
+                Text = Strings.EmptyFolder,
+                FontSize = 11.5,
+                Foreground = SubTextBrush,
+                Margin = new Thickness(8, 6),
+            });
+            return;
+        }
+        foreach (var row in _treeRows)
+        {
+            var path = row.Path;
+            var isDir = row.IsDir;
+            var name = isDir ? DisplayName(path) : Path.GetFileName(path);
+            var icon = isDir ? MakeFolderIcon(16) : MakeFileIcon(path, 16);
+            var selected = _treeSelected is not null &&
+                string.Equals(_treeSelected, path, StringComparison.OrdinalIgnoreCase);
+            Control ctrl;
+            if (isDir)
+            {
+                // No chevron in tree mode (nothing descends): the
+                // row is made with isFolder: false and told apart
+                // by its icon. A click selects; a double-click
+                // opens the folder's location.
+                ctrl = MakeRow(icon, name, false, selected, () =>
+                {
+                    _treeSelected = path;
+                    if (_treeRowsPanel is not null)
+                    {
+                        _treeRowsPanel.Children.Clear();
+                        FillTreeRows(_treeRowsPanel);
+                    }
+                }, MakeItemMenu(path, true));
+                ctrl.DoubleTapped += (_, _) => { OpenPath(path); Hide(); };
+            }
+            else
+            {
+                ctrl = MakeRow(icon, name, false, selected, () =>
+                {
+                    OpenPath(path);
+                    Hide();
+                }, MakeItemMenu(path, false));
+            }
+            if (ctrl is Button btn)
+                btn.Margin = new Thickness(2 + row.Depth * 14, 0, 2, 0);
+            rowsPanel.Children.Add(ctrl);
+        }
+        if (_treeTruncated)
+        {
+            rowsPanel.Children.Add(new TextBlock
+            {
+                Text = Strings.TreeTruncated(1000),
+                FontSize = 11,
+                Foreground = SubTextBrush,
+                Margin = new Thickness(8, 6),
+            });
+        }
+    }
+
     // ---------- folder watching ----------
 
     private readonly List<FileSystemWatcher> _watchers = new();
@@ -428,7 +656,10 @@ public partial class MainWindow : Window
                     }
                     _fsDirty = false;
                     if (IsVisible && _settings.ActivePanel == "folder")
+                    {
+                        _treeRoot = null;
                         BuildColumns();
+                    }
                 };
             }
             _watchTimer.Stop();
@@ -925,6 +1156,7 @@ public partial class MainWindow : Window
                     else File.Copy(src, dest);
                 }
             });
+            _treeRoot = null;
             BuildColumns();
         }
         catch { /* ignore */ }
@@ -1192,7 +1424,7 @@ public partial class MainWindow : Window
         _dialogOpen = true;
         try
         {
-            if (await dialog.ShowDialog<bool>(this)) BuildColumns();
+            if (await dialog.ShowDialog<bool>(this)) { _treeRoot = null; BuildColumns(); }
         }
         finally { _dialogOpen = false; }
     }
@@ -1237,6 +1469,7 @@ public partial class MainWindow : Window
             else if (isFolder) Directory.Delete(path, true);
             else File.Delete(path);
             SyncRootPath(path, null);
+            _treeRoot = null;
             BuildColumns();
         }
         catch { /* ignore */ }

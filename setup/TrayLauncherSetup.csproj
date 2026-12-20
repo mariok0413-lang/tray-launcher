@@ -7,7 +7,7 @@
     <AssemblyName>TrayLauncherSetup</AssemblyName>
     <RootNamespace>TrayLauncherSetup</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
-    <Version>0.6.24</Version>
+    <Version>0.6.25</Version>
     <!-- The setup is Windows-only (registry / COM shortcut interop). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -24,7 +24,7 @@
   <ItemGroup>
     <!-- The v0.6.24 single-file app build, embedded as the install payload.
          Written out at install time as tray-launcher.exe. -->
-    <EmbeddedResource Include="..\publish-v0624\TrayAccordion.exe">
+    <EmbeddedResource Include="..\publish-v0625\TrayAccordion.exe">
       <LogicalName>payload.exe</LogicalName>
     </EmbeddedResource>
   </ItemGroup>

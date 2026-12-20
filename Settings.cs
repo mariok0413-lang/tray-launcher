@@ -15,6 +15,11 @@ public sealed class Settings
     // back to these defaults, so existing users are unaffected.
     public string ActivePanel { get; set; } = "folder";
     public string? DismissedUpdateVersion { get; set; }
+
+    // Folder panel view mode: "columns" (the Finder-style column
+    // view) or "tree" (one list with the whole hierarchy under the
+    // selected root expanded, added as a trial in v0.6.25).
+    public string FolderViewMode { get; set; } = "columns";
     public string? SelectedMemoFolderId { get; set; }
 
     // The app version that ran last time (e.g. "0.6.13"). When it
