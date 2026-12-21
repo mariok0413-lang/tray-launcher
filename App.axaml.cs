@@ -132,7 +132,15 @@ public partial class App : Application
     {
         if (_window is null) return;
         _window.LastToggleUtc = DateTime.UtcNow;
-        if (_window.IsVisible) _window.Hide();
+        if (_window.IsVisible)
+        {
+            // While a modal dialog owned by the panel is open (the
+            // memo-folder delete confirmation, the rename dialog),
+            // hiding the window would hide the dialog with it and
+            // strand the user; bring the panel forward instead.
+            if (_window.IsInteractionBusy) { _window.Activate(); return; }
+            _window.Hide();
+        }
         else _window.ShowNearTray();
     }
 

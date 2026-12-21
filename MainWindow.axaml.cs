@@ -38,6 +38,12 @@ public partial class MainWindow : Window
     // does not fight with tray-icon toggling.
     public DateTime LastToggleUtc { get; set; } = DateTime.MinValue;
 
+    // True while an interaction that must not lose the window is in
+    // flight: a context menu, the folder picker, or a modal dialog
+    // (the memo-folder delete confirmation, the rename dialog).
+    // App.ToggleWindow checks this before hiding.
+    public bool IsInteractionBusy => _pickerOpen || _menuOpen || _dialogOpen;
+
     // When the panel was last shown via ShowNearTray. The auto-hide on
     // Deactivated ignores the moments right after showing: on macOS the
     // app is a menu-bar agent (LSUIElement), so showing the panel does
