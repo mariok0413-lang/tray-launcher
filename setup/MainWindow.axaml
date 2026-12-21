@@ -12,16 +12,16 @@
   <Border CornerRadius="12" Background="#FFFFFF" ClipToBounds="True"
           BorderBrush="#C7C7CC" BorderThickness="1">
     <Grid RowDefinitions="38,*,30">
-      <!-- title bar with traffic-light buttons (macOS style) -->
+      <!-- title bar -->
       <Grid Name="TitleBar" Grid.Row="0">
         <Border BorderBrush="#E5E5EA" BorderThickness="0,0,0,1" />
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0" Spacing="8">
-          <Button Name="CloseButton" Classes="light-close" />
-          <Button Name="MinButton" Classes="light-min" />
-          <Button Name="ZoomButton" Classes="light-zoom" Opacity="0.45" />
-        </StackPanel>
         <TextBlock Name="TitleText" HorizontalAlignment="Center" VerticalAlignment="Center"
                    FontSize="13" FontWeight="SemiBold" Foreground="#1D1D1F" />
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                    HorizontalAlignment="Right" Margin="0,0,6,0">
+          <Button Name="MinButton" Classes="winbtn-plain" Content="─" />
+          <Button Name="CloseButton" Classes="winbtn-plain" Content="✕" />
+        </StackPanel>
       </Grid>
 
       <!-- pages -->

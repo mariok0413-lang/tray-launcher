@@ -8,36 +8,19 @@
       <Setter Property="FontSize" Value="13" />
     </Style>
 
-    <!-- traffic-light window buttons (macOS style) -->
-    <Style Selector="Button.light-close">
-      <Setter Property="Width" Value="12" />
-      <Setter Property="Height" Value="12" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Background" Value="#FF5F57" />
-      <Setter Property="BorderBrush" Value="#E0443E" />
-      <Setter Property="BorderThickness" Value="0.5" />
+    <!-- plain window buttons -->
+    <Style Selector="Button.winbtn-plain">
+      <Setter Property="Foreground" Value="#6E6E73" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="FontSize" Value="12" />
     </Style>
-    <Style Selector="Button.light-min">
-      <Setter Property="Width" Value="12" />
-      <Setter Property="Height" Value="12" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Background" Value="#FEBC2E" />
-      <Setter Property="BorderBrush" Value="#DEA123" />
-      <Setter Property="BorderThickness" Value="0.5" />
-    </Style>
-    <Style Selector="Button.light-zoom">
-      <Setter Property="Width" Value="12" />
-      <Setter Property="Height" Value="12" />
-      <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Background" Value="#28C840" />
-      <Setter Property="BorderBrush" Value="#1AAB29" />
-      <Setter Property="BorderThickness" Value="0.5" />
+    <Style Selector="Button.winbtn-plain:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#F5F5F7" />
     </Style>
 
-    <!-- macOS-style buttons -->
+    <!-- action buttons -->
     <Style Selector="Button.mac-primary">
       <Setter Property="Foreground" Value="White" />
       <Setter Property="FontWeight" Value="SemiBold" />
