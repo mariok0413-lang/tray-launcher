@@ -45,7 +45,7 @@
 
 | OS | ファイル | 現在の正式版 |
 |---|---|---|
-| Windows | `TrayLauncher-Setup.exe` | v0.6.24 |
+| Windows | `TrayLauncher-Setup.exe` | v0.6.26 |
 | Mac | `StowBoard.dmg` | v1.11.1 |
 
 開発中のβ版（試験版）は、紹介ページのβボタンからダウンロードできます。
@@ -137,7 +137,7 @@ Get the latest stable release from [Releases](../../releases).
 
 | OS | File | Current stable |
 |---|---|---|
-| Windows | `TrayLauncher-Setup.exe` | v0.6.24 |
+| Windows | `TrayLauncher-Setup.exe` | v0.6.26 |
 | Mac | `StowBoard.dmg` | v1.11.1 |
 
 Beta (prerelease) builds are available from the beta button on the project page.
