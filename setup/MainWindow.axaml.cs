@@ -18,12 +18,14 @@ namespace TrayLauncherSetup;
 
 public partial class MainWindow : Window
 {
-    // Clean light palette. Motion is kept quiet and quick: pages fade
-    // and slide a few pixels, the progress bar glides instead of
-    // jumping, log lines drift in, and the completion check pops with
-    // a slight overshoot. The only color event is an install error:
-    // ApplyErrorTheme() turns the progress bar, the heading and the
-    // status line red so a failure is visible at a glance.
+    // Clean light palette. Motion follows modern macOS / iOS UI:
+    // long, soft ease-out curves (quintic) so everything drifts in
+    // and settles instead of snapping — pages fade and float up,
+    // the progress bar glides, log lines rise in, and the
+    // completion check springs with a gentle overshoot and settle.
+    // The only color event is an install error: ApplyErrorTheme()
+    // turns the progress bar, the heading and the status line red
+    // so a failure is visible at a glance.
     private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#FF3B30"));
     private static readonly IBrush CheckBrush = new SolidColorBrush(Color.Parse("#34C759"));
     private static readonly IBrush LogTextBrush = new SolidColorBrush(Color.Parse("#1D1D1F"));
@@ -101,15 +103,17 @@ public partial class MainWindow : Window
             BeginMoveDrag(e);
     }
 
-    // Fade in while rising a few pixels, ease-out. Used for page
-    // switches and for each log line (smaller offset, shorter time).
-    private static void FadeSlideIn(Control control, double offset = 10, int durationMs = 240)
+    // Fade in while floating up, on a long soft quintic ease-out —
+    // the drift-and-settle feel of current macOS / iOS UI. Used for
+    // page switches and for each log line (smaller offset, shorter
+    // time).
+    private static void FadeSlideIn(Control control, double offset = 16, int durationMs = 460)
     {
         control.RenderTransform = new TranslateTransform(0, offset);
         var anim = new Animation
         {
             Duration = TimeSpan.FromMilliseconds(durationMs),
-            Easing = new CubicEaseOut(),
+            Easing = new QuinticEaseOut(),
             FillMode = FillMode.Forward,
             Children =
             {
@@ -136,15 +140,16 @@ public partial class MainWindow : Window
         _ = anim.RunAsync(control);
     }
 
-    // The completion check mark: grows from half size, overshoots a
-    // little past full size, then settles. 
+    // The completion check mark: springs in like a modern iOS
+    // confirmation — grows from small, overshoots a little past
+    // full size, dips slightly under, then settles at exactly 1.0.
     private static void PopIn(Control control)
     {
         control.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
-        control.RenderTransform = new ScaleTransform(0.5, 0.5);
+        control.RenderTransform = new ScaleTransform(0.4, 0.4);
         var anim = new Animation
         {
-            Duration = TimeSpan.FromMilliseconds(380),
+            Duration = TimeSpan.FromMilliseconds(620),
             FillMode = FillMode.Forward,
             Children =
             {
@@ -154,23 +159,35 @@ public partial class MainWindow : Window
                     Setters =
                     {
                         new Setter(Visual.OpacityProperty, 0.0),
-                        new Setter(ScaleTransform.ScaleXProperty, 0.5),
-                        new Setter(ScaleTransform.ScaleYProperty, 0.5),
+                        new Setter(ScaleTransform.ScaleXProperty, 0.4),
+                        new Setter(ScaleTransform.ScaleYProperty, 0.4),
                     },
                 },
                 new KeyFrame
                 {
-                    Cue = new Cue(0.7),
+                    Cue = new Cue(0.5),
+                    
                     Setters =
                     {
                         new Setter(Visual.OpacityProperty, 1.0),
-                        new Setter(ScaleTransform.ScaleXProperty, 1.08),
-                        new Setter(ScaleTransform.ScaleYProperty, 1.08),
+                        new Setter(ScaleTransform.ScaleXProperty, 1.06),
+                        new Setter(ScaleTransform.ScaleYProperty, 1.06),
+                    },
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(0.75),
+
+                    Setters =
+                    {
+                        new Setter(ScaleTransform.ScaleXProperty, 0.98),
+                        new Setter(ScaleTransform.ScaleYProperty, 0.98),
                     },
                 },
                 new KeyFrame
                 {
                     Cue = new Cue(1),
+
                     Setters =
                     {
                         new Setter(ScaleTransform.ScaleXProperty, 1.0),
@@ -186,11 +203,12 @@ public partial class MainWindow : Window
     {
         var target = fraction * 100;
         PercentText.Text = $"{target:0}%";
-        // Glide to the new value instead of jumping.
+        // Glide to the new value instead of jumping, on the same
+        // long soft curve as the page transitions.
         var anim = new Animation
         {
-            Duration = TimeSpan.FromMilliseconds(300),
-            Easing = new CubicEaseOut(),
+            Duration = TimeSpan.FromMilliseconds(520),
+            Easing = new QuinticEaseOut(),
             FillMode = FillMode.Forward,
             Children =
             {
@@ -227,7 +245,7 @@ public partial class MainWindow : Window
         }
         LogPanel.Children.Add(tb);
         LogScroll.ScrollToEnd();
-        FadeSlideIn(tb, offset: 4, durationMs: 160);
+        FadeSlideIn(tb, offset: 7, durationMs: 340);
     }
 
     // On an install error the progress page turns red: the bar, the
