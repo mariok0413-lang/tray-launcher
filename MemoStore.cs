@@ -62,8 +62,7 @@ public sealed class MemoStore
     {
         try
         {
-            Directory.CreateDirectory(Settings.DataDirectory);
-            File.WriteAllText(path, JsonSerializer.Serialize(list, JsonOptions));
+            AtomicFile.WriteAllText(path, JsonSerializer.Serialize(list, JsonOptions));
         }
         catch
         {

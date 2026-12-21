@@ -46,7 +46,12 @@ public sealed class Settings
             if (File.Exists(FilePath))
             {
                 var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath));
-                if (s is not null && s.Roots.Count > 0) return s;
+                // Any readable settings file is honored as-is —
+                // including an empty Roots list, which means the
+                // user removed every root on purpose. Falling back
+                // to the defaults here would resurrect them all on
+                // the next launch.
+                if (s is not null) return s;
             }
         }
         catch { /* fall through to defaults */ }
@@ -76,8 +81,8 @@ public sealed class Settings
     {
         try
         {
-            Directory.CreateDirectory(Dir);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            AtomicFile.WriteAllText(FilePath,
+                JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch { /* ignore */ }
     }

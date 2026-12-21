@@ -149,7 +149,11 @@ public partial class MainWindow : Window
         ContentPanel.Children.Add(_linkPanel);
         _memoStore = MemoStore.Load();
         _memoPanel = new MemoPanel(_memoStore, _settings);
-        _memoPanel.InteractionLockChanged += locked => _dialogOpen = locked;
+        _memoPanel.InteractionLockChanged += locked =>
+        {
+            _dialogOpen = locked;
+            if (!locked) FlushFsDirty();
+        };
         _memoPanel.IsVisible = false;
         ContentPanel.Children.Add(_memoPanel);
         FolderPanelButton.Content = Strings.Folders;
@@ -637,6 +641,22 @@ public partial class MainWindow : Window
         }
     }
 
+    // OnFsChanged defers rebuilds while a menu or dialog is open
+    // (it sets _fsDirty instead of rebuilding under the user's
+    // hands). When the interaction ends, apply the deferred
+    // rebuild so changes made in Explorer meanwhile show up
+    // without waiting for yet another change.
+    private void FlushFsDirty()
+    {
+        if (!_fsDirty || _menuOpen || _dialogOpen || _pickerOpen) return;
+        _fsDirty = false;
+        if (IsVisible && _settings.ActivePanel == "folder")
+        {
+            _treeRoot = null;
+            BuildColumns();
+        }
+    }
+
     private void OnFsChanged(object sender, FileSystemEventArgs e)
     {
         Dispatcher.UIThread.Post(() =>
@@ -704,7 +724,7 @@ public partial class MainWindow : Window
         openItem.Click += (_, _) => OpenPath(root);
         var menu = new ContextMenu { Items = { openItem } };
         menu.Opened += (_, _) => _menuOpen = true;
-        menu.Closed += (_, _) => _menuOpen = false;
+        menu.Closed += (_, _) => { _menuOpen = false; FlushFsDirty(); };
         return menu;
     }
 
@@ -1066,7 +1086,7 @@ public partial class MainWindow : Window
             _menuOpen = true;
             pasteItem.IsEnabled = await ClipboardHasFilesAsync();
         };
-        menu.Closed += (_, _) => _menuOpen = false;
+        menu.Closed += (_, _) => { _menuOpen = false; FlushFsDirty(); };
         return menu;
     }
 
@@ -1146,20 +1166,26 @@ public partial class MainWindow : Window
             {
                 foreach (var src in sources)
                 {
-                    var name = Path.GetFileName(src.TrimEnd('\\', '/'));
-                    if (name.Length == 0) continue;
-                    var dest = UniqueDestination(destDir, name);
-                    if (string.Equals(src.TrimEnd('\\'), dest.TrimEnd('\\'),
-                            StringComparison.OrdinalIgnoreCase)) continue;
-                    var isDir = Directory.Exists(src);
-                    if (!isDir && !File.Exists(src)) continue;
-                    if (move)
+                    // One bad file (locked, vanished, permission)
+                    // must not stop the rest of the paste.
+                    try
                     {
-                        MovePath(src, dest, isDir);
-                        SyncRootPath(src, null);
+                        var name = Path.GetFileName(src.TrimEnd('\\', '/'));
+                        if (name.Length == 0) continue;
+                        var dest = UniqueDestination(destDir, name);
+                        if (string.Equals(src.TrimEnd('\\'), dest.TrimEnd('\\'),
+                                StringComparison.OrdinalIgnoreCase)) continue;
+                        var isDir = Directory.Exists(src);
+                        if (!isDir && !File.Exists(src)) continue;
+                        if (move)
+                        {
+                            MovePath(src, dest, isDir);
+                            SyncRootPath(src, null);
+                        }
+                        else if (isDir) CopyDirectory(src, dest);
+                        else File.Copy(src, dest);
                     }
-                    else if (isDir) CopyDirectory(src, dest);
-                    else File.Copy(src, dest);
+                    catch { /* skip this file, keep pasting the rest */ }
                 }
             });
             _treeRoot = null;
@@ -1203,13 +1229,21 @@ public partial class MainWindow : Window
         }
     }
 
-    private static void CopyDirectory(string src, string dest)
+    private static void CopyDirectory(string src, string dest) =>
+        CopyDirectory(src, dest, 0);
+
+    private static void CopyDirectory(string src, string dest, int depth)
     {
+        // Depth cap: a junction inside the copied folder can point
+        // back at an ancestor and would otherwise recurse forever
+        // (the tree enumeration already refuses to descend into
+        // junctions; the copy path needs its own guard).
+        if (depth > 32) return;
         Directory.CreateDirectory(dest);
         foreach (var file in Directory.GetFiles(src))
             File.Copy(file, Path.Combine(dest, Path.GetFileName(file)));
         foreach (var sub in Directory.GetDirectories(src))
-            CopyDirectory(sub, Path.Combine(dest, Path.GetFileName(sub)));
+            CopyDirectory(sub, Path.Combine(dest, Path.GetFileName(sub)), depth + 1);
     }
 
     // ---------- Win32 clipboard (CF_HDROP) ----------
@@ -1432,7 +1466,8 @@ public partial class MainWindow : Window
         {
             if (await dialog.ShowDialog<bool>(this)) { _treeRoot = null; BuildColumns(); }
         }
-        finally { _dialogOpen = false; }
+        catch { /* async void: a failed dialog must not take the app down */ }
+        finally { _dialogOpen = false; FlushFsDirty(); }
     }
 
     // ---------- delete (recycle bin on Windows) ----------
@@ -1538,7 +1573,7 @@ public partial class MainWindow : Window
         };
         var menu = new ContextMenu { Items = { openItem, removeItem } };
         menu.Opened += (_, _) => _menuOpen = true;
-        menu.Closed += (_, _) => _menuOpen = false;
+        menu.Closed += (_, _) => { _menuOpen = false; FlushFsDirty(); };
         return menu;
     }
 
@@ -1844,6 +1879,7 @@ public partial class MainWindow : Window
         finally
         {
             _pickerOpen = false;
+            FlushFsDirty();
             Activate();
         }
     }

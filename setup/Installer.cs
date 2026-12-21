@@ -36,7 +36,7 @@ public static class Paths
     public const string RunValueName = "TrayAccordion";
     public const string UninstallKeyPath =
         @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TrayAccordion";
-    public const string DisplayVersion = "0.6.29";
+    public const string DisplayVersion = "0.6.30";
 }
 
 public static class Installer
@@ -192,8 +192,9 @@ public static class Installer
 
     // Keep the main app's settings.json in agreement with the setup choices,
     // so the tray menu's "launch at startup" checkbox shows the same state.
-    // Mirrors the main app's Settings defaults when no file exists yet
-    // (its Load() only honors StartWithWindows when Roots is non-empty).
+    // Mirrors the main app's Settings defaults when no file exists yet.
+    // The write goes through a temp file like the app's own saves,
+    // so a crash mid-write cannot truncate the user's settings.
     private static void SyncAppSettings(bool autoStart)
     {
         try
@@ -214,8 +215,10 @@ public static class Installer
             }
             root["StartWithWindows"] = autoStart;
             Directory.CreateDirectory(Paths.SettingsDir);
-            File.WriteAllText(Paths.SettingsFile,
+            var tmp = Paths.SettingsFile + ".tmp";
+            File.WriteAllText(tmp,
                 root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(tmp, Paths.SettingsFile, overwrite: true);
         }
         catch { /* settings sync is best-effort; the Run key is the source of truth */ }
     }

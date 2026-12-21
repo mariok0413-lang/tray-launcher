@@ -32,8 +32,7 @@ public sealed class LinkStore
     {
         try
         {
-            Directory.CreateDirectory(Settings.DataDirectory);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Items,
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(Items,
                 new JsonSerializerOptions { WriteIndented = true }));
         }
         catch { /* ignore */ }
