@@ -89,6 +89,21 @@ public sealed class MemoPanel : UserControl
     /// so the host can hold off its auto-hide.
     public event Action<bool>? InteractionLockChanged;
 
+    // The lock is state-based, not a plain true/false event pair:
+    // clicking "delete folder" in a chip's context menu opens the
+    // confirmation dialog AND closes the menu, and the menu's
+    // Closed event can fire after the dialog has already opened.
+    // With plain pairs that late Closed would unlock the panel
+    // while the dialog is still up, the panel would auto-hide and
+    // the dialog would be left stranded (seen in a user's recording
+    // on 2026-12-21). The lock now reflects "menu open OR dialog
+    // open" and only releases when both are closed.
+    private bool _menuOpen;
+    private bool _confirmOpen;
+
+    private void UpdateInteractionLock() =>
+        InteractionLockChanged?.Invoke(_menuOpen || _confirmOpen);
+
     public MemoPanel(MemoStore store, Settings settings)
     {
         _store = store;
@@ -332,8 +347,8 @@ public sealed class MemoPanel : UserControl
             var deleteItem = new MenuItem { Header = Strings.DeleteFolder };
             deleteItem.Click += (_, _) => _ = ConfirmDeleteFolder(id);
             var menu = new ContextMenu { Items = { renameItem, deleteItem } };
-            menu.Opened += (_, _) => InteractionLockChanged?.Invoke(true);
-            menu.Closed += (_, _) => InteractionLockChanged?.Invoke(false);
+            menu.Opened += (_, _) => { _menuOpen = true; UpdateInteractionLock(); };
+            menu.Closed += (_, _) => { _menuOpen = false; UpdateInteractionLock(); };
             chip.ContextMenu = menu;
         }
 
@@ -441,7 +456,8 @@ public sealed class MemoPanel : UserControl
             : Strings.DeleteFolderOnly(folder.Name);
         var owner = TopLevel.GetTopLevel(this) as Window;
         if (owner is null) return;
-        InteractionLockChanged?.Invoke(true);
+        _confirmOpen = true;
+        UpdateInteractionLock();
         bool ok;
         try
         {
@@ -451,7 +467,8 @@ public sealed class MemoPanel : UserControl
         }
         finally
         {
-            InteractionLockChanged?.Invoke(false);
+            _confirmOpen = false;
+            UpdateInteractionLock();
         }
         if (!ok) return;
         _store.DeleteFolder(id);
