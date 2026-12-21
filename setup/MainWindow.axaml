@@ -69,7 +69,7 @@
 
         <!-- ===== Page 3: complete ===== -->
         <StackPanel Name="Page3" IsVisible="False" VerticalAlignment="Center" Spacing="8" Margin="48,0">
-          <Border Width="72" Height="72" CornerRadius="36" Background="#34C759" HorizontalAlignment="Center">
+          <Border Name="CheckCircle" Width="72" Height="72" CornerRadius="36" Background="#34C759" HorizontalAlignment="Center">
             <TextBlock Text="✓" FontSize="36" Foreground="White"
                        HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Border>
