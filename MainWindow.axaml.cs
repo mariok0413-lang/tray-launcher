@@ -411,21 +411,22 @@ public partial class MainWindow : Window
 
     // ---------- tree view (trial) ----------
 
-    // The tree view keeps the root list on the left and shows one
-    // wide list next to it: everything under the selected root,
-    // folders and files at every level, indented by depth. There
-    // is no expanding or collapsing; the panel size stays fixed
-    // and the list scrolls. Enumeration runs off the UI thread
-    // with caps so a whole drive cannot freeze or flood the panel.
+    // The tree view shows one wide list on the left: everything
+    // under the selected root, folders and files at every level,
+    // indented by depth and joined by guide lines. The root list
+    // sits on the right, mirroring the column layout (the panel
+    // hugs the right edge of the screen). There is no expanding
+    // or collapsing; the panel size stays fixed and the list
+    // scrolls. Enumeration runs off the UI thread with caps so a
+    // whole drive cannot freeze or flood the panel.
     private void BuildTreeView()
     {
         _colWidths.Clear();
         RootPanel.Children.Clear();
 
         var columns = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0 };
-        columns.Children.Add(MakeRootColumn(true));
 
-        var rowsPanel = new StackPanel { Spacing = 1 };
+        var rowsPanel = new StackPanel { Spacing = 0 };
         _treeRowsPanel = rowsPanel;
         var root = _path.Count > 0 ? _path[0] : null;
         if (root is null)
@@ -470,6 +471,7 @@ public partial class MainWindow : Window
             BorderBrush = BorderBrush,
             BorderThickness = new Thickness(0, 0, 1, 0),
         });
+        columns.Children.Add(MakeRootColumn(true));
 
         _hscroll = new ScrollViewer
         {
@@ -557,8 +559,28 @@ public partial class MainWindow : Window
             });
             return;
         }
-        foreach (var row in _treeRows)
+        // Guide lines (added at the user's request): a vertical
+        // line runs through each parent folder's icon centre, and
+        // every child row gets an elbow tick into that line, so the
+        // hierarchy reads as one connected tree. A level's line
+        // stops after the parent's last child. CX(d) is the x of
+        // the line belonging to a depth-d folder's children, i.e.
+        // through that folder's icon centre.
+        const double rowH = 26;
+        double CX(int d) => 16 + d * 14.0;
+        bool LevelContinues(int from, int depth)
         {
+            for (var j = from + 1; j < _treeRows.Count; j++)
+            {
+                if (_treeRows[j].Depth < depth) return false;
+                if (_treeRows[j].Depth == depth) return true;
+            }
+            return false;
+        }
+
+        for (var i = 0; i < _treeRows.Count; i++)
+        {
+            var row = _treeRows[i];
             var path = row.Path;
             var isDir = row.IsDir;
             var name = isDir ? DisplayName(path) : Path.GetFileName(path);
@@ -592,8 +614,57 @@ public partial class MainWindow : Window
                 }, MakeItemMenu(path, false));
             }
             if (ctrl is Button btn)
+            {
                 btn.Margin = new Thickness(2 + row.Depth * 14, 0, 2, 0);
-            rowsPanel.Children.Add(ctrl);
+                btn.Height = rowH;
+            }
+
+            var canvas = new Canvas { IsHitTestVisible = false };
+            void VLine(double x, double y1, double y2) => canvas.Children.Add(
+                new Avalonia.Controls.Shapes.Line
+                {
+                    StartPoint = new Point(x, y1),
+                    EndPoint = new Point(x, y2),
+                    Stroke = SubTextBrush,
+                    StrokeThickness = 1,
+                    Opacity = 0.5,
+                });
+            void HLine(double x1, double x2, double y) => canvas.Children.Add(
+                new Avalonia.Controls.Shapes.Line
+                {
+                    StartPoint = new Point(x1, y),
+                    EndPoint = new Point(x2, y),
+                    Stroke = SubTextBrush,
+                    StrokeThickness = 1,
+                    Opacity = 0.5,
+                });
+            // Ancestor lines passing through this row: the line
+            // of a depth-a folder runs through a deeper row only
+            // while that row's depth-(a+1) ancestor still has a
+            // sibling below. (The parent's own line is the elbow
+            // below, not part of this loop.)
+            for (var a = 0; a < row.Depth - 1; a++)
+                if (LevelContinues(i, a + 1)) VLine(CX(a), 0, rowH);
+            if (row.Depth > 0)
+            {
+                // Elbow into the parent's line: full height when a
+                // sibling follows below, otherwise down to the
+                // middle only, then a tick to the icon.
+                VLine(CX(row.Depth - 1), 0,
+                    LevelContinues(i, row.Depth) ? rowH : rowH / 2);
+                HLine(CX(row.Depth - 1), 8 + row.Depth * 14.0, rowH / 2);
+            }
+            // A folder with visible children starts its own line
+            // at its icon and drops it to the row's bottom edge;
+            // the children's rows continue it from there.
+            var hasChildren = isDir && i + 1 < _treeRows.Count &&
+                _treeRows[i + 1].Depth == row.Depth + 1;
+            if (hasChildren) VLine(CX(row.Depth), rowH / 2, rowH);
+
+            var wrap = new Grid { Height = rowH };
+            wrap.Children.Add(canvas);
+            wrap.Children.Add(ctrl);
+            rowsPanel.Children.Add(wrap);
         }
         if (_treeTruncated)
         {
