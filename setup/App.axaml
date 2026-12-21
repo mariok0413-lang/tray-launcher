@@ -4,56 +4,73 @@
   <Application.Styles>
     <FluentTheme />
     <Style Selector="CheckBox">
-      <Setter Property="Foreground" Value="#D9F6FF" />
-      <Setter Property="FontSize" Value="14" />
-    </Style>
-    <Style Selector="CheckBox /template/ Border#PART_Border">
-      <Setter Property="BorderBrush" Value="#22D3EE" />
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="CheckBox:checked /template/ Border#PART_Border">
-      <Setter Property="Background" Value="#164E63" />
-      <Setter Property="BorderBrush" Value="#22D3EE" />
-    </Style>
-    <Style Selector="Button.hud-primary">
-      <Setter Property="Foreground" Value="White" />
-      <Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="FontSize" Value="16" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="46,14" />
-      <Setter Property="Background">
-        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-          <GradientStop Offset="0" Color="#06B6D4" />
-          <GradientStop Offset="1" Color="#0284C7" />
-        </LinearGradientBrush>
-      </Setter>
-    </Style>
-    <Style Selector="Button.hud-primary:pointerover /template/ ContentPresenter">
-      <Setter Property="Background">
-        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-          <GradientStop Offset="0" Color="#22D3EE" />
-          <GradientStop Offset="1" Color="#0369A1" />
-        </LinearGradientBrush>
-      </Setter>
-    </Style>
-    <Style Selector="Button.hud-ghost">
-      <Setter Property="Foreground" Value="#BAE6FD" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="#7DD3FC88" />
-      <Setter Property="BorderThickness" Value="1.5" />
-      <Setter Property="CornerRadius" Value="9" />
-      <Setter Property="Padding" Value="30,10" />
-      <Setter Property="FontSize" Value="14" />
-    </Style>
-    <Style Selector="Button.winbtn">
-      <Setter Property="Foreground" Value="#7DD3FC" />
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="Foreground" Value="#1D1D1F" />
       <Setter Property="FontSize" Value="13" />
     </Style>
-    <Style Selector="Button.winbtn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#22D3EE26" />
+
+    <!-- traffic-light window buttons (macOS style) -->
+    <Style Selector="Button.light-close">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="#FF5F57" />
+      <Setter Property="BorderBrush" Value="#E0443E" />
+      <Setter Property="BorderThickness" Value="0.5" />
+    </Style>
+    <Style Selector="Button.light-min">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="#FEBC2E" />
+      <Setter Property="BorderBrush" Value="#DEA123" />
+      <Setter Property="BorderThickness" Value="0.5" />
+    </Style>
+    <Style Selector="Button.light-zoom">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="#28C840" />
+      <Setter Property="BorderBrush" Value="#1AAB29" />
+      <Setter Property="BorderThickness" Value="0.5" />
+    </Style>
+
+    <!-- macOS-style buttons -->
+    <Style Selector="Button.mac-primary">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="22,7" />
+      <Setter Property="Background" Value="#0A84FF" />
+    </Style>
+    <Style Selector="Button.mac-primary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#3395FF" />
+    </Style>
+    <Style Selector="Button.mac-secondary">
+      <Setter Property="Foreground" Value="#1D1D1F" />
+      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="18,7" />
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#D2D2D7" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.mac-secondary:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#F5F5F7" />
+    </Style>
+    <Style Selector="Button.mac-destructive">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="13.5" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="18,7" />
+      <Setter Property="Background" Value="#FF3B30" />
+    </Style>
+    <Style Selector="Button.mac-destructive:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#FF6961" />
     </Style>
   </Application.Styles>
 </Application>

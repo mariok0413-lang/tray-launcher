@@ -14,35 +14,23 @@ namespace TrayLauncherSetup;
 
 public partial class MainWindow : Window
 {
-    private readonly List<Border> _segments = new();
-
-    // Normal palette: HUD cyan accents (#22D3EE family) and emerald
-    // (#34D399) for success marks. On an install error the whole window
-    // switches to the error palette — cyan becomes red, green becomes
-    // amber — via ApplyErrorTheme(). These are instance fields (not
-    // static) so the swap only affects this window.
-    private IBrush _segmentOff = new SolidColorBrush(Color.FromArgb(36, 34, 211, 238));
-    private IBrush _segmentOn = new SolidColorBrush(Color.Parse("#22D3EE"));
-    private BoxShadows _segmentGlow = BoxShadows.Parse("0 0 9 0 #8022D3EE");
-    private readonly SolidColorBrush _gridBrush = new(Color.FromArgb(13, 34, 211, 238));
-    private IBrush _checkBrush = new SolidColorBrush(Color.Parse("#34D399"));
-    private IBrush _logTextBrush = new SolidColorBrush(Color.Parse("#9FD8EF"));
-    private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#F87171"));
-    private static readonly Color CheckColor = Color.Parse("#34D399");
-    private static readonly Color LogTextColor = Color.Parse("#9FD8EF");
-    private double _lastFraction;
+    // Clean light palette in the style of a macOS installer. The only
+    // color event is an install error: ApplyErrorTheme() turns the
+    // progress bar, the heading and the status line red so a failure
+    // is visible at a glance.
+    private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#FF3B30"));
+    private static readonly IBrush CheckBrush = new SolidColorBrush(Color.Parse("#34C759"));
+    private static readonly IBrush LogTextBrush = new SolidColorBrush(Color.Parse("#1D1D1F"));
     private bool _errorTheme;
 
     public MainWindow(bool uninstallMode)
     {
         InitializeComponent();
         TitleText.Text = Strings.SetupTitle;
-        BuildGridLines();
-        BuildSegments();
         LoadIcon();
 
-        MinButton.Click += (_, _) => WindowState = WindowState.Minimized;
         CloseButton.Click += (_, _) => Close();
+        MinButton.Click += (_, _) => WindowState = WindowState.Minimized;
         TitleBar.PointerPressed += TitleBar_PointerPressed;
 
         if (uninstallMode)
@@ -59,6 +47,7 @@ public partial class MainWindow : Window
         }
         else
         {
+            VersionText.Text = $"{Strings.VersionLabel} {Paths.DisplayVersion}";
             HeadingText.Text = Strings.InstallHeading;
             DescText.Text = Strings.Description;
             LocLabel.Text = Strings.InstallLocationLabel;
@@ -92,40 +81,6 @@ public partial class MainWindow : Window
         catch { /* icon is decorative */ }
     }
 
-    private void BuildGridLines()
-    {
-        for (var x = 44; x < 880; x += 44)
-        {
-            GridCanvas.Children.Add(new Avalonia.Controls.Shapes.Line
-            {
-                StartPoint = new Point(x, 0), EndPoint = new Point(x, 560),
-                Stroke = _gridBrush, StrokeThickness = 1,
-            });
-        }
-        for (var y = 44; y < 560; y += 44)
-        {
-            GridCanvas.Children.Add(new Avalonia.Controls.Shapes.Line
-            {
-                StartPoint = new Point(0, y), EndPoint = new Point(880, y),
-                Stroke = _gridBrush, StrokeThickness = 1,
-            });
-        }
-    }
-
-    private void BuildSegments()
-    {
-        for (var i = 0; i < 24; i++)
-        {
-            var seg = new Border
-            {
-                Width = 27, Height = 16, CornerRadius = new CornerRadius(2),
-                Background = _segmentOff,
-            };
-            _segments.Add(seg);
-            SegmentsPanel.Children.Add(seg);
-        }
-    }
-
     private void TitleBar_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // Don't drag when pressing the window buttons.
@@ -141,23 +96,16 @@ public partial class MainWindow : Window
 
     private void SetProgress(double fraction)
     {
-        _lastFraction = fraction;
-        var lit = (int)Math.Round(fraction * _segments.Count);
-        for (var i = 0; i < _segments.Count; i++)
-        {
-            _segments[i].Background = i < lit ? _segmentOn : _segmentOff;
-            _segments[i].BoxShadow = i < lit ? _segmentGlow : default;
-        }
-        PercentText.Text = $"PROGRESS {fraction * 100:0}%";
+        InstallProgress.Value = fraction * 100;
+        PercentText.Text = $"{fraction * 100:0}%";
     }
 
     private void AddLog(string line, bool error = false)
     {
         var tb = new TextBlock
         {
-            FontFamily = new FontFamily("Consolas, Courier New, monospace"),
             FontSize = 12.5,
-            Foreground = error ? ErrorBrush : _logTextBrush,
+            Foreground = error ? ErrorBrush : LogTextBrush,
         };
         if (error)
         {
@@ -165,89 +113,25 @@ public partial class MainWindow : Window
         }
         else
         {
-            tb.Inlines!.Add(new Run("✓ ") { Foreground = _checkBrush });
+            tb.Inlines!.Add(new Run("✓ ") { Foreground = CheckBrush });
             tb.Inlines.Add(new Run(line));
         }
         LogPanel.Children.Add(tb);
         LogScroll.ScrollToEnd();
     }
 
-    // Switches the whole window from the normal HUD palette (cyan +
-    // emerald) to the error palette: every cyan element becomes red
-    // and every green element becomes amber, so a failure is visible
-    // at a glance instead of only in the log text. Called the moment an
-    // error is shown; until then the normal palette stays untouched.
-    // Internal so the switch can be exercised headlessly.
+    // On an install error the progress page turns red: the bar, the
+    // percent label, the heading and the status line. Called the
+    // moment an error is shown; until then the normal palette stays.
     internal void ApplyErrorTheme()
     {
         if (_errorTheme) return;
         _errorTheme = true;
 
-        var accent = new SolidColorBrush(Color.Parse("#F87171"));      // was cyan #22D3EE
-        var accentLight = new SolidColorBrush(Color.Parse("#FCA5A5")); // was light cyan #67E8F9
-        var amber = new SolidColorBrush(Color.Parse("#FBBF24"));       // was emerald #34D399
-
-        // Window chrome and background grid.
-        BracketTL.BorderBrush = accent;
-        BracketTR.BorderBrush = accent;
-        BracketBL.BorderBrush = accent;
-        BracketBR.BorderBrush = accent;
-        TitleRule.BorderBrush = new SolidColorBrush(Color.FromArgb(0x2E, 248, 113, 113));
-        TitleText.Foreground = accentLight;
-        MinButton.Foreground = accentLight;
-        CloseButton.Foreground = accentLight;
-        _gridBrush.Color = Color.FromArgb(13, 248, 113, 113);
-
-        // Welcome page accents (behind the progress page right now,
-        // recolored so nothing cyan survives the switch).
-        Page1Divider.BorderBrush = new SolidColorBrush(Color.FromArgb(0x24, 248, 113, 113));
-        WelcomeRingOuter.Stroke = accent;
-        WelcomeRingDash.Stroke = accent;
-        VersionText.Foreground = accentLight;
-        LocLabel.Foreground = accentLight;
-        PathBorder.Background = new SolidColorBrush(Color.FromArgb(0x12, 248, 113, 113));
-        PathBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x4D, 248, 113, 113));
-        InstallButton.Background = new LinearGradientBrush
-        {
-            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-            EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-            GradientStops =
-            {
-                new GradientStop(Color.Parse("#EF4444"), 0),
-                new GradientStop(Color.Parse("#B91C1C"), 1),
-            },
-        };
-
-        // Progress page: segments, percent label, log frame.
-        _segmentOn = accent;
-        _segmentOff = new SolidColorBrush(Color.FromArgb(36, 248, 113, 113));
-        _segmentGlow = BoxShadows.Parse("0 0 9 0 #80F87171");
-        SetProgress(_lastFraction); // repaint lit segments in red
-        PercentText.Foreground = accentLight;
-        LogBorder.BorderBrush = new SolidColorBrush(Color.FromArgb(0x33, 248, 113, 113));
-
-        // Log lines already on screen: green checks become amber and
-        // the pale-cyan body text becomes soft red. Lines added later
-        // pick the new colors up through _checkBrush / _logTextBrush.
-        _checkBrush = amber;
-        _logTextBrush = new SolidColorBrush(Color.Parse("#FECACA"));
-        foreach (var child in LogPanel.Children)
-        {
-            if (child is not TextBlock tb) continue;
-            if (tb.Foreground is SolidColorBrush body && body.Color == LogTextColor)
-                tb.Foreground = _logTextBrush;
-            if (tb.Inlines is null) continue;
-            foreach (var inline in tb.Inlines)
-            {
-                if (inline is Run run && run.Foreground is SolidColorBrush runBrush
-                    && runBrush.Color == CheckColor)
-                    run.Foreground = amber;
-            }
-        }
-
-        // Status line: the dot was the green element, the text cyan.
-        StatusDot.Foreground = amber;
-        StatusText.Foreground = accentLight;
+        InstallProgress.Foreground = ErrorBrush;
+        PercentText.Foreground = ErrorBrush;
+        InstallingText.Foreground = ErrorBrush;
+        StatusText.Foreground = ErrorBrush;
     }
 
     private async void InstallButton_Click(object? sender, RoutedEventArgs e)
@@ -279,7 +163,7 @@ public partial class MainWindow : Window
         {
             ApplyErrorTheme();
             AddLog($"{Strings.Failed}: {ex.Message}", error: true);
-            StatusText.Text = "ERROR";
+            StatusText.Text = Strings.ErrorStatus;
         }
     }
 
@@ -312,10 +196,10 @@ public partial class MainWindow : Window
         }
         catch (Exception)
         {
-            // Same error palette as the install side; let the user
-            // close the window instead of crashing.
+            // Same red error indication as the install side; let the
+            // user close the window instead of crashing.
             ApplyErrorTheme();
-            StatusText.Text = "ERROR";
+            StatusText.Text = Strings.ErrorStatus;
             CancelButton.IsEnabled = true;
         }
     }
