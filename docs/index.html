@@ -53,7 +53,7 @@
   .tagline { color: var(--sub); margin: 0; }
   .definition {
     max-width: 620px; margin: 16px auto 0; padding: 10px 16px; text-align: left;
-    background: var(--card); border: 1px solid var(--line); border-left: 3px solid #22d3ee;
+    background: var(--card); border: 1px solid var(--line); border-left: 3px solid #0a84ff;
     border-radius: 8px; font-size: .92rem; line-height: 1.8;
   }
   .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
@@ -94,8 +94,8 @@
   .btn.is-disabled::before { display: none; }
   .btn-beta {
     font: inherit; cursor: pointer; border: 0;
-    background: linear-gradient(180deg, #0e7490, #155e75);
-    box-shadow: 0 8px 20px rgba(8, 145, 178, .35);
+    background: linear-gradient(180deg, #0e7490, #d2d2d7);
+    box-shadow: 0 8px 20px rgba(29, 29, 31, .35);
   }
 
   /* β版ダウンロードの確認モーダル（HUD風） */
@@ -105,22 +105,22 @@
   .beta-modal .beta-box {
     position: relative; max-width: 520px; width: 100%; text-align: center;
     background: #0a1622; color: #e6f6fb;
-    border: 1px solid #22d3ee; border-radius: 12px; padding: 26px 28px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, .5), 0 0 34px rgba(34, 211, 238, .18);
+    border: 1px solid #0a84ff; border-radius: 12px; padding: 26px 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .5), 0 0 34px rgba(10, 132, 255, .18);
   }
-  .beta-modal h2 { margin: 0 0 12px; font-size: 1.2rem; color: #22d3ee; letter-spacing: .04em; }
+  .beta-modal h2 { margin: 0 0 12px; font-size: 1.2rem; color: #0a84ff; letter-spacing: .04em; }
   .beta-modal p { margin: 0 0 20px; line-height: 1.8; }
   .beta-modal .beta-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
   .beta-modal .beta-agree {
     font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 999px;
-    padding: 12px 34px; background: linear-gradient(180deg, #22d3ee, #0891b2); color: #06222e;
+    padding: 12px 34px; background: linear-gradient(180deg, #0a84ff, #86868b); color: #06222e;
   }
   .beta-modal .beta-decline {
     font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px;
     padding: 12px 34px; background: transparent; color: #a9c6d2; border: 1px solid #3d5a68;
   }
   .beta-modal .beta-error { color: #fda4af; }
-  .beta-modal .beta-error a { color: #22d3ee; text-decoration: underline; }
+  .beta-modal .beta-error a { color: #0a84ff; text-decoration: underline; }
   ul, ol { margin: 8px 0 0; padding-left: 1.4em; }
   li { margin: 4px 0; }
   a { color: var(--link); }
@@ -223,9 +223,9 @@
   /* 背景でゆらゆら漂う模様 */
   .bgfx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   .bgfx span { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .5; }
-  .bgfx .b1 { width: 340px; height: 340px; left: -90px; top: -60px; background: #67e8f9; animation: drift1 26s ease-in-out infinite alternate; }
-  .bgfx .b2 { width: 280px; height: 280px; right: -70px; top: 24%; background: #818cf8; animation: drift2 32s ease-in-out infinite alternate; }
-  .bgfx .b3 { width: 240px; height: 240px; left: 12%; bottom: -110px; background: #22d3ee; animation: drift1 38s ease-in-out infinite alternate-reverse; }
+  .bgfx .b1 { width: 340px; height: 340px; left: -90px; top: -60px; background: #3395ff; animation: drift1 26s ease-in-out infinite alternate; }
+  .bgfx .b2 { width: 280px; height: 280px; right: -70px; top: 24%; background: #86868b; animation: drift2 32s ease-in-out infinite alternate; }
+  .bgfx .b3 { width: 240px; height: 240px; left: 12%; bottom: -110px; background: #0a84ff; animation: drift1 38s ease-in-out infinite alternate-reverse; }
   @keyframes drift1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(70px, 46px) scale(1.12); } }
   @keyframes drift2 { from { transform: translate(0, 0) scale(1.05); } to { transform: translate(-56px, 60px) scale(.94); } }
   @media (prefers-color-scheme: dark) { .bgfx span { opacity: .22; } }
@@ -286,7 +286,7 @@
   .btnwrap::before {
     content: ""; position: absolute; inset: -9px; pointer-events: none; opacity: 0;
     transform: scale(1.06); transition: opacity .25s ease, transform .25s cubic-bezier(.22,1,.36,1);
-    --c: #22d3ee; --l: 16px; --t: 2.5px;
+    --c: #0a84ff; --l: 16px; --t: 2.5px;
     background:
       linear-gradient(var(--c), var(--c)) left top / var(--l) var(--t),
       linear-gradient(var(--c), var(--c)) left top / var(--t) var(--l),
@@ -301,7 +301,7 @@
   .btnwrap:hover::before { opacity: 1; transform: scale(1); }
   .btnwrap::after {
     content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
-    border: 2px solid rgba(34, 211, 238, .8); opacity: 0;
+    border: 2px solid rgba(10, 132, 255, .8); opacity: 0;
   }
   .btnwrap:hover::after { animation: hud-ping .65s ease-out; }
   @keyframes hud-ping {
@@ -318,7 +318,7 @@
   @keyframes shine { from { left: -80%; } to { left: 135%; } }
   .btn:hover {
     filter: brightness(1.08);
-    box-shadow: 0 0 0 2px rgba(34, 211, 238, .55), 0 14px 34px rgba(34, 211, 238, .35);
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, .55), 0 14px 34px rgba(10, 132, 255, .35);
   }
   @media (prefers-reduced-motion: reduce) {
     .btn::before, .btnwrap::after { animation: none; }
@@ -327,17 +327,17 @@
 
   /* ===== サイト全体HUDテーマ ===== */
   :root {
-    --green: #0891b2; --green2: #22d3ee; --guide: #d7ecf3; --link: #0369a1;
-    --bg1: #e2f4fa; --bg2: #f4fafc;
-    --grid: rgba(8, 145, 178, .055);
+    --green: #86868b; --green2: #0a84ff; --guide: #e5e5ea; --link: #0066cc;
+    --bg1: #f5f5f7; --bg2: #ffffff;
+    --grid: rgba(29, 29, 31, .055);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --green: #22d3ee; --green2: #67e8f9; --guide: #155e75; --link: #7dd3fc;
-      --bg1: #071018; --bg2: #04080d;
-      --grid: rgba(34, 211, 238, .05);
-      --card: #0a141d; --line: #1c3547; --rowline: #142634;
-      --ink: #e6f4f9; --sub: #9db8c4; --meta: #7e9dab; --faint: #5d7684;
+      --green: #0a84ff; --green2: #3395ff; --guide: #d2d2d7; --link: #3395ff;
+      --bg1: #f5f5f7; --bg2: #ffffff;
+      --grid: rgba(10, 132, 255, .05);
+      --card: #ffffff; --line: #d2d2d7; --rowline: #e5e5ea;
+      --ink: #1d1d1f; --sub: #6e6e73; --meta: #86868b; --faint: #aeaeb2;
     }
   }
   body::before {
@@ -347,19 +347,19 @@
       linear-gradient(90deg, var(--grid) 1px, transparent 1px);
     background-size: 44px 44px;
   }
-  ::selection { background: rgba(34, 211, 238, .35); }
+  ::selection { background: rgba(10, 132, 255, .35); }
   #hudbar {
     position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 50;
-    background: linear-gradient(90deg, #22d3ee, #818cf8);
-    box-shadow: 0 0 10px rgba(34, 211, 238, .7);
+    background: linear-gradient(90deg, #0a84ff, #86868b);
+    box-shadow: 0 0 10px rgba(10, 132, 255, .7);
   }
-  .btn { background: linear-gradient(180deg, #22d3ee, #0284c7); box-shadow: 0 8px 22px rgba(2, 132, 199, .4); }
-  .btn:hover { box-shadow: 0 0 0 2px rgba(34, 211, 238, .55), 0 14px 34px rgba(34, 211, 238, .35); }
-  .btn.sub { background: linear-gradient(180deg, #818cf8, #4f46e5); box-shadow: 0 6px 18px rgba(79, 70, 229, .35); }
+  .btn { background: linear-gradient(180deg, #0a84ff, #0284c7); box-shadow: 0 8px 22px rgba(2, 132, 199, .4); }
+  .btn:hover { box-shadow: 0 0 0 2px rgba(10, 132, 255, .55), 0 14px 34px rgba(10, 132, 255, .35); }
+  .btn.sub { background: linear-gradient(180deg, #86868b, #48484a); box-shadow: 0 6px 18px rgba(29, 29, 31, .35); }
   .chip {
     border-radius: 6px; letter-spacing: .05em;
-    border-color: rgba(8, 145, 178, .45); color: var(--green);
-    background: rgba(34, 211, 238, .07);
+    border-color: rgba(29, 29, 31, .45); color: var(--green);
+    background: rgba(10, 132, 255, .07);
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
   }
   .meta { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .02em; }
@@ -375,12 +375,12 @@
     background-repeat: no-repeat;
   }
   .acc.open > .acc-head { color: var(--green); }
-  .acc.open > .acc-head::before { box-shadow: 0 0 0 4px rgba(34, 211, 238, .16), 0 0 12px rgba(34, 211, 238, .55); }
+  .acc.open > .acc-head::before { box-shadow: 0 0 0 4px rgba(10, 132, 255, .16), 0 0 12px rgba(10, 132, 255, .55); }
   .subacc.open > .subacc-head { color: var(--green); }
   .intro-video { position: relative; }
   .intro-video::before {
     content: ""; position: absolute; inset: -10px; pointer-events: none; opacity: .85; z-index: 2;
-    --c: #22d3ee; --l: 18px; --t: 2.5px;
+    --c: #0a84ff; --l: 18px; --t: 2.5px;
     background:
       linear-gradient(var(--c), var(--c)) left top / var(--l) var(--t),
       linear-gradient(var(--c), var(--c)) left top / var(--t) var(--l),
@@ -400,37 +400,37 @@
   header::after {
     content: ""; position: absolute; left: 50%; top: -30px; width: 360px; height: 360px;
     transform: translateX(-50%); border-radius: 50%; z-index: -1; pointer-events: none;
-    background: conic-gradient(from 0deg, rgba(34, 211, 238, .16), transparent 70deg, transparent);
+    background: conic-gradient(from 0deg, rgba(10, 132, 255, .16), transparent 70deg, transparent);
     animation: radarspin 9s linear infinite;
   }
   @keyframes radarspin { from { transform: translateX(-50%) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
-  .orbit { filter: drop-shadow(0 0 3px rgba(34, 211, 238, .45)); }
-  h1 { text-shadow: 0 0 26px rgba(34, 211, 238, .30); }
+  .orbit { filter: drop-shadow(0 0 3px rgba(10, 132, 255, .45)); }
+  h1 { text-shadow: 0 0 26px rgba(10, 132, 255, .30); }
   /* ページ全体を横切るスキャンビーム */
   body::after {
     content: ""; position: fixed; left: 0; right: 0; top: 0; height: 130px; z-index: 40;
     pointer-events: none; opacity: .5;
-    background: linear-gradient(180deg, transparent, rgba(34, 211, 238, .06), transparent);
+    background: linear-gradient(180deg, transparent, rgba(10, 132, 255, .06), transparent);
     animation: beam 8s linear infinite;
   }
   @keyframes beam { from { transform: translateY(-160px); } to { transform: translateY(110vh); } }
   /* チップのステータスランプ */
   .chip::before {
     content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
-    background: #22d3ee; box-shadow: 0 0 8px #22d3ee; margin-right: 7px; vertical-align: 2px;
+    background: #0a84ff; box-shadow: 0 0 8px #0a84ff; margin-right: 7px; vertical-align: 2px;
     animation: blink 2.2s ease-in-out infinite;
   }
   @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
   /* メインボタンの呼吸グロー */
   .btn:not(.sub) { animation: btnglow 2.6s ease-in-out infinite alternate; }
   @keyframes btnglow {
-    from { box-shadow: 0 8px 22px rgba(2, 132, 199, .35), 0 0 0 rgba(34, 211, 238, 0); }
-    to { box-shadow: 0 8px 26px rgba(2, 132, 199, .5), 0 0 22px rgba(34, 211, 238, .45); }
+    from { box-shadow: 0 8px 22px rgba(2, 132, 199, .35), 0 0 0 rgba(10, 132, 255, 0); }
+    to { box-shadow: 0 8px 26px rgba(2, 132, 199, .5), 0 0 22px rgba(10, 132, 255, .45); }
   }
   /* カードの縁を光が周回 */
   .tree::after {
     content: ""; position: absolute; inset: -1px; border-radius: 16px; padding: 1.5px;
-    background: conic-gradient(from var(--ang), transparent 0 68%, rgba(34, 211, 238, .85) 82%, transparent 95%);
+    background: conic-gradient(from var(--ang), transparent 0 68%, rgba(10, 132, 255, .85) 82%, transparent 95%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor; mask-composite: exclude;
     animation: angspin 5.5s linear infinite; pointer-events: none;
@@ -451,14 +451,14 @@
     border-radius: 50%; cursor: pointer; opacity: 0; pointer-events: none;
     transform: scale(.85); transition: opacity .35s ease, transform .35s cubic-bezier(.22,1,.36,1);
     background: rgba(10, 25, 35, .55); backdrop-filter: blur(4px);
-    border: 1px solid rgba(34, 211, 238, .35);
+    border: 1px solid rgba(10, 132, 255, .35);
     display: flex; align-items: center; justify-content: center;
   }
   #hudgauge.show { opacity: 1; pointer-events: auto; transform: scale(1); }
   #hudgauge svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-  #hudgauge .g-bg { fill: none; stroke: rgba(34, 211, 238, .18); stroke-width: 3; }
-  #hudgauge .g-val { fill: none; stroke: #22d3ee; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(34,211,238,.8)); }
-  #hudgauge .g-arrow { color: #a5f3fc; font-size: 15px; line-height: 1; }
+  #hudgauge .g-bg { fill: none; stroke: rgba(10, 132, 255, .18); stroke-width: 3; }
+  #hudgauge .g-val { fill: none; stroke: #0a84ff; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(10,132,255,.8)); }
+  #hudgauge .g-arrow { color: #1d1d1f; font-size: 15px; line-height: 1; }
   @media (prefers-reduced-motion: reduce) {
     .drawin .spin-c { animation: none; }
   }
@@ -478,7 +478,7 @@
   .hudside .hs-title { font-weight: 700; letter-spacing: .14em; border-bottom: 1px solid var(--green); padding-bottom: 2px; margin-bottom: 5px; }
   .hudside .eq { display: flex; gap: 3px; height: 15px; align-items: flex-end; margin: 5px 0; }
   .hudside.right .eq { justify-content: flex-end; }
-  .hudside .eq span { width: 4px; height: 100%; background: var(--green2); transform-origin: bottom; animation: eqb 1.15s ease-in-out infinite alternate; box-shadow: 0 0 5px rgba(34,211,238,.6); }
+  .hudside .eq span { width: 4px; height: 100%; background: var(--green2); transform-origin: bottom; animation: eqb 1.15s ease-in-out infinite alternate; box-shadow: 0 0 5px rgba(10,132,255,.6); }
   .hudside .eq span:nth-child(2) { animation-duration: .9s; animation-delay: .12s; }
   .hudside .eq span:nth-child(3) { animation-duration: 1.35s; animation-delay: .05s; }
   .hudside .eq span:nth-child(4) { animation-duration: .8s; animation-delay: .22s; }
@@ -500,6 +500,53 @@
     .orbit2 .spin-c2, .hudside .eq span, .hudstrip .needle, .hudstrip .wave, .hudstrip .sweep { animation: none; }
   }
 </style>
+
+<style>
+/* ===== サイトテーマ（白基調・システムカラー） ===== */
+:root {
+  color-scheme: light;
+  --ink: #1d1d1f; --sub: #6e6e73; --meta: #86868b; --faint: #aeaeb2;
+  --card: #ffffff; --line: #d2d2d7; --rowline: #e5e5ea;
+  --guide: #e5e5ea; --green: #0a84ff; --green2: #3395ff; --link: #0066cc;
+  --bg1: #f5f5f7; --bg2: #ffffff;
+  --grid: rgba(29, 29, 31, .04);
+  --shadow: 0 10px 34px rgba(29, 29, 31, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light;
+    --ink: #1d1d1f; --sub: #6e6e73; --meta: #86868b; --faint: #aeaeb2;
+    --card: #ffffff; --line: #d2d2d7; --rowline: #e5e5ea;
+    --guide: #e5e5ea; --green: #0a84ff; --green2: #3395ff; --link: #0066cc;
+    --bg1: #f5f5f7; --bg2: #ffffff;
+    --grid: rgba(29, 29, 31, .04);
+    --shadow: 0 10px 34px rgba(29, 29, 31, .08);
+  }
+}
+::selection { background: rgba(10, 132, 255, .18); }
+#hudbar { background: #0a84ff; box-shadow: none; }
+header::after { display: none; }
+body::after { display: none; }
+h1 { text-shadow: none; }
+.orbit { filter: none; }
+.btn { background: #0a84ff; box-shadow: 0 6px 18px rgba(10, 132, 255, .22); animation: none; }
+.btn::before { display: none; }
+.btnwrap::after { display: none; }
+.btn:hover { box-shadow: 0 10px 24px rgba(10, 132, 255, .28); }
+.btn.sub { background: #e5e5ea; color: #1d1d1f; box-shadow: 0 4px 14px rgba(29, 29, 31, .12); }
+.chip::before { background: #34c759; box-shadow: none; }
+.tree::after { display: none; }
+.intro-video::before { opacity: .55; }
+.acc.open > .acc-head::before { box-shadow: 0 0 0 4px rgba(10, 132, 255, .14); }
+#hudgauge { background: rgba(255, 255, 255, .88); border-color: #d2d2d7; }
+#hudgauge .g-bg { stroke: #e5e5ea; }
+#hudgauge .g-val { stroke: #0a84ff; filter: none; }
+#hudgauge .g-arrow { color: #1d1d1f; }
+.bgfx .b1 { background: #d3e7ff; }
+.bgfx .b2 { background: #e8e8ed; }
+.bgfx .b3 { background: #d3e7ff; }
+.bgfx span { opacity: .55; }
+</style>
 </head>
 <body>
 <main>
@@ -512,7 +559,7 @@
   <div id="content-ja">
   <header>
     <span class="float ring"></span><span class="float dot"></span><span class="float ring2"></span>
-    <svg class="orbit orbit2" viewBox="0 0 340 340" aria-hidden="true"><defs><path id="cir1" d="M170,58 a112,112 0 1,1 -0.01,0"/></defs><g class="ticks"></g><g class="spin-b"><circle cx="170" cy="170" r="150" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 10" opacity=".45"/></g><g class="spin-a"><circle cx="170" cy="170" r="132" fill="none" stroke="#0891b2" stroke-width="10" stroke-dasharray="60 769" opacity=".30"/><circle cx="170" cy="170" r="132" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="170" cy="38" r="5" fill="#f59e0b"/></g><g class="spin-c2"><text class="orbit-text"><textPath href="#cir1">STOWBOARD SYSTEM INTERFACE • MENU BAR LAUNCHER • </textPath></text></g></svg>
+    <svg class="orbit orbit2" viewBox="0 0 340 340" aria-hidden="true"><defs><path id="cir1" d="M170,58 a112,112 0 1,1 -0.01,0"/></defs><g class="ticks"></g><g class="spin-b"><circle cx="170" cy="170" r="150" fill="none" stroke="#0a84ff" stroke-width="1" stroke-dasharray="2 10" opacity=".45"/></g><g class="spin-a"><circle cx="170" cy="170" r="132" fill="none" stroke="#86868b" stroke-width="10" stroke-dasharray="60 769" opacity=".30"/><circle cx="170" cy="170" r="132" fill="none" stroke="#86868b" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="170" cy="38" r="5" fill="#f59e0b"/></g><g class="spin-c2"><text class="orbit-text"><textPath href="#cir1">STOWBOARD SYSTEM INTERFACE • MENU BAR LAUNCHER • </textPath></text></g></svg>
     <img class="appicon" src="icon.png" alt="StowBoardのアプリアイコン" width="96" height="96">
     <h1>StowBoard（ストウボード）</h1>
     <p class="tagline">Macのメニューバー常駐ランチャーアプリ。<br>
@@ -532,9 +579,9 @@
 
   <div class="hudstrip" aria-hidden="true">
     <svg viewBox="0 0 640 88">
-      <g><circle cx="60" cy="40" r="30" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/><circle cx="60" cy="40" r="21" fill="none" stroke="#22d3ee" stroke-width="1" opacity=".5"/><line class="needle" x1="60" y1="40" x2="60" y2="19"/><circle cx="60" cy="40" r="3.5" fill="#22d3ee"/><text x="60" y="84" class="strip-label" text-anchor="middle">GAUGE</text></g>
-      <g><polyline class="wave" points="150,40 178,40 188,18 202,64 212,40 244,40 254,28 266,52 276,40 330,40 340,32 350,48 358,40 410,40" fill="none" stroke="#22d3ee" stroke-width="1.8"/><text x="280" y="84" class="strip-label" text-anchor="middle">WAVEFORM</text></g>
-      <g><circle cx="566" cy="40" r="30" fill="none" stroke="#0891b2" stroke-width="1.5" opacity=".7"/><circle cx="566" cy="40" r="20" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="5 4" opacity=".6"/><circle cx="566" cy="40" r="9" fill="none" stroke="#0891b2" stroke-width="1.5" opacity=".8"/><path class="sweep" d="M566,40 L566,10 A30,30 0 0 1 587,19 Z" fill="rgba(34,211,238,.30)"/><circle cx="566" cy="40" r="3" fill="#f59e0b"/><text x="566" y="84" class="strip-label" text-anchor="middle">SCAN</text></g>
+      <g><circle cx="60" cy="40" r="30" fill="none" stroke="#86868b" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/><circle cx="60" cy="40" r="21" fill="none" stroke="#0a84ff" stroke-width="1" opacity=".5"/><line class="needle" x1="60" y1="40" x2="60" y2="19"/><circle cx="60" cy="40" r="3.5" fill="#0a84ff"/><text x="60" y="84" class="strip-label" text-anchor="middle">GAUGE</text></g>
+      <g><polyline class="wave" points="150,40 178,40 188,18 202,64 212,40 244,40 254,28 266,52 276,40 330,40 340,32 350,48 358,40 410,40" fill="none" stroke="#0a84ff" stroke-width="1.8"/><text x="280" y="84" class="strip-label" text-anchor="middle">WAVEFORM</text></g>
+      <g><circle cx="566" cy="40" r="30" fill="none" stroke="#86868b" stroke-width="1.5" opacity=".7"/><circle cx="566" cy="40" r="20" fill="none" stroke="#0a84ff" stroke-width="1" stroke-dasharray="5 4" opacity=".6"/><circle cx="566" cy="40" r="9" fill="none" stroke="#86868b" stroke-width="1.5" opacity=".8"/><path class="sweep" d="M566,40 L566,10 A30,30 0 0 1 587,19 Z" fill="rgba(10,132,255,.30)"/><circle cx="566" cy="40" r="3" fill="#f59e0b"/><text x="566" y="84" class="strip-label" text-anchor="middle">SCAN</text></g>
     </svg>
   </div>
   <div class="tree">
@@ -1144,7 +1191,7 @@
   <div id="content-en" hidden>
   <header>
     <span class="float ring"></span><span class="float dot"></span><span class="float ring2"></span>
-    <svg class="orbit orbit2" viewBox="0 0 340 340" aria-hidden="true"><defs><path id="cir2" d="M170,58 a112,112 0 1,1 -0.01,0"/></defs><g class="ticks"></g><g class="spin-b"><circle cx="170" cy="170" r="150" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="2 10" opacity=".45"/></g><g class="spin-a"><circle cx="170" cy="170" r="132" fill="none" stroke="#0891b2" stroke-width="10" stroke-dasharray="60 769" opacity=".30"/><circle cx="170" cy="170" r="132" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="170" cy="38" r="5" fill="#f59e0b"/></g><g class="spin-c2"><text class="orbit-text"><textPath href="#cir2">STOWBOARD SYSTEM INTERFACE • MENU BAR LAUNCHER • </textPath></text></g></svg>
+    <svg class="orbit orbit2" viewBox="0 0 340 340" aria-hidden="true"><defs><path id="cir2" d="M170,58 a112,112 0 1,1 -0.01,0"/></defs><g class="ticks"></g><g class="spin-b"><circle cx="170" cy="170" r="150" fill="none" stroke="#0a84ff" stroke-width="1" stroke-dasharray="2 10" opacity=".45"/></g><g class="spin-a"><circle cx="170" cy="170" r="132" fill="none" stroke="#86868b" stroke-width="10" stroke-dasharray="60 769" opacity=".30"/><circle cx="170" cy="170" r="132" fill="none" stroke="#86868b" stroke-width="1.5" stroke-dasharray="4 7" opacity=".55"/><circle cx="170" cy="38" r="5" fill="#f59e0b"/></g><g class="spin-c2"><text class="orbit-text"><textPath href="#cir2">STOWBOARD SYSTEM INTERFACE • MENU BAR LAUNCHER • </textPath></text></g></svg>
     <img class="appicon" src="icon.png" alt="StowBoard app icon" width="96" height="96">
     <h1>StowBoard</h1>
     <p class="tagline">A folder &amp; file launcher that lives in your tray (Windows / Mac)<br>
@@ -1166,9 +1213,9 @@
 
   <div class="hudstrip" aria-hidden="true">
     <svg viewBox="0 0 640 88">
-      <g><circle cx="60" cy="40" r="30" fill="none" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/><circle cx="60" cy="40" r="21" fill="none" stroke="#22d3ee" stroke-width="1" opacity=".5"/><line class="needle" x1="60" y1="40" x2="60" y2="19"/><circle cx="60" cy="40" r="3.5" fill="#22d3ee"/><text x="60" y="84" class="strip-label" text-anchor="middle">GAUGE</text></g>
-      <g><polyline class="wave" points="150,40 178,40 188,18 202,64 212,40 244,40 254,28 266,52 276,40 330,40 340,32 350,48 358,40 410,40" fill="none" stroke="#22d3ee" stroke-width="1.8"/><text x="280" y="84" class="strip-label" text-anchor="middle">WAVEFORM</text></g>
-      <g><circle cx="566" cy="40" r="30" fill="none" stroke="#0891b2" stroke-width="1.5" opacity=".7"/><circle cx="566" cy="40" r="20" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="5 4" opacity=".6"/><circle cx="566" cy="40" r="9" fill="none" stroke="#0891b2" stroke-width="1.5" opacity=".8"/><path class="sweep" d="M566,40 L566,10 A30,30 0 0 1 587,19 Z" fill="rgba(34,211,238,.30)"/><circle cx="566" cy="40" r="3" fill="#f59e0b"/><text x="566" y="84" class="strip-label" text-anchor="middle">SCAN</text></g>
+      <g><circle cx="60" cy="40" r="30" fill="none" stroke="#86868b" stroke-width="1.5" stroke-dasharray="4 5" opacity=".7"/><circle cx="60" cy="40" r="21" fill="none" stroke="#0a84ff" stroke-width="1" opacity=".5"/><line class="needle" x1="60" y1="40" x2="60" y2="19"/><circle cx="60" cy="40" r="3.5" fill="#0a84ff"/><text x="60" y="84" class="strip-label" text-anchor="middle">GAUGE</text></g>
+      <g><polyline class="wave" points="150,40 178,40 188,18 202,64 212,40 244,40 254,28 266,52 276,40 330,40 340,32 350,48 358,40 410,40" fill="none" stroke="#0a84ff" stroke-width="1.8"/><text x="280" y="84" class="strip-label" text-anchor="middle">WAVEFORM</text></g>
+      <g><circle cx="566" cy="40" r="30" fill="none" stroke="#86868b" stroke-width="1.5" opacity=".7"/><circle cx="566" cy="40" r="20" fill="none" stroke="#0a84ff" stroke-width="1" stroke-dasharray="5 4" opacity=".6"/><circle cx="566" cy="40" r="9" fill="none" stroke="#86868b" stroke-width="1.5" opacity=".8"/><path class="sweep" d="M566,40 L566,10 A30,30 0 0 1 587,19 Z" fill="rgba(10,132,255,.30)"/><circle cx="566" cy="40" r="3" fill="#f59e0b"/><text x="566" y="84" class="strip-label" text-anchor="middle">SCAN</text></g>
     </svg>
   </div>
   <div class="tree">
@@ -1915,7 +1962,7 @@
         line.setAttribute('y1', 170 - r1 * Math.cos(a));
         line.setAttribute('x2', 170 + r2 * Math.sin(a));
         line.setAttribute('y2', 170 - r2 * Math.cos(a));
-        line.setAttribute('stroke', '#0891b2');
+        line.setAttribute('stroke', '#86868b');
         line.setAttribute('stroke-width', big ? 2.2 : 1.1);
         line.setAttribute('opacity', big ? '.85' : '.45');
         g.appendChild(line);
