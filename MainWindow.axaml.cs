@@ -44,6 +44,13 @@ public partial class MainWindow : Window
     // App.ToggleWindow checks this before hiding.
     public bool IsInteractionBusy => _pickerOpen || _menuOpen || _dialogOpen;
 
+    // Panel pinning (v0.6.34): while pinned, the panel stays open
+    // when the user clicks elsewhere, and opening an item does not
+    // hide it either. Explicit closes still work: the tray icon
+    // toggle, Escape, and unpinning. Session-only state; the panel
+    // starts unpinned on every launch.
+    private bool _pinned;
+
     // When the panel was last shown via ShowNearTray. The auto-hide on
     // Deactivated ignores the moments right after showing: on macOS the
     // app is a menu-bar agent (LSUIElement), so showing the panel does
@@ -144,7 +151,7 @@ public partial class MainWindow : Window
 
         _linkStore = LinkStore.Load();
         _linkPanel = new LinkPanel(_linkStore);
-        _linkPanel.RequestHide += Hide;
+        _linkPanel.RequestHide += HideAfterOpen;
         _linkPanel.IsVisible = false;
         ContentPanel.Children.Add(_linkPanel);
         _memoStore = MemoStore.Load();
@@ -193,6 +200,12 @@ public partial class MainWindow : Window
         }
         AddFolderButton.Click += OnAddFolderClick;
         UpdateCheckButton.Click += (_, _) => UpdateWindow.ShowManualCheck();
+        PinButton.Click += (_, _) =>
+        {
+            _pinned = !_pinned;
+            UpdatePinButton();
+        };
+        UpdatePinButton();
         QuitButton.IsVisible = OperatingSystem.IsMacOS();
         QuitButton.Click += (_, _) =>
         {
@@ -203,14 +216,14 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DropEvent, OnDrop);
         Deactivated += (_, _) =>
         {
-            if (_pickerOpen || _menuOpen || _dialogOpen || !IsVisible) return;
+            if (_pickerOpen || _menuOpen || _dialogOpen || _pinned || !IsVisible) return;
             // Delay the auto-hide slightly: a tray-icon click deactivates
             // the window before the click event toggles it, and hiding
             // immediately would make the toggle reopen the panel at once.
             var t = DateTime.UtcNow;
             DispatcherTimer.RunOnce(() =>
             {
-                if (IsVisible && !IsActive && LastToggleUtc <= t && !_pickerOpen && !_menuOpen && !_dialogOpen
+                if (IsVisible && !IsActive && LastToggleUtc <= t && !_pickerOpen && !_menuOpen && !_dialogOpen && !_pinned
                     && DateTime.UtcNow - _lastShownUtc > TimeSpan.FromMilliseconds(800))
                     Hide();
             }, TimeSpan.FromMilliseconds(250));
@@ -222,6 +235,19 @@ public partial class MainWindow : Window
     }
 
     // ---------- window placement ----------
+
+    // Hide after opening an item, unless the panel is pinned open.
+    private void HideAfterOpen()
+    {
+        if (!_pinned) Hide();
+    }
+
+    private void UpdatePinButton()
+    {
+        PinButton.Content = _pinned ? Strings.Pinned : Strings.Pin;
+        PinButton.Background = _pinned ? SelectedBrush : Brushes.Transparent;
+        PinButton.Foreground = TextBrush;
+    }
 
     public void ShowNearTray()
     {
@@ -604,14 +630,14 @@ public partial class MainWindow : Window
                         FillTreeRows(_treeRowsPanel);
                     }
                 }, MakeItemMenu(path, true));
-                ctrl.DoubleTapped += (_, _) => { OpenPath(path); Hide(); };
+                ctrl.DoubleTapped += (_, _) => { OpenPath(path); HideAfterOpen(); };
             }
             else
             {
                 ctrl = MakeRow(icon, name, false, selected, () =>
                 {
                     OpenPath(path);
-                    Hide();
+                    HideAfterOpen();
                 }, MakeItemMenu(path, false));
             }
             if (ctrl is Button btn)
@@ -925,7 +951,7 @@ public partial class MainWindow : Window
                 icons.Children.Add(MakeIconTile(MakeFileIcon(file, 30), Path.GetFileName(file), () =>
                 {
                     OpenPath(file);
-                    Hide();
+                    HideAfterOpen();
                 }, MakeItemMenu(file, false)));
             }
             if (dirs.Count == 0 && files.Count == 0)
@@ -956,7 +982,7 @@ public partial class MainWindow : Window
             rows.Children.Add(MakeRow(MakeFileIcon(file, 16), Path.GetFileName(file), false, false, () =>
             {
                 OpenPath(file);
-                Hide();
+                HideAfterOpen();
             }, MakeItemMenu(file, false)));
         }
         if (dirs.Count == 0 && files.Count == 0)

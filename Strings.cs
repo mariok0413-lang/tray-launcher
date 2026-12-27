@@ -41,6 +41,8 @@ public static class Strings
     public static string PickerTitle => S("一覧に追加するフォルダ", "Choose a folder to add");
     public static string TreeView => S("ツリー表示", "Tree View");
     public static string ColumnView => S("カラム表示", "Column View");
+    public static string Pin => S("固定する", "Pin");
+    public static string Pinned => S("固定中", "Pinned");
     public static string TreeHint => S(
         "左の一覧でフォルダを選ぶと、その下の階層が全部ここに出ます。",
         "Select a folder on the left to see everything under it here.");

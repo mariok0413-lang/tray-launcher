@@ -17,6 +17,7 @@
           <Button x:Name="AddFolderButton" Content="＋ フォルダを追加" Padding="10,4" FontSize="12" />
           <Button x:Name="UpdateCheckButton" Content="更新を確認" Padding="10,4" FontSize="12" />
           <Button x:Name="QuitButton" Content="終了" Padding="10,4" FontSize="12" DockPanel.Dock="Right" />
+          <Button x:Name="PinButton" Padding="10,4" FontSize="12" DockPanel.Dock="Right" />
           <TextBlock x:Name="FooterLabel" Text="StowBoard" Foreground="#8A8A82" FontSize="11"
                      HorizontalAlignment="Right" VerticalAlignment="Center" />
         </DockPanel>
