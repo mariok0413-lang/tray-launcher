@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>History Recorder | PCの操作履歴を記録して見返せる道具</title>
+<meta name="description" content="PCで操作した履歴（コピー・貼り付け・クリック・アプリの切り替え）を記録して、時刻ごとのツリーで見返せる道具です。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="History Recorder | PCの操作履歴を記録して見返せる道具">
+<meta property="og:description" content="PCで操作した履歴（コピー・貼り付け・クリック・アプリの切り替え）を記録して、時刻ごとのツリーで見返せる道具です。">
+<meta property="og:url" content="https://mariok0413-lang.github.io/tray-launcher/history-recorder.html">
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1c2733; --sub: #4a5a6a; --meta: #5a6a78; --faint: #7a8794;
+    --card: #ffffff; --line: #dde4ea; --rowline: #eef2f5;
+    --guide: #e3d9c6; --green: #7ba05b; --green2: #a3b18a;
+    --link: #0b5cad;
+    --bg1: #e9f2e4; --bg2: #f6f8fa;
+    --shadow: 0 10px 34px rgba(28, 51, 34, .10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --ink: #e9f0ea; --sub: #a9b8ad; --meta: #93a49a; --faint: #77867c;
+      --card: #1b221d; --line: #2e3a31; --rowline: #27312a;
+      --guide: #57492c; --green: #93bc72; --green2: #7d9c66;
+      --link: #6db3e8;
+      --bg1: #131a13; --bg2: #0d110d;
+      --shadow: 0 10px 34px rgba(0, 0, 0, .45);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 16px 64px;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
+    color: var(--ink); line-height: 1.8;
+    background: linear-gradient(180deg, var(--bg1) 0, var(--bg2) 340px) no-repeat, var(--bg2);
+  }
+  main { max-width: 720px; margin: 0 auto; }
+  header { text-align: center; padding: 40px 0 8px; }
+  .appicon {
+    width: 96px; height: 96px; border-radius: 22px;
+    box-shadow: 0 12px 30px rgba(31, 90, 45, .28);
+  }
+  h1 { font-size: 2.5rem; margin: 14px 0 8px; letter-spacing: .02em; line-height: 1.3; }
+  .tagline { color: var(--sub); margin: 0; }
+  .definition {
+    max-width: 620px; margin: 16px auto 0; padding: 10px 16px; text-align: left;
+    background: var(--card); border: 1px solid var(--line); border-left: 3px solid #0a84ff;
+    border-radius: 8px; font-size: .92rem; line-height: 1.8;
+  }
+  .chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .chip {
+    background: var(--card); border: 1px solid var(--line); color: var(--sub);
+    padding: 3px 14px; border-radius: 999px; font-size: .85rem; font-weight: 700;
+  }
+  .btn {
+    display: inline-block; margin-top: 8px; padding: 16px 36px;
+    background: linear-gradient(180deg, #37a759, #1f7a3d); color: #fff;
+    font-size: 1.15rem; font-weight: 700;
+    border-radius: 999px; text-decoration: none;
+    box-shadow: 0 8px 20px rgba(31, 122, 61, .35);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(31, 122, 61, .42); }
+  .btn.sub {
+    padding: 10px 26px; font-size: 1rem;
+    background: linear-gradient(180deg, #3a74c2, #2b5ea7);
+    box-shadow: 0 6px 16px rgba(43, 94, 167, .32);
+  }
+  .btn.sub:hover { box-shadow: 0 10px 22px rgba(43, 94, 167, .4); }
+  .meta { color: var(--meta); font-size: .9rem; margin-top: 12px; }
+
+  /* 正式版／β版の2ボタン並び（左＝正式版、右＝β版） */
+  .dl-btns { display: flex; gap: 14px; justify-content: center; }
+  .dl-btns .btnwrap { flex: 1 1 0; max-width: 350px; display: flex; }
+  .dl-btns .btn { flex: 1; width: 100%; box-sizing: border-box; text-align: center; padding-left: 10px; padding-right: 10px; margin-top: 0; }
+  @media (max-width: 640px) {
+    .dl-btns { flex-direction: column; }
+    .dl-btns .btnwrap { max-width: none; }
+  }
+  .btn.is-disabled {
+    background: linear-gradient(180deg, #9aa7b1, #7c8a95);
+    box-shadow: none; opacity: .75; cursor: not-allowed; pointer-events: none;
+  }
+  .btn.is-disabled:hover { transform: none; box-shadow: none; filter: none; }
+  .btn.is-disabled::before { display: none; }
+  .btn-beta {
+    font: inherit; cursor: pointer; border: 0;
+    background: linear-gradient(180deg, #0e7490, #d2d2d7);
+    box-shadow: 0 8px 20px rgba(29, 29, 31, .35);
+  }
+
+  /* β版ダウンロードの確認モーダル（HUD風） */
+  .beta-modal { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .beta-modal.open { display: flex; }
+  .beta-modal .beta-backdrop { position: absolute; inset: 0; background: rgba(6, 18, 27, .72); }
+  .beta-modal .beta-box {
+    position: relative; max-width: 520px; width: 100%; text-align: center;
+    background: #0a1622; color: #e6f6fb;
+    border: 1px solid #0a84ff; border-radius: 12px; padding: 26px 28px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .5), 0 0 34px rgba(10, 132, 255, .18);
+  }
+  .beta-modal h2 { margin: 0 0 12px; font-size: 1.2rem; color: #0a84ff; letter-spacing: .04em; }
+  .beta-modal p { margin: 0 0 20px; line-height: 1.8; }
+  .beta-modal .beta-actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .beta-modal .beta-agree {
+    font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 999px;
+    padding: 12px 34px; background: linear-gradient(180deg, #0a84ff, #86868b); color: #06222e;
+  }
+  .beta-modal .beta-decline {
+    font: inherit; font-weight: 700; cursor: pointer; border-radius: 999px;
+    padding: 12px 34px; background: transparent; color: #a9c6d2; border: 1px solid #3d5a68;
+  }
+  .beta-modal .beta-error { color: #fda4af; }
+  .beta-modal .beta-error a { color: #0a84ff; text-decoration: underline; }
+  ul, ol { margin: 8px 0 0; padding-left: 1.4em; }
+  li { margin: 4px 0; }
+  a { color: var(--link); }
+  footer { text-align: center; color: var(--faint); font-size: .85rem; margin-top: 40px; }
+  .langbar { text-align: right; padding-top: 16px; }
+  .langbar button {
+    font: inherit; font-size: .85rem; padding: 4px 14px; margin-left: 6px;
+    background: var(--card); color: var(--sub); border: 1px solid var(--line); border-radius: 999px;
+    cursor: pointer;
+  }
+  .langbar button.active { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .formframe { width: 100%; height: 840px; border: 0; }
+  .download { text-align: center; }
+  .intro-video { margin-top: 28px; }
+  .intro-video video {
+    display: block; width: 100%; max-width: 100%; height: auto;
+    border: 1px solid var(--line); border-radius: 16px; background: #10151d;
+    box-shadow: var(--shadow);
+  }
+  .intro-video .video-cap {
+    text-align: center; color: var(--meta); font-size: .9rem; margin: 8px 0 0;
+  }
+
+  /* 階層ツリー＋その場で展開するアコーディオン */
+  .tree {
+    position: relative; margin-top: 28px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 10px 18px 10px 44px;
+    box-shadow: var(--shadow);
+  }
+  .tree::before {
+    content: ""; position: absolute; left: 26px; top: 22px; bottom: 22px;
+    width: 2px; background: var(--guide);
+  }
+  .acc { position: relative; }
+  .acc + .acc { border-top: 1px solid var(--rowline); }
+  .acc-head {
+    position: relative; display: flex; align-items: center; gap: 10px;
+    width: 100%; padding: 14px 8px; margin: 0;
+    background: none; border: 0; cursor: pointer; text-align: left;
+    font: inherit; font-size: 1.12rem; font-weight: 700; color: var(--ink);
+    border-radius: 8px;
+  }
+  .acc-head:hover { background: rgba(127, 160, 91, .08); }
+  .acc-head::before {
+    content: ""; position: absolute; left: -25px; top: 50%;
+    width: 11px; height: 11px; margin-top: -6px;
+    border: 2px solid var(--green); border-radius: 50%; background: var(--card);
+  }
+  .acc.open > .acc-head::before { background: var(--green); }
+  .acc-head .chev { margin-left: auto; color: var(--green); transition: transform .3s; font-size: .95rem; }
+  .acc.open > .acc-head .chev { transform: rotate(180deg); }
+  .acc-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .38s ease; }
+  .acc.open > .acc-panel, .subacc.open > .acc-panel { grid-template-rows: 1fr; }
+  .acc-inner { overflow: hidden; min-height: 0; padding: 0 8px; }
+  .acc.open > .acc-panel > .acc-inner { padding-bottom: 16px; }
+
+  /* 深い層（入れ子） */
+  .subacc { position: relative; margin: 6px 0 6px 6px; padding-left: 22px; }
+  .subacc::before {
+    content: ""; position: absolute; left: 6px; top: 16px; bottom: 10px;
+    width: 2px; background: var(--guide);
+  }
+  .subacc-head {
+    position: relative; display: flex; align-items: center; gap: 8px;
+    width: 100%; padding: 9px 8px; margin: 0;
+    background: none; border: 0; cursor: pointer; text-align: left;
+    font: inherit; font-size: 1rem; font-weight: 700; color: var(--ink);
+    border-radius: 8px;
+  }
+  .subacc-head:hover { background: rgba(127, 160, 91, .08); }
+  .subacc-head::before {
+    content: ""; position: absolute; left: -21px; top: 50%;
+    width: 8px; height: 8px; margin-top: -5px;
+    border: 2px solid var(--green2); border-radius: 50%; background: var(--card);
+  }
+  .subacc.open > .subacc-head::before { background: var(--green2); }
+  .subacc-head .chev { margin-left: auto; color: var(--green2); transition: transform .3s; font-size: .85rem; }
+  .subacc.open > .subacc-head .chev { transform: rotate(180deg); }
+  @media (prefers-reduced-motion: reduce) {
+    .acc-panel, .acc-head .chev, .subacc-head .chev, .btn { transition: none; }
+  }
+
+  /* ふわっと・ヌルッと動く演出 */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  header .appicon, header h1, header .tagline, header .chips { animation: fadeUp .9s cubic-bezier(.22,1,.36,1) both; }
+  header h1 { animation-delay: .08s; }
+  header .tagline { animation-delay: .16s; }
+  header .chips { animation-delay: .24s; }
+  .reveal { opacity: 0; transform: translateY(22px); transition: opacity .8s ease, transform .8s cubic-bezier(.22,1,.36,1); }
+  .reveal.in { opacity: 1; transform: none; }
+  .acc-panel { transition: grid-template-rows .45s cubic-bezier(.22,1,.36,1); }
+  .intro-video video { transition: transform .4s cubic-bezier(.22,1,.36,1), box-shadow .4s ease; }
+  .intro-video video:hover { transform: scale(1.012); }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    header .appicon, header h1, header .tagline, header .chips { animation: none; }
+  }
+
+  /* 背景でゆらゆら漂う模様 */
+  .bgfx { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .bgfx span { position: absolute; border-radius: 50%; filter: blur(46px); opacity: .5; }
+  .bgfx .b1 { width: 340px; height: 340px; left: -90px; top: -60px; background: #3395ff; animation: drift1 26s ease-in-out infinite alternate; }
+  .bgfx .b2 { width: 280px; height: 280px; right: -70px; top: 24%; background: #86868b; animation: drift2 32s ease-in-out infinite alternate; }
+  .bgfx .b3 { width: 240px; height: 240px; left: 12%; bottom: -110px; background: #0a84ff; animation: drift1 38s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(70px, 46px) scale(1.12); } }
+  @keyframes drift2 { from { transform: translate(0, 0) scale(1.05); } to { transform: translate(-56px, 60px) scale(.94); } }
+  @media (prefers-color-scheme: dark) { .bgfx span { opacity: .22; } }
+
+  /* アイコンのふわふわ浮遊 */
+  header .appicon { animation: fadeUp .9s cubic-bezier(.22,1,.36,1) both, bob 6s ease-in-out 1s infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+  /* ヒーロー内の小さな浮遊シェイプ */
+  header { position: relative; }
+  .float { position: absolute; pointer-events: none; opacity: .55; }
+  .float.ring { width: 34px; height: 34px; border: 3px solid var(--green); border-radius: 50%; left: 6%; top: 54px; animation: bob 7s ease-in-out infinite; }
+  .float.dot { width: 13px; height: 13px; background: var(--green2); border-radius: 50%; right: 9%; top: 96px; animation: bob 5.4s ease-in-out .8s infinite; }
+  .float.ring2 { width: 20px; height: 20px; border: 3px solid #c9a86a; border-radius: 50%; right: 16%; top: 30px; animation: bob 8s ease-in-out .4s infinite; }
+  @media (max-width: 560px) { .float.ring { left: 2%; } .float.dot { right: 4%; } }
+
+  /* 開いたアコーディオンの中身が順にふわっと */
+  .acc.open > .acc-panel > .acc-inner li,
+  .subacc.open > .acc-panel > .acc-inner li { animation: fadeUp .55s cubic-bezier(.22,1,.36,1) both; }
+  .acc.open > .acc-panel > .acc-inner li:nth-child(2),
+  .subacc.open > .acc-panel > .acc-inner li:nth-child(2) { animation-delay: .05s; }
+  .acc.open > .acc-panel > .acc-inner li:nth-child(3),
+  .subacc.open > .acc-panel > .acc-inner li:nth-child(3) { animation-delay: .1s; }
+  .acc.open > .acc-panel > .acc-inner li:nth-child(4),
+  .subacc.open > .acc-panel > .acc-inner li:nth-child(4) { animation-delay: .15s; }
+  .acc.open > .acc-panel > .acc-inner li:nth-child(5),
+  .subacc.open > .acc-panel > .acc-inner li:nth-child(5) { animation-delay: .2s; }
+  .acc.open > .acc-panel > .acc-inner li:nth-child(n+6),
+  .subacc.open > .acc-panel > .acc-inner li:nth-child(n+6) { animation-delay: .25s; }
+
+  .chip { transition: transform .25s ease, box-shadow .25s ease; }
+  .chip:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(28, 51, 34, .12); }
+  @media (prefers-reduced-motion: reduce) {
+    .bgfx span, .float, header .appicon { animation: none; }
+    .acc.open > .acc-panel > .acc-inner li,
+    .subacc.open > .acc-panel > .acc-inner li { animation: none; }
+  }
+
+  /* シェイプアニメーション＆テキストアニメーション */
+  .orbit { position: absolute; left: 50%; top: 2px; width: 300px; height: 300px; transform: translateX(-50%); z-index: -1; pointer-events: none; }
+  .orbit .spin-a { transform-origin: 150px 150px; animation: spin 46s linear infinite; }
+  .orbit .spin-b { transform-origin: 150px 150px; animation: spin 72s linear infinite reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  header h1 { animation: none; }
+  .char { display: inline-block; animation: charUp .7s cubic-bezier(.22,1,.36,1) both; }
+  @keyframes charUp { from { opacity: 0; transform: translateY(14px) rotate(2.5deg); } to { opacity: 1; transform: none; } }
+  .drawin { text-align: center; margin-top: 26px; line-height: 0; }
+  .drawin line, .drawin circle { stroke: var(--green); stroke-width: 2; fill: none; stroke-linecap: round; stroke-dasharray: 420; stroke-dashoffset: 420; transition: stroke-dashoffset 1.5s cubic-bezier(.22,1,.36,1); }
+  .drawin.in line, .drawin.in circle { stroke-dashoffset: 0; }
+  .drawin.in circle { transition-delay: .35s; }
+  @media (prefers-reduced-motion: reduce) {
+    .orbit .spin-a, .orbit .spin-b, .char { animation: none; }
+    .drawin line, .drawin circle { stroke-dashoffset: 0; transition: none; }
+  }
+
+  /* ダウンロードボタンのゲームUI（HUD）風ホバー */
+  .btnwrap { position: relative; display: inline-block; }
+  .btnwrap::before {
+    content: ""; position: absolute; inset: -9px; pointer-events: none; opacity: 0;
+    transform: scale(1.06); transition: opacity .25s ease, transform .25s cubic-bezier(.22,1,.36,1);
+    --c: #0a84ff; --l: 16px; --t: 2.5px;
+    background:
+      linear-gradient(var(--c), var(--c)) left top / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) left top / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) right top / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) right top / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) left bottom / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) left bottom / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) right bottom / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) right bottom / var(--t) var(--l);
+    background-repeat: no-repeat;
+  }
+  .btnwrap:hover::before { opacity: 1; transform: scale(1); }
+  .btnwrap::after {
+    content: ""; position: absolute; inset: 0; border-radius: 999px; pointer-events: none;
+    border: 2px solid rgba(10, 132, 255, .8); opacity: 0;
+  }
+  .btnwrap:hover::after { animation: hud-ping .65s ease-out; }
+  @keyframes hud-ping {
+    0% { opacity: .95; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.16, 1.5); }
+  }
+  .btn { position: relative; overflow: hidden; }
+  .btn::before {
+    content: ""; position: absolute; top: 0; left: -80%; width: 32%; height: 100%;
+    background: linear-gradient(100deg, transparent, rgba(165, 243, 252, .8), transparent);
+    transform: skewX(-20deg); pointer-events: none;
+  }
+  .btn:hover::before { animation: shine .7s ease; }
+  @keyframes shine { from { left: -80%; } to { left: 135%; } }
+  .btn:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, .55), 0 14px 34px rgba(10, 132, 255, .35);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn::before, .btnwrap::after { animation: none; }
+    .btnwrap::before { transition: none; }
+  }
+
+  /* ===== サイト全体HUDテーマ ===== */
+  :root {
+    --green: #86868b; --green2: #0a84ff; --guide: #e5e5ea; --link: #0066cc;
+    --bg1: #f5f5f7; --bg2: #ffffff;
+    --grid: rgba(29, 29, 31, .055);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --green: #0a84ff; --green2: #3395ff; --guide: #d2d2d7; --link: #3395ff;
+      --bg1: #f5f5f7; --bg2: #ffffff;
+      --grid: rgba(10, 132, 255, .05);
+      --card: #ffffff; --line: #d2d2d7; --rowline: #e5e5ea;
+      --ink: #1d1d1f; --sub: #6e6e73; --meta: #86868b; --faint: #aeaeb2;
+    }
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  ::selection { background: rgba(10, 132, 255, .35); }
+  #hudbar {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 50;
+    background: linear-gradient(90deg, #0a84ff, #86868b);
+    box-shadow: 0 0 10px rgba(10, 132, 255, .7);
+  }
+  .btn { background: linear-gradient(180deg, #0a84ff, #0284c7); box-shadow: 0 8px 22px rgba(2, 132, 199, .4); }
+  .btn:hover { box-shadow: 0 0 0 2px rgba(10, 132, 255, .55), 0 14px 34px rgba(10, 132, 255, .35); }
+  .btn.sub { background: linear-gradient(180deg, #86868b, #48484a); box-shadow: 0 6px 18px rgba(29, 29, 31, .35); }
+  .chip {
+    border-radius: 6px; letter-spacing: .05em;
+    border-color: rgba(29, 29, 31, .45); color: var(--green);
+    background: rgba(10, 132, 255, .07);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  .meta { font-family: ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .02em; }
+  .tree {
+    background-color: var(--card);
+    background-image:
+      linear-gradient(var(--green), var(--green)), linear-gradient(var(--green), var(--green)),
+      linear-gradient(var(--green), var(--green)), linear-gradient(var(--green), var(--green)),
+      linear-gradient(var(--green), var(--green)), linear-gradient(var(--green), var(--green)),
+      linear-gradient(var(--green), var(--green)), linear-gradient(var(--green), var(--green));
+    background-size: 20px 2.5px, 2.5px 20px, 20px 2.5px, 2.5px 20px, 20px 2.5px, 2.5px 20px, 20px 2.5px, 2.5px 20px;
+    background-position: left 10px top 10px, left 10px top 10px, right 10px top 10px, right 10px top 10px, left 10px bottom 10px, left 10px bottom 10px, right 10px bottom 10px, right 10px bottom 10px;
+    background-repeat: no-repeat;
+  }
+  .acc.open > .acc-head { color: var(--green); }
+  .acc.open > .acc-head::before { box-shadow: 0 0 0 4px rgba(10, 132, 255, .16), 0 0 12px rgba(10, 132, 255, .55); }
+  .subacc.open > .subacc-head { color: var(--green); }
+  .intro-video { position: relative; }
+  .intro-video::before {
+    content: ""; position: absolute; inset: -10px; pointer-events: none; opacity: .85; z-index: 2;
+    --c: #0a84ff; --l: 18px; --t: 2.5px;
+    background:
+      linear-gradient(var(--c), var(--c)) left top / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) left top / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) right top / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) right top / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) left bottom / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) left bottom / var(--t) var(--l),
+      linear-gradient(var(--c), var(--c)) right bottom / var(--l) var(--t),
+      linear-gradient(var(--c), var(--c)) right bottom / var(--t) var(--l);
+    background-repeat: no-repeat;
+  }
+  h1 { letter-spacing: .05em; }
+
+  /* ===== HUD ちょい派手盛り ===== */
+  @property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+  /* ヒーロー裏のレーダースイープ */
+  header::after {
+    content: ""; position: absolute; left: 50%; top: -30px; width: 360px; height: 360px;
+    transform: translateX(-50%); border-radius: 50%; z-index: -1; pointer-events: none;
+    background: conic-gradient(from 0deg, rgba(10, 132, 255, .16), transparent 70deg, transparent);
+    animation: radarspin 9s linear infinite;
+  }
+  @keyframes radarspin { from { transform: translateX(-50%) rotate(0deg); } to { transform: translateX(-50%) rotate(360deg); } }
+  .orbit { filter: drop-shadow(0 0 3px rgba(10, 132, 255, .45)); }
+  h1 { text-shadow: 0 0 26px rgba(10, 132, 255, .30); }
+  /* ページ全体を横切るスキャンビーム */
+  body::after {
+    content: ""; position: fixed; left: 0; right: 0; top: 0; height: 130px; z-index: 40;
+    pointer-events: none; opacity: .5;
+    background: linear-gradient(180deg, transparent, rgba(10, 132, 255, .06), transparent);
+    animation: beam 8s linear infinite;
+  }
+  @keyframes beam { from { transform: translateY(-160px); } to { transform: translateY(110vh); } }
+  /* チップのステータスランプ */
+  .chip::before {
+    content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: #0a84ff; box-shadow: 0 0 8px #0a84ff; margin-right: 7px; vertical-align: 2px;
+    animation: blink 2.2s ease-in-out infinite;
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  /* メインボタンの呼吸グロー */
+  .btn:not(.sub) { animation: btnglow 2.6s ease-in-out infinite alternate; }
+  @keyframes btnglow {
+    from { box-shadow: 0 8px 22px rgba(2, 132, 199, .35), 0 0 0 rgba(10, 132, 255, 0); }
+    to { box-shadow: 0 8px 26px rgba(2, 132, 199, .5), 0 0 22px rgba(10, 132, 255, .45); }
+  }
+  /* カードの縁を光が周回 */
+  .tree::after {
+    content: ""; position: absolute; inset: -1px; border-radius: 16px; padding: 1.5px;
+    background: conic-gradient(from var(--ang), transparent 0 68%, rgba(10, 132, 255, .85) 82%, transparent 95%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: angspin 5.5s linear infinite; pointer-events: none;
+  }
+  @keyframes angspin { to { --ang: 360deg; } }
+  /* 出現時にほんの少し拡大しながら */
+  .reveal { transform: translateY(22px) scale(.985); }
+  @media (prefers-reduced-motion: reduce) {
+    header::after, body::after, .chip::before, .btn:not(.sub), .tree::after { animation: none; }
+    body::after { display: none; }
+  }
+
+  /* サークル系モーション追加 */
+  .drawin .spin-c { transform-origin: 160px 14px; animation: spin 14s linear infinite; }
+  .drawin .dashring { stroke-dasharray: 3 4; stroke-dashoffset: 0; transition: none; opacity: .8; }
+  #hudgauge {
+    position: fixed; right: 18px; bottom: 18px; width: 60px; height: 60px; z-index: 60;
+    border-radius: 50%; cursor: pointer; opacity: 0; pointer-events: none;
+    transform: scale(.85); transition: opacity .35s ease, transform .35s cubic-bezier(.22,1,.36,1);
+    background: rgba(10, 25, 35, .55); backdrop-filter: blur(4px);
+    border: 1px solid rgba(10, 132, 255, .35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #hudgauge.show { opacity: 1; pointer-events: auto; transform: scale(1); }
+  #hudgauge svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  #hudgauge .g-bg { fill: none; stroke: rgba(10, 132, 255, .18); stroke-width: 3; }
+  #hudgauge .g-val { fill: none; stroke: #0a84ff; stroke-width: 3; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(10,132,255,.8)); }
+  #hudgauge .g-arrow { color: #1d1d1f; font-size: 15px; line-height: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    .drawin .spin-c { animation: none; }
+  }
+
+  /* ===== HUDパーツ増強 ===== */
+  .orbit2 { width: 340px; height: 340px; top: -16px; }
+  .orbit2 .spin-a, .orbit2 .spin-b { transform-origin: 170px 170px; }
+  .orbit2 .spin-c2 { transform-origin: 170px 170px; animation: spin 120s linear infinite reverse; }
+  .orbit-text { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10.5px; letter-spacing: 3.5px; fill: var(--green); opacity: .8; }
+  .hudside {
+    position: absolute; top: 128px; z-index: 1; pointer-events: none;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 10px;
+    color: var(--green); line-height: 1.9; opacity: .9;
+  }
+  .hudside.left { left: -188px; text-align: left; }
+  .hudside.right { right: -188px; text-align: right; }
+  .hudside .hs-title { font-weight: 700; letter-spacing: .14em; border-bottom: 1px solid var(--green); padding-bottom: 2px; margin-bottom: 5px; }
+  .hudside .eq { display: flex; gap: 3px; height: 15px; align-items: flex-end; margin: 5px 0; }
+  .hudside.right .eq { justify-content: flex-end; }
+  .hudside .eq span { width: 4px; height: 100%; background: var(--green2); transform-origin: bottom; animation: eqb 1.15s ease-in-out infinite alternate; box-shadow: 0 0 5px rgba(10,132,255,.6); }
+  .hudside .eq span:nth-child(2) { animation-duration: .9s; animation-delay: .12s; }
+  .hudside .eq span:nth-child(3) { animation-duration: 1.35s; animation-delay: .05s; }
+  .hudside .eq span:nth-child(4) { animation-duration: .8s; animation-delay: .22s; }
+  .hudside .eq span:nth-child(5) { animation-duration: 1.25s; animation-delay: .3s; }
+  .hudside .eq span:nth-child(6) { animation-duration: .95s; animation-delay: .08s; }
+  .hudside .eq span:nth-child(7) { animation-duration: 1.45s; animation-delay: .18s; }
+  .hudside .eq span:nth-child(8) { animation-duration: .85s; animation-delay: .26s; }
+  @keyframes eqb { from { transform: scaleY(.18); } to { transform: scaleY(1); } }
+  @media (max-width: 1120px) { .hudside { display: none; } }
+  .hudstrip { margin-top: 20px; opacity: .95; }
+  .hudstrip svg { display: block; width: 100%; height: auto; }
+  .hudstrip .needle { stroke: #f59e0b; stroke-width: 2.5; stroke-linecap: round; transform-origin: 60px 40px; animation: swing 5s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px rgba(245,158,11,.7)); }
+  @keyframes swing { from { transform: rotate(-42deg); } to { transform: rotate(48deg); } }
+  .hudstrip .wave { stroke-dasharray: 7 5; animation: waveflow 1.6s linear infinite; }
+  @keyframes waveflow { to { stroke-dashoffset: -24; } }
+  .hudstrip .sweep { transform-origin: 566px 40px; animation: spin 6s linear infinite; }
+  .strip-label { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 8.5px; letter-spacing: 2.5px; fill: var(--green); }
+  @media (prefers-reduced-motion: reduce) {
+    .orbit2 .spin-c2, .hudside .eq span, .hudstrip .needle, .hudstrip .wave, .hudstrip .sweep { animation: none; }
+  }
+
+  .backbar { max-width: 960px; margin: 0 auto; padding: 10px 20px 0; }
+  .backbar a { color: #0a84ff; text-decoration: none; font-size: 14px; }
+  .backbar a:hover { text-decoration: underline; }
+</style>
+
+<style>
+/* ===== サイトテーマ（白基調・システムカラー） ===== */
+:root {
+  color-scheme: light;
+  --ink: #1d1d1f; --sub: #6e6e73; --meta: #86868b; --faint: #aeaeb2;
+  --card: #ffffff; --line: #d2d2d7; --rowline: #e5e5ea;
+  --guide: #e5e5ea; --green: #0a84ff; --green2: #3395ff; --link: #0066cc;
+  --bg1: #f5f5f7; --bg2: #ffffff;
+  --grid: rgba(29, 29, 31, .04);
+  --shadow: 0 10px 34px rgba(29, 29, 31, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light;
+    --ink: #1d1d1f; --sub: #6e6e73; --meta: #86868b; --faint: #aeaeb2;
+    --card: #ffffff; --line: #d2d2d7; --rowline: #e5e5ea;
+    --guide: #e5e5ea; --green: #0a84ff; --green2: #3395ff; --link: #0066cc;
+    --bg1: #f5f5f7; --bg2: #ffffff;
+    --grid: rgba(29, 29, 31, .04);
+    --shadow: 0 10px 34px rgba(29, 29, 31, .08);
+  }
+}
+::selection { background: rgba(10, 132, 255, .18); }
+#hudbar { background: #0a84ff; box-shadow: none; }
+header::after { display: none; }
+body::after { display: none; }
+h1 { text-shadow: none; }
+.orbit { filter: none; }
+.btn { background: #0a84ff; box-shadow: 0 6px 18px rgba(10, 132, 255, .22); animation: none; }
+.btn::before { display: none; }
+.btnwrap::after { display: none; }
+.btn:hover { box-shadow: 0 10px 24px rgba(10, 132, 255, .28); }
+.btn.sub { background: #e5e5ea; color: #1d1d1f; box-shadow: 0 4px 14px rgba(29, 29, 31, .12); }
+.chip::before { background: #34c759; box-shadow: none; }
+.tree::after { display: none; }
+.intro-video::before { opacity: .55; }
+.acc.open > .acc-head::before { box-shadow: 0 0 0 4px rgba(10, 132, 255, .14); }
+#hudgauge { background: rgba(255, 255, 255, .88); border-color: #d2d2d7; }
+#hudgauge .g-bg { stroke: #e5e5ea; }
+#hudgauge .g-val { stroke: #0a84ff; filter: none; }
+#hudgauge .g-arrow { color: #1d1d1f; }
+.bgfx .b1 { background: #d3e7ff; }
+.bgfx .b2 { background: #e8e8ed; }
+.bgfx .b3 { background: #d3e7ff; }
+.bgfx span { opacity: .55; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bgfx" aria-hidden="true"><span class="b1"></span><span class="b2"></span><span class="b3"></span></div>
+  <nav class="langbar" aria-label="Language">
+    <button type="button" id="lang-ja">日本語</button>
+    <button type="button" id="lang-en">English</button>
+  </nav>
+
+  <div id="content-ja">
+  <p class="backbar"><a href="index.html">← アプリ一覧へ戻る</a></p>
+  <header>
+    <svg width="88" height="88" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 7a17 17 0 1 1-12 4.9" stroke="#0a84ff" stroke-width="3.4" stroke-linecap="round"/><path d="M11 5v7h7" stroke="#0a84ff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="29" y="27" width="13" height="13" rx="2.5" stroke="#ff453a" stroke-width="3"/><circle cx="24" cy="24" r="2.6" fill="#1d1d1f"/><path d="M24 15v9l6.5 4" stroke="#1d1d1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>History Recorder（ヒストリー レコーダー）</h1>
+    <p class="tagline">PCで操作した履歴を記録して、あとから見返せる道具。<br>
+    コピー・貼り付け・クリック・アプリの切り替えを、時刻ごとのツリーで表示します。</p>
+    <p class="definition">本ツールは、PCで作業した人が「さっき何をコピーしたか」「どの画面で何を押したか」をあとから確かめたい場合に使い、操作の履歴を時刻 → アプリ → 操作 → 詳細のツリーで見返せるようにするものです。</p>
+    <div class="chips"><span class="chip">無料</span><span class="chip">Windows版</span><span class="chip">Mac版は開発中</span><span class="chip">登録不要</span></div>
+  </header>
+
+  <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><g class="spin-c"><circle class="dashring" cx="160" cy="14" r="11.5"/></g><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
+
+  <div class="tree">
+    <section class="acc open">
+      <button type="button" class="acc-head" aria-expanded="true">⬇ ダウンロード（無料）<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner download">
+        <div class="dl-btns">
+          <a class="btn" id="dl-primary-ja" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Windows版 正式版（準備中）</a>
+          <button type="button" class="btn btn-beta beta-top" data-beta-open>β版 v0.1.0（Windows）をダウンロード</button>
+        </div>
+        <p class="meta" id="dl-note-ja">正式版は準備中です。まずβ版（試験版）の v0.1.0 から公開しました。</p>
+        <p>
+          他のバージョン：
+          <a href="https://github.com/mariok0413-lang/history-recorder/releases">GitHubのリリース一覧（History Recorder）</a>
+        </p>
+        <p class="meta">※ Windows版は初回起動時に青い画面「WindowsによってPCが保護されました」が出ることがあります。その場合は<strong>「詳細情報」→「実行」</strong>で起動できます。</p>
+        <p class="meta">ダウンロード総数：<strong id="dl-total-ja">集計中…</strong> 回</p>
+      </div></div>
+    </section>
+
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">🕘 記録できるもの<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <ul>
+          <li>コピー（テキストは内容、ファイルは名前と保存場所）</li>
+          <li>貼り付け</li>
+          <li>クリック（ボタン名が取れるアプリではボタン名。取れないアプリでは、クリックした場所の画面写真に赤い四角のターゲットを付けた画像）</li>
+          <li>アプリ・ウィンドウの切り替え</li>
+        </ul>
+        <p>まだ記録できないもの：ファイルの開閉・保存（今後追加予定です）</p>
+      </div></div>
+    </section>
+
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">🔒 記録の保存とプライバシー<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <ul>
+          <li>記録は自分のPCの中（%AppData%\HistoryRecorder）にだけ保存されます。外部に送信されることはありません</li>
+          <li>パスワード管理アプリからのコピーは記録しません</li>
+          <li>記録は画面のボタンでいつでも止められます</li>
+        </ul>
+      </div></div>
+    </section>
+
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">📢 お知らせ・変更履歴<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <p>バージョンごとの変更内容を、新しい順に掲載しています。</p>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.1.0 β（2026年12月27日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>初めての公開β版です（Windows版）</li>
+              <li>記録できるもの：コピー・貼り付け・クリック・アプリの切り替え</li>
+              <li>起動時にウィンドウの中身が表示されない場合がある問題を直した版です</li>
+            </ul>
+          </div></div>
+        </section>
+      </div></div>
+    </section>
+  </div>
+  <footer>History Recorder v0.1.0 β（Windows）</footer>
+  </div>
+
+  <div id="content-en" hidden>
+  <p class="backbar"><a href="index.html">← Back to the app list</a></p>
+  <header>
+    <svg width="88" height="88" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 7a17 17 0 1 1-12 4.9" stroke="#0a84ff" stroke-width="3.4" stroke-linecap="round"/><path d="M11 5v7h7" stroke="#0a84ff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="29" y="27" width="13" height="13" rx="2.5" stroke="#ff453a" stroke-width="3"/><circle cx="24" cy="24" r="2.6" fill="#1d1d1f"/><path d="M24 15v9l6.5 4" stroke="#1d1d1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>History Recorder</h1>
+    <p class="tagline">A tool that records what you do on your PC so you can look back at it later.<br>
+    Copies, pastes, clicks and app switches, shown as a tree by time.</p>
+    <p class="definition">History Recorder is for anyone who wants to check afterwards what they copied, or which button they pressed on which screen: it shows your activity as a tree of time, then app, then action, then details.</p>
+    <div class="chips"><span class="chip">Free</span><span class="chip">Windows</span><span class="chip">Mac version in development</span><span class="chip">No sign-up</span></div>
+  </header>
+
+  <div class="drawin" aria-hidden="true"><svg viewBox="0 0 320 28" width="320" height="28"><line x1="10" y1="14" x2="128" y2="14"/><g class="spin-c"><circle class="dashring" cx="160" cy="14" r="11.5"/></g><circle cx="160" cy="14" r="7"/><line x1="192" y1="14" x2="310" y2="14"/></svg></div>
+
+  <div class="tree">
+    <section class="acc open">
+      <button type="button" class="acc-head" aria-expanded="true">⬇ Download (free)<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner download">
+        <div class="dl-btns">
+          <a class="btn" id="dl-primary-en" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Stable for Windows (coming soon)</a>
+          <button type="button" class="btn btn-beta beta-top" data-beta-open>Download the beta v0.1.0 (Windows)</button>
+        </div>
+        <p class="meta" id="dl-note-en">There is no stable release yet. The first release is the beta, v0.1.0.</p>
+        <p>
+          Other versions:
+          <a href="https://github.com/mariok0413-lang/history-recorder/releases">GitHub releases (History Recorder)</a>
+        </p>
+        <p class="meta">Note: Windows may show a blue "Windows protected your PC" screen the first time you run it. Choose <strong>"More info" then "Run anyway"</strong> to start it.</p>
+        <p class="meta">Total downloads: <strong id="dl-total-en">counting…</strong></p>
+      </div></div>
+    </section>
+
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">🕘 What it records<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <ul>
+          <li>Copies (the text itself, or file names and paths for files)</li>
+          <li>Pastes</li>
+          <li>Clicks (the button name when the app provides it; otherwise a screenshot of the clicked spot with a red target square)</li>
+          <li>App and window switches</li>
+        </ul>
+        <p>Not recorded yet: opening and saving files (planned).</p>
+      </div></div>
+    </section>
+
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">🔒 Storage and privacy<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <ul>
+          <li>Records are stored only on your own PC (%AppData%\HistoryRecorder). Nothing is sent anywhere</li>
+          <li>Copies from password manager apps are never recorded</li>
+          <li>You can stop recording at any time with the button in the window</li>
+        </ul>
+      </div></div>
+    </section>
+
+    <section class="acc">
+      <button type="button" class="acc-head" aria-expanded="false">📢 News &amp; changelog<span class="chev">▾</span></button>
+      <div class="acc-panel"><div class="acc-inner">
+        <p>Changes in each version, newest first.</p>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.1.0 Beta (Dec 27, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>First public beta (Windows)</li>
+              <li>Records copies, pastes, clicks and app switches</li>
+              <li>Includes a fix for the window sometimes starting with no visible content</li>
+            </ul>
+          </div></div>
+        </section>
+      </div></div>
+    </section>
+  </div>
+  <footer>History Recorder v0.1.0 Beta (Windows)</footer>
+  </div>
+
+</main>
+<script>
+  // 言語切り替え：StowBoardのページと選択を共有する（同じ保存キー）
+  (() => {
+    const TITLES = {
+      ja: 'History Recorder | PCの操作履歴を記録して見返せる道具',
+      en: 'History Recorder | Look back at what you did on your PC'
+    };
+    const apply = (lang) => {
+      document.getElementById('content-ja').hidden = lang !== 'ja';
+      document.getElementById('content-en').hidden = lang !== 'en';
+      document.getElementById('lang-ja').classList.toggle('active', lang === 'ja');
+      document.getElementById('lang-en').classList.toggle('active', lang === 'en');
+      document.documentElement.lang = lang;
+      document.title = TITLES[lang];
+      try { localStorage.setItem('tray-launcher-lang', lang); } catch (e) {}
+    };
+    let initial = null;
+    try { initial = localStorage.getItem('tray-launcher-lang'); } catch (e) {}
+    if (initial !== 'ja' && initial !== 'en') {
+      initial = (navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en';
+    }
+    document.getElementById('lang-ja').addEventListener('click', () => apply('ja'));
+    document.getElementById('lang-en').addEventListener('click', () => apply('en'));
+    apply(initial);
+  })();
+
+  // 階層ツリーのアコーディオン開閉（その場で展開し、画面は移動しない）
+  document.querySelectorAll('.acc-head, .subacc-head').forEach((head) => {
+    head.addEventListener('click', () => {
+      const box = head.parentElement;
+      const open = box.classList.toggle('open');
+      head.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  });
+
+  // ダウンロード総数（このアプリのリポジトリの合計）
+  fetch('https://api.github.com/repos/mariok0413-lang/history-recorder/releases?per_page=30')
+    .then(r => r.json())
+    .then(releases => {
+      let total = 0;
+      releases.forEach(rel => (rel.assets || []).forEach(a => { total += a.download_count || 0; }));
+      document.getElementById('dl-total-ja').textContent = total.toLocaleString('ja-JP');
+      document.getElementById('dl-total-en').textContent = total.toLocaleString('en-US');
+    })
+    .catch(() => {
+      document.getElementById('dl-total-ja').textContent = '―';
+      document.getElementById('dl-total-en').textContent = '―';
+    });
+</script>
+<script>
+  // スクロールでふわっと表示する
+  (function () {
+    if (!('IntersectionObserver' in window)) return;
+    var targets = document.querySelectorAll('.intro-video, .tree .acc, footer');
+    targets.forEach(function (el) { el.classList.add('reveal'); });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.1 });
+    targets.forEach(function (el) { io.observe(el); });
+    var bg = document.querySelector('.bgfx');
+    if (bg && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      var ticking = false;
+      window.addEventListener('scroll', function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          bg.style.transform = 'translateY(' + (window.scrollY * -0.06) + 'px)';
+          ticking = false;
+        });
+      }, { passive: true });
+    }
+  })();
+</script>
+<script>
+  // テキストアニメーション＆シェイプの描画イン＆数字カウントアップ
+  (function () {
+    var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // タイトルを1文字ずつ
+    document.querySelectorAll('header h1').forEach(function (h) {
+      var text = h.textContent;
+      h.textContent = '';
+      h.setAttribute('aria-label', text);
+      Array.prototype.forEach.call(text, function (ch, i) {
+        var s = document.createElement('span');
+        s.className = 'char';
+        s.style.animationDelay = (i * 45) + 'ms';
+        s.textContent = (ch === ' ') ? '\u00A0' : ch;
+        h.appendChild(s);
+      });
+    });
+    // HUDダイヤルの目盛りを生成
+    document.querySelectorAll('.ticks').forEach(function (g) {
+      var NS = 'http://www.w3.org/2000/svg';
+      for (var i = 0; i < 60; i++) {
+        var big = i % 5 === 0;
+        var line = document.createElementNS(NS, 'line');
+        var a = (i * 6) * Math.PI / 180;
+        var r1 = big ? 138 : 143, r2 = 150;
+        line.setAttribute('x1', 170 + r1 * Math.sin(a));
+        line.setAttribute('y1', 170 - r1 * Math.cos(a));
+        line.setAttribute('x2', 170 + r2 * Math.sin(a));
+        line.setAttribute('y2', 170 - r2 * Math.cos(a));
+        line.setAttribute('stroke', '#86868b');
+        line.setAttribute('stroke-width', big ? 2.2 : 1.1);
+        line.setAttribute('opacity', big ? '.85' : '.45');
+        g.appendChild(line);
+      }
+    });
+    // 区切りシェイプをスクロールで描く
+    if ('IntersectionObserver' in window) {
+      var io2 = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) { e.target.classList.add('in'); io2.unobserve(e.target); }
+        });
+      }, { threshold: 0.4 });
+      document.querySelectorAll('.drawin').forEach(function (el) { io2.observe(el); });
+    } else {
+      document.querySelectorAll('.drawin').forEach(function (el) { el.classList.add('in'); });
+    }
+    // ダウンロード総数のカウントアップ
+    function countUp(el, locale) {
+      if (!el || el.dataset.counted || reduced) return;
+      var raw = el.textContent.replace(/[^0-9]/g, '');
+      if (!raw) return;
+      var target = parseInt(raw, 10);
+      if (!target) return;
+      el.dataset.counted = '1';
+      var start = null, dur = 1200;
+      function step(ts) {
+        if (!start) start = ts;
+        var p = Math.min((ts - start) / dur, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(target * eased).toLocaleString(locale);
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    [['dl-total-ja', 'ja-JP'], ['dl-total-en', 'en-US']].forEach(function (pair) {
+      var el = document.getElementById(pair[0]);
+      if (!el) return;
+      var mo = new MutationObserver(function () { countUp(el, pair[1]); });
+      mo.observe(el, { childList: true, characterData: true, subtree: true });
+    });
+  })();
+</script>
+<script>
+  // ボタンをHUDフレーム用のラッパーで包む
+  (function () {
+    var gauge = document.createElement('div');
+    gauge.id = 'hudgauge';
+    gauge.setAttribute('role', 'button');
+    gauge.setAttribute('aria-label', 'Back to top');
+    gauge.innerHTML = '<svg viewBox="0 0 60 60"><circle class="g-bg" cx="30" cy="30" r="26"/><circle class="g-val" cx="30" cy="30" r="26"/></svg><span class="g-arrow">\u25B2</span>';
+    document.body.appendChild(gauge);
+    var gval = gauge.querySelector('.g-val');
+    var CIRC = 2 * Math.PI * 26;
+    gval.style.strokeDasharray = CIRC;
+    gval.style.strokeDashoffset = CIRC;
+    gauge.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    var gticking = false;
+    window.addEventListener('scroll', function () {
+      if (gticking) return;
+      gticking = true;
+      requestAnimationFrame(function () {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var p = max > 0 ? window.scrollY / max : 0;
+        gval.style.strokeDashoffset = CIRC * (1 - p);
+        gauge.classList.toggle('show', window.scrollY > 300);
+        gticking = false;
+      });
+    }, { passive: true });
+    var bar = document.createElement('div');
+    bar.id = 'hudbar';
+    document.body.appendChild(bar);
+    var bticking = false;
+    window.addEventListener('scroll', function () {
+      if (bticking) return;
+      bticking = true;
+      requestAnimationFrame(function () {
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+        bticking = false;
+      });
+    }, { passive: true });
+    document.querySelectorAll('.btn').forEach(function (btn) {
+      var wrap = document.createElement('span');
+      wrap.className = 'btnwrap';
+      btn.parentNode.insertBefore(wrap, btn);
+      wrap.appendChild(btn);
+    });
+  })();
+</script>
+<div class="beta-modal" id="beta-modal" role="dialog" aria-modal="true">
+  <div class="beta-backdrop" data-beta-close></div>
+  <div class="beta-box">
+    <div id="beta-modal-ja">
+      <h2>β版（試験版）のダウンロード</h2>
+      <p>これはβ版（試験版）です。開発途中のバージョンのため、動作が不安定だったり、思いがけない不具合が出ることがあります。ご利用は自己責任でお願いします。</p>
+      <p class="beta-error" data-beta-error hidden>最新版の情報を取得できませんでした。お手数ですが、ページを再読み込みしてからもう一度お試しください。<br><a href="https://github.com/mariok0413-lang/history-recorder/releases" target="_blank" rel="noopener">GitHubのリリース一覧からダウンロードする</a></p>
+      <div class="beta-actions">
+        <button type="button" class="beta-agree" data-beta-agree>同意</button>
+        <button type="button" class="beta-decline" data-beta-close>拒否</button>
+      </div>
+    </div>
+    <div id="beta-modal-en" hidden>
+      <h2>Beta (prerelease) download</h2>
+      <p>This is a beta (prerelease) build. It is still under development, so it may be unstable or contain unexpected issues. Please use it at your own risk.</p>
+      <p class="beta-error" data-beta-error hidden>Could not fetch the latest release information, so the download was stopped. Please reload this page and try again.<br><a href="https://github.com/mariok0413-lang/history-recorder/releases" target="_blank" rel="noopener">Or download from the GitHub releases page</a></p>
+      <div class="beta-actions">
+        <button type="button" class="beta-agree" data-beta-agree>Agree</button>
+        <button type="button" class="beta-decline" data-beta-close>Decline</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  // β版ダウンロードの確認モーダル（「同意」でのみダウンロードを開始する）
+  (function () {
+    // ダウンロード先は固定URLを持たず、GitHub API で最新版を取得して
+    // 決める。取得に失敗した場合は、古いバージョンを黙って落とさない
+    // ようにする（β版はモーダル内に案内を表示、正式版はリリース一覧
+    // ページへ誘導）。固定の古いURLへのフォールバックはしない。
+    var RELEASES_URL = 'https://github.com/mariok0413-lang/history-recorder/releases';
+    var BETA_URL = null;   // 取得できたら最新のプレリリースの Setup URL
+    var STABLE_URL = null; // 取得できたら最新の正式リリースの Setup URL
+    var modal = document.getElementById('beta-modal');
+    if (!modal) return;
+    var jaBox = document.getElementById('beta-modal-ja');
+    var enBox = document.getElementById('beta-modal-en');
+    function showBetaError() {
+      modal.querySelectorAll('[data-beta-error]').forEach(function (el) { el.hidden = false; });
+    }
+    function hideBetaError() {
+      modal.querySelectorAll('[data-beta-error]').forEach(function (el) { el.hidden = true; });
+    }
+    function openModal() {
+      var enContent = document.getElementById('content-en');
+      var enActive = enContent && !enContent.hidden;
+      jaBox.hidden = !!enActive;
+      enBox.hidden = !enActive;
+      hideBetaError();
+      modal.classList.add('open');
+    }
+    function closeModal() { modal.classList.remove('open'); }
+    document.querySelectorAll('[data-beta-open]').forEach(function (b) {
+      b.addEventListener('click', openModal);
+    });
+    modal.querySelectorAll('[data-beta-close]').forEach(function (b) {
+      b.addEventListener('click', closeModal);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // GitHub APIから最新のWindows系リリース（タグが v で始まるもの）を
+    // 取得し、β版（プレリリース）と正式版のダウンロード先と版数表示を
+    // 差し替える。実行中の取得があればその Promise を返す（再試行は
+    // 前回の取得が終わってから呼ばれる場合のみ新規に開始する）。
+    var resolving = null;
+    function resolveDownloads() {
+      if (!window.fetch) return Promise.resolve();
+      if (resolving) return resolving;
+      resolving = fetch('https://api.github.com/repos/mariok0413-lang/history-recorder/releases?per_page=30')
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (list) {
+          resolving = null;
+          if (!list) return;
+          var best = null;
+          list.forEach(function (rel) {
+            if (!rel.prerelease || !rel.tag_name) return;
+            var tag = rel.tag_name;
+            if (tag.charAt(0) !== 'v' || tag.indexOf('swift-') === 0) return;
+            var asset = null;
+            (rel.assets || []).forEach(function (a) {
+              if (a.name === 'HistoryRecorder.exe') asset = a;
+            });
+            if (!asset) return;
+            var ver = tag.slice(1).split('.').map(function (n) { return parseInt(n, 10) || 0; });
+            var newer = !best;
+            if (best) {
+              for (var i = 0; i < 3; i++) {
+                if (ver[i] > best.ver[i]) { newer = true; break; }
+                if (ver[i] < best.ver[i]) break;
+              }
+            }
+            if (newer) best = { ver: ver, tag: tag, url: asset.browser_download_url };
+          });
+          if (best) {
+            BETA_URL = best.url;
+            document.querySelectorAll('[data-beta-open]').forEach(function (b) {
+              b.textContent = b.textContent.replace(/v\d+\.\d+\.\d+/, best.tag);
+            });
+          }
+          // 正式版も同様に、最新のWindows系正式リリース（プレリリースで
+          // ない v 系タグ）を取得して正式版ボタンを差し替える。
+          var stable = null;
+          list.forEach(function (rel) {
+            if (rel.prerelease || rel.draft || !rel.tag_name) return;
+            var tag = rel.tag_name;
+            if (tag.charAt(0) !== 'v' || tag.indexOf('swift-') === 0) return;
+            var asset = null;
+            (rel.assets || []).forEach(function (a) {
+              if (a.name === 'HistoryRecorder.exe') asset = a;
+            });
+            if (!asset) return;
+            var ver = tag.slice(1).split('.').map(function (n) { return parseInt(n, 10) || 0; });
+            var newer = !stable;
+            if (stable) {
+              for (var i = 0; i < 3; i++) {
+                if (ver[i] > stable.ver[i]) { newer = true; break; }
+                if (ver[i] < stable.ver[i]) break;
+              }
+            }
+            if (newer) stable = { ver: ver, tag: tag, url: asset.browser_download_url };
+          });
+          if (stable) {
+            STABLE_URL = stable.url;
+            var isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent || '');
+            document.querySelectorAll('[data-stable-link]').forEach(function (b) {
+              // Mac表示ではトップのメインボタンをMac用ダウンロードに
+              // 切り替える処理が別にあるため、そちらを優先する。
+              if (isMac && (b.id === 'dl-primary-ja' || b.id === 'dl-primary-en')) return;
+              b.href = STABLE_URL;
+              if (b.hasAttribute('data-stable-label')) {
+                b.textContent = b.textContent.replace(/v\d+\.\d+\.\d+/, stable.tag);
+              }
+            });
+          }
+        })
+        .catch(function () { resolving = null; /* 失敗時は URL を null のままにし、旧版を落とさない */ });
+      return resolving;
+    }
+
+    // β版：「同意」されたら、取得済みの最新プレリリースをダウンロード
+    // する。まだ取得できていなければ取得の完了を待ち、それでも取得
+    // できなければモーダル内に案内を表示してダウンロードを止める。
+    var betaBusy = false;
+    modal.querySelectorAll('[data-beta-agree]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (BETA_URL) { closeModal(); window.location.href = BETA_URL; return; }
+        if (betaBusy) return;
+        betaBusy = true;
+        resolveDownloads().then(function () {
+          betaBusy = false;
+          if (BETA_URL) { closeModal(); window.location.href = BETA_URL; }
+          else showBetaError();
+        });
+      });
+    });
+
+    // 正式版：クリックを横取りし、取得済みの最新正式リリースへ進む。
+    // 取得できなかった場合はリリース一覧ページへ誘導する（古い固定
+    // URLの Setup はダウンロードさせない）。静的な href 自体も
+    // リリース一覧ページを指している。
+    var stableBusy = false;
+    document.querySelectorAll('[data-stable-link]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        var isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent || '');
+        // Mac表示でトップのメインボタンがMac用ダウンロードに切り替
+        // わっている場合は、そちらのリンク動作を優先する。
+        if (isMac && (b.id === 'dl-primary-ja' || b.id === 'dl-primary-en')) return;
+        e.preventDefault();
+        if (STABLE_URL) { window.location.href = STABLE_URL; return; }
+        if (stableBusy) return;
+        stableBusy = true;
+        resolveDownloads().then(function () {
+          stableBusy = false;
+          window.location.href = STABLE_URL || RELEASES_URL;
+        });
+      });
+    });
+
+    resolveDownloads();
+  })();
+</script>
+</body>
+</html>
