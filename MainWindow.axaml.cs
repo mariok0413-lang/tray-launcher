@@ -411,11 +411,12 @@ public partial class MainWindow : Window
 
     // ---------- tree view (trial) ----------
 
-    // The tree view shows one wide list on the left: everything
-    // under the selected root, folders and files at every level,
-    // indented by depth and joined by guide lines. The root list
-    // sits on the right, mirroring the column layout (the panel
-    // hugs the right edge of the screen). There is no expanding
+    // The tree view shows the root list on the left and one wide
+    // list on the right: everything under the selected root,
+    // folders and files at every level, indented by depth and
+    // joined by guide lines. (v0.6.31 shipped with the sides the
+    // other way round; the owner tried it and asked to swap them
+    // in v0.6.32.) There is no expanding
     // or collapsing; the panel size stays fixed and the list
     // scrolls. Enumeration runs off the UI thread with caps so a
     // whole drive cannot freeze or flood the panel.
@@ -463,15 +464,15 @@ public partial class MainWindow : Window
             HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             Height = 380,
         };
+        columns.Children.Add(MakeRootColumn(true));
         columns.Children.Add(new Border
         {
             Child = vscroll,
             Width = 330,
             Background = ColumnBrush,
             BorderBrush = BorderBrush,
-            BorderThickness = new Thickness(0, 0, 1, 0),
+            BorderThickness = new Thickness(1, 0, 0, 0),
         });
-        columns.Children.Add(MakeRootColumn(true));
 
         _hscroll = new ScrollViewer
         {
