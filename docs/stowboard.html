@@ -97,6 +97,10 @@
     background: linear-gradient(180deg, #0e7490, #d2d2d7);
     box-shadow: 0 8px 20px rgba(29, 29, 31, .35);
   }
+  .btn.btn-small { min-height: 38px; padding: 6px 14px; font-size: .9rem; }
+  .dl-btns.beta-under { flex-direction: column; align-items: center; }
+  .dl-btns.beta-under [data-stable-link] { order: 1; width: 100%; max-width: 350px; }
+  .dl-btns.beta-under [data-beta-open] { order: 2; }
 
   /* β版ダウンロードの確認モーダル（HUD風） */
   .beta-modal { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
@@ -2278,6 +2282,28 @@ h1 { text-shadow: none; }
                 b.textContent = b.textContent.replace(/v\d+\.\d+\.\d+/, stable.tag);
               }
             });
+            // β版ボタンは、正式版より新しいβ版がある時だけ正式版の
+            // 下に小さく表示し、なければ自動で隠す（くろの伝言、
+            // 2026-12-29）。同意確認の画面はそのまま残す。
+            var betaNewer = false;
+            if (best) {
+              for (var j = 0; j < 3; j++) {
+                if (best.ver[j] > stable.ver[j]) { betaNewer = true; break; }
+                if (best.ver[j] < stable.ver[j]) break;
+              }
+            }
+            document.querySelectorAll('[data-beta-open]').forEach(function (b) {
+              if (betaNewer) b.classList.add('btn-small');
+              else b.style.display = 'none';
+            });
+            if (betaNewer) {
+              document.querySelectorAll('.dl-btns').forEach(function (c) { c.classList.add('beta-under'); });
+            } else if (!isMac) {
+              var noteJaSb = document.getElementById('dl-note-ja');
+              if (noteJaSb) noteJaSb.textContent = noteJaSb.textContent.replace(/v\d+\.\d+\.\d+/, stable.tag).replace(/。.*$/, '。');
+              var noteEnSb = document.getElementById('dl-note-en');
+              if (noteEnSb) noteEnSb.textContent = 'The stable ' + stable.tag + ' build is now available.';
+            }
           }
         })
         .catch(function () { resolving = null; /* 失敗時は URL を null のままにし、旧版を落とさない */ });
