@@ -40,6 +40,7 @@ h2{font-size:clamp(25px,2.8vw,34px);line-height:1.3;margin-bottom:26px;word-brea
 .btn.btn-small{min-height:38px;padding:7px 16px;font-size:14px}
 .dl.has-stable{flex-direction:column;align-items:flex-start}
 .dl.has-stable [data-stable-link]{order:1}
+.dl.has-stable [data-mac-link]{order:1}
 .dl.has-stable [data-beta-open]{order:2}
 .win{background:#fff;border-radius:16px;box-shadow:0 0 0 1px #0a2a4a14,0 26px 60px #0a3a7026;overflow:hidden}
 .bar{display:flex;align-items:center;gap:7px;padding:12px 16px;background:var(--soft);font-size:13px;color:var(--sub)}
@@ -115,6 +116,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <div class="dl">
         <button type="button" class="btn" data-beta-open>β版 v0.1.0（Windows）をダウンロード</button>
         <a class="btn quiet" id="dl-primary-ja" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Windows版 正式版（準備中）</a>
+        <a class="btn" data-mac-link href="https://github.com/mariok0413-lang/history-recorder/releases" hidden>Mac版をダウンロード</a>
       </div>
       <p class="small" id="dl-note-ja">無料・登録不要。正式版は準備中で、まずβ版（試験版）を公開しています。Mac版は開発中です。</p>
     </div>
@@ -174,11 +176,15 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
     <div>
       <h2>ダウンロードと起動</h2>
       <ol class="steps">
-        <li><p>「β版をダウンロード」を押し、確認の画面で「同意」を選びます。</p></li>
+        <li><p data-step-first>「β版をダウンロード」を押し、確認の画面で「同意」を選びます。</p></li>
         <li><p>ダウンロードした HistoryRecorder.exe を開きます。</p></li>
         <li><p>青い画面「WindowsによってPCが保護されました」が出たら、<strong>「詳細情報」→「実行」</strong>で起動できます。</p></li>
       </ol>
-      <button type="button" class="btn" data-beta-open>β版 v0.1.0（Windows）をダウンロード</button>
+      <div class="dl">
+        <button type="button" class="btn" data-beta-open>β版 v0.1.0（Windows）をダウンロード</button>
+        <a class="btn quiet" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Windows版 正式版（準備中）</a>
+        <a class="btn" data-mac-link href="https://github.com/mariok0413-lang/history-recorder/releases" hidden>Mac版をダウンロード</a>
+      </div>
       <p class="small">ダウンロード総数：<strong id="dl-total-ja">集計中…</strong> 回<br><a href="https://github.com/mariok0413-lang/history-recorder/releases">他のバージョン（GitHubのリリース一覧）</a></p>
     </div>
     <div class="log">
@@ -208,6 +214,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <div class="dl">
         <button type="button" class="btn" data-beta-open>Download the beta v0.1.0 (Windows)</button>
         <a class="btn quiet" id="dl-primary-en" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Stable for Windows (coming soon)</a>
+        <a class="btn" data-mac-link href="https://github.com/mariok0413-lang/history-recorder/releases" hidden>Download for Mac</a>
       </div>
       <p class="small" id="dl-note-en">Free, no sign-up. There is no stable release yet; the first release is the beta. A Mac version is in development.</p>
     </div>
@@ -267,11 +274,15 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
     <div>
       <h2>Download and start</h2>
       <ol class="steps">
-        <li><p>Select "Download the beta", then "Agree" on the confirmation screen.</p></li>
+        <li><p data-step-first>Select "Download the beta", then "Agree" on the confirmation screen.</p></li>
         <li><p>Open the downloaded HistoryRecorder.exe.</p></li>
         <li><p>If Windows shows a blue "Windows protected your PC" screen, choose <strong>"More info" then "Run anyway"</strong>.</p></li>
       </ol>
-      <button type="button" class="btn" data-beta-open>Download the beta v0.1.0 (Windows)</button>
+      <div class="dl">
+        <button type="button" class="btn" data-beta-open>Download the beta v0.1.0 (Windows)</button>
+        <a class="btn quiet" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Stable for Windows (coming soon)</a>
+        <a class="btn" data-mac-link href="https://github.com/mariok0413-lang/history-recorder/releases" hidden>Download for Mac</a>
+      </div>
       <p class="small">Total downloads: <strong id="dl-total-en">counting…</strong><br><a href="https://github.com/mariok0413-lang/history-recorder/releases">Other versions (GitHub releases)</a></p>
     </div>
     <div class="log">
@@ -414,6 +425,11 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
     // 差し替える。実行中の取得があればその Promise を返す（再試行は
     // 前回の取得が終わってから呼ばれる場合のみ新規に開始する）。
     var resolving = null;
+    function parseVer(s) { return s.split('.').map(function (n) { return parseInt(n, 10) || 0; }); }
+    function cmpVer(a, b) {
+      for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] - b[i]; }
+      return 0;
+    }
     function resolveDownloads() {
       if (!window.fetch) return Promise.resolve();
       if (resolving) return resolving;
@@ -422,94 +438,100 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         .then(function (list) {
           resolving = null;
           if (!list) return;
-          var best = null;
+          // Windows β（v系タグのプレリリース、HistoryRecorder.exe）
+          // Windows正式版（v系タグ、HistoryRecorder.exe）
+          // Mac正式版（mac-v系タグ、HistoryRecorder-mac-*.zip）
+          // をそれぞれ最新だけ拾う。
+          var winBeta = null, winStable = null, macStable = null;
           list.forEach(function (rel) {
-            if (!rel.prerelease || !rel.tag_name) return;
+            if (rel.draft || !rel.tag_name) return;
             var tag = rel.tag_name;
-            if (tag.charAt(0) !== 'v' || tag.indexOf('swift-') === 0) return;
-            var asset = null;
-            (rel.assets || []).forEach(function (a) {
-              if (a.name === 'HistoryRecorder.exe') asset = a;
-            });
-            if (!asset) return;
-            var ver = tag.slice(1).split('.').map(function (n) { return parseInt(n, 10) || 0; });
-            var newer = !best;
-            if (best) {
-              for (var i = 0; i < 3; i++) {
-                if (ver[i] > best.ver[i]) { newer = true; break; }
-                if (ver[i] < best.ver[i]) break;
-              }
+            var asset = null, ver = null, slot = null;
+            if (tag.indexOf('mac-v') === 0 && !rel.prerelease) {
+              (rel.assets || []).forEach(function (a) { if (a.name.indexOf('HistoryRecorder-mac-') === 0) asset = a; });
+              if (!asset) return;
+              ver = parseVer(tag.slice(5)); slot = 'mac';
+            } else if (tag.charAt(0) === 'v' && tag.indexOf('swift-') !== 0) {
+              (rel.assets || []).forEach(function (a) { if (a.name === 'HistoryRecorder.exe') asset = a; });
+              if (!asset) return;
+              ver = parseVer(tag.slice(1)); slot = rel.prerelease ? 'beta' : 'stable';
+            } else return;
+            var cur = slot === 'mac' ? macStable : (slot === 'beta' ? winBeta : winStable);
+            if (!cur || cmpVer(ver, cur.ver) > 0) {
+              var rec = { ver: ver, tag: tag, url: asset.browser_download_url };
+              if (slot === 'mac') macStable = rec; else if (slot === 'beta') winBeta = rec; else winStable = rec;
             }
-            if (newer) best = { ver: ver, tag: tag, url: asset.browser_download_url };
           });
-          if (best) {
-            BETA_URL = best.url;
+          if (winBeta) {
+            BETA_URL = winBeta.url;
             document.querySelectorAll('[data-beta-open]').forEach(function (b) {
-              b.textContent = b.textContent.replace(/v\d+\.\d+\.\d+/, best.tag);
+              b.textContent = b.textContent.replace(/v\d+\.\d+\.\d+/, winBeta.tag);
             });
           }
-          // 正式版も同様に、最新のWindows系正式リリース（プレリリースで
-          // ない v 系タグ）を取得して正式版ボタンを差し替える。
-          var stable = null;
-          list.forEach(function (rel) {
-            if (rel.prerelease || rel.draft || !rel.tag_name) return;
-            var tag = rel.tag_name;
-            if (tag.charAt(0) !== 'v' || tag.indexOf('swift-') === 0) return;
-            var asset = null;
-            (rel.assets || []).forEach(function (a) {
-              if (a.name === 'HistoryRecorder.exe') asset = a;
-            });
-            if (!asset) return;
-            var ver = tag.slice(1).split('.').map(function (n) { return parseInt(n, 10) || 0; });
-            var newer = !stable;
-            if (stable) {
-              for (var i = 0; i < 3; i++) {
-                if (ver[i] > stable.ver[i]) { newer = true; break; }
-                if (ver[i] < stable.ver[i]) break;
-              }
-            }
-            if (newer) stable = { ver: ver, tag: tag, url: asset.browser_download_url };
-          });
-          if (stable) {
-            STABLE_URL = stable.url;
-            var isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent || '');
-            document.querySelectorAll('[data-stable-link]').forEach(function (b) {
-              // Mac表示ではトップのメインボタンをMac用ダウンロードに
-              // 切り替える処理が別にあるため、そちらを優先する。
-              if (isMac && (b.id === 'dl-primary-ja' || b.id === 'dl-primary-en')) return;
-              b.href = STABLE_URL;
-              if (b.hasAttribute('data-stable-label')) {
-                // 正式版が出たら、正式版ボタンをメインにする（くろの
-                // 伝言、2026-12-29）。版数を含む文言に差し替える。
-                if (b.id === 'dl-primary-en') b.textContent = 'Download the stable ' + stable.tag + ' (Windows)';
-                else b.textContent = '正式版 ' + stable.tag + '（Windows）をダウンロード';
-                b.classList.remove('quiet');
-              }
-            });
-            // β版ボタンは、正式版より新しいβ版がある時だけ下に小さく
-            // 表示し、なければ自動で隠す（くろの伝言、2026-12-29）。
-            // 同意確認の画面はそのまま残す。
-            var betaNewer = false;
-            if (best) {
-              betaNewer = false;
-              for (var j = 0; j < 3; j++) {
-                if (best.ver[j] > stable.ver[j]) { betaNewer = true; break; }
-                if (best.ver[j] < stable.ver[j]) break;
-              }
-            }
-            document.querySelectorAll('.dl').forEach(function (dl) { dl.classList.add('has-stable'); });
-            document.querySelectorAll('[data-beta-open]').forEach(function (b) {
-              if (betaNewer) { b.classList.add('quiet'); b.classList.add('btn-small'); }
-              else b.style.display = 'none';
-            });
-            var noteJa = document.getElementById('dl-note-ja');
-            if (noteJa) noteJa.textContent = '無料・登録不要。正式版 ' + stable.tag + ' を公開しています。' + (betaNewer ? '正式版より新しいβ版は、下の小さなボタンからどうぞ。' : '') + 'Mac版は開発中です。';
-            var noteEn = document.getElementById('dl-note-en');
-            if (noteEn) noteEn.textContent = 'Free, no sign-up. The stable ' + stable.tag + ' is available.' + (betaNewer ? ' A newer beta is available from the small button below the stable button.' : '') + ' A Mac version is in development.';
-          }
+          if (winStable) STABLE_URL = winStable.url;
+          renderDownloads(winBeta, winStable, macStable);
         })
         .catch(function () { resolving = null; /* 失敗時は URL を null のままにし、旧版を落とさない */ });
       return resolving;
+    }
+
+    // ボタンの出し分け（くろの指定、2026-12-29）：
+    // ・Windowsで見た時：正式版がメイン。βは正式版より新しい時だけ
+    //   下に小さく、なければ隠す（従来ルール）。
+    // ・Macで見た時：Mac正式版（mac-v）があればMac版がメインで、
+    //   Windows正式版は下に小さく。Mac正式版がまだない間は、Macでも
+    //   Windows正式版ボタンをそのまま出し、「Mac版は開発中」と添える。
+    // ・下のダウンロード欄も上と同じ切り替えにし、手順の1文目も
+    //   メインのボタンに合わせて変える（日英とも）。
+    function renderDownloads(winBeta, winStable, macStable) {
+      var isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent || '');
+      function langOf(el) { return el.closest('#content-en') ? 'en' : 'ja'; }
+      function setStep(en, jaText, enText) {
+        document.querySelectorAll('[data-step-first]').forEach(function (p) {
+          p.textContent = (p.closest('#content-en') ? enText : jaText);
+        });
+      }
+      var betaNewer = !!(winBeta && winStable && cmpVer(winBeta.ver, winStable.ver) > 0);
+      if (isMac && macStable) {
+        document.querySelectorAll('[data-mac-link]').forEach(function (b) {
+          b.hidden = false; b.href = macStable.url; b.style.order = '1';
+          b.classList.remove('quiet'); b.classList.remove('btn-small');
+          b.textContent = langOf(b) === 'en' ? 'Download the stable ' + macStable.tag + ' (Mac)' : '正式版 ' + macStable.tag + '（Mac）をダウンロード';
+        });
+        document.querySelectorAll('[data-stable-link]').forEach(function (b) {
+          if (!winStable) { b.style.display = 'none'; return; }
+          b.href = winStable.url; b.style.order = '2';
+          b.classList.add('quiet'); b.classList.add('btn-small');
+          if (b.hasAttribute('data-stable-label')) b.textContent = langOf(b) === 'en' ? 'Windows stable ' + winStable.tag : 'Windows版 正式版 ' + winStable.tag;
+        });
+        document.querySelectorAll('[data-beta-open]').forEach(function (b) { b.style.display = 'none'; });
+        document.querySelectorAll('.dl').forEach(function (dl) { dl.classList.add('has-stable'); });
+        var nJa = document.getElementById('dl-note-ja');
+        if (nJa) nJa.textContent = '無料・登録不要。Mac版の正式版 ' + macStable.tag + ' を公開しています。Windows版は下の小さなボタンからどうぞ。';
+        var nEn = document.getElementById('dl-note-en');
+        if (nEn) nEn.textContent = 'Free, no sign-up. The Mac stable ' + macStable.tag + ' is available. For Windows, use the small button below.';
+        setStep(false, '「Mac版をダウンロード」を押し、ダウンロードしたzipを開きます。', 'Select "Download the stable (Mac)", then open the downloaded zip.');
+        return;
+      }
+      // Mac正式版がない間（Windows表示・Mac表示共通）
+      document.querySelectorAll('[data-mac-link]').forEach(function (b) { b.hidden = true; });
+      if (!winStable) return; // 正式版がまだない間は今の表示のまま
+      document.querySelectorAll('[data-stable-link]').forEach(function (b) {
+        b.href = winStable.url; b.style.order = '1';
+        b.classList.remove('quiet'); b.classList.remove('btn-small');
+        if (b.hasAttribute('data-stable-label')) b.textContent = langOf(b) === 'en' ? 'Download the stable ' + winStable.tag + ' (Windows)' : '正式版 ' + winStable.tag + '（Windows）をダウンロード';
+      });
+      document.querySelectorAll('[data-beta-open]').forEach(function (b) {
+        b.style.order = '2';
+        if (betaNewer) { b.classList.add('quiet'); b.classList.add('btn-small'); }
+        else b.style.display = 'none';
+      });
+      document.querySelectorAll('.dl').forEach(function (dl) { dl.classList.add('has-stable'); });
+      var wJa = document.getElementById('dl-note-ja');
+      if (wJa) wJa.textContent = '無料・登録不要。正式版 ' + winStable.tag + ' を公開しています。' + (betaNewer ? '正式版より新しいβ版は、下の小さなボタンからどうぞ。' : '') + (macStable ? 'Mac版 ' + macStable.tag + ' もあります。' : 'Mac版は開発中です。');
+      var wEn = document.getElementById('dl-note-en');
+      if (wEn) wEn.textContent = 'Free, no sign-up. The stable ' + winStable.tag + ' is available.' + (betaNewer ? ' A newer beta is available from the small button below the stable button.' : '') + (macStable ? ' A Mac version (' + macStable.tag + ') is also available.' : ' A Mac version is in development.');
+      setStep(false, '「正式版をダウンロード」を押します。', 'Select "Download the stable".');
     }
 
     // β版：「同意」されたら、取得済みの最新プレリリースをダウンロード
@@ -536,10 +558,6 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
     var stableBusy = false;
     document.querySelectorAll('[data-stable-link]').forEach(function (b) {
       b.addEventListener('click', function (e) {
-        var isMac = /Macintosh|Mac OS X/i.test(navigator.userAgent || '');
-        // Mac表示でトップのメインボタンがMac用ダウンロードに切り替
-        // わっている場合は、そちらのリンク動作を優先する。
-        if (isMac && (b.id === 'dl-primary-ja' || b.id === 'dl-primary-en')) return;
         e.preventDefault();
         if (STABLE_URL) { window.location.href = STABLE_URL; return; }
         if (stableBusy) return;
