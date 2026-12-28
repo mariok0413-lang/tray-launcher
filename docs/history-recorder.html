@@ -177,7 +177,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <h2>ダウンロードと起動</h2>
       <ol class="steps">
         <li><p data-step-first>「β版をダウンロード」を押し、確認の画面で「同意」を選びます。</p></li>
-        <li><p>ダウンロードした HistoryRecorder.exe を開きます。</p></li>
+        <li><p data-step-second>ダウンロードした HistoryRecorder.exe を開きます。</p></li>
         <li><p>青い画面「WindowsによってPCが保護されました」が出たら、<strong>「詳細情報」→「実行」</strong>で起動できます。</p></li>
       </ol>
       <div class="dl">
@@ -275,7 +275,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <h2>Download and start</h2>
       <ol class="steps">
         <li><p data-step-first>Select "Download the beta", then "Agree" on the confirmation screen.</p></li>
-        <li><p>Open the downloaded HistoryRecorder.exe.</p></li>
+        <li><p data-step-second>Open the downloaded HistoryRecorder.exe.</p></li>
         <li><p>If Windows shows a blue "Windows protected your PC" screen, choose <strong>"More info" then "Run anyway"</strong>.</p></li>
       </ol>
       <div class="dl">
@@ -492,11 +492,13 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         });
       }
       var betaNewer = !!(winBeta && winStable && cmpVer(winBeta.ver, winStable.ver) > 0);
+      // Mac版の版数は「mac-v1.0.0」ではなく「v1.0.0」と表示する
+      var macVer = macStable ? macStable.tag.replace(/^mac-/, '') : '';
       if (isMac && macStable) {
         document.querySelectorAll('[data-mac-link]').forEach(function (b) {
           b.hidden = false; b.href = macStable.url; b.style.order = '1';
           b.classList.remove('quiet'); b.classList.remove('btn-small');
-          b.textContent = langOf(b) === 'en' ? 'Download the stable ' + macStable.tag + ' (Mac)' : '正式版 ' + macStable.tag + '（Mac）をダウンロード';
+          b.textContent = langOf(b) === 'en' ? 'Download the stable ' + macVer + ' (Mac)' : '正式版 ' + macVer + '（Mac）をダウンロード';
         });
         document.querySelectorAll('[data-stable-link]').forEach(function (b) {
           if (!winStable) { b.style.display = 'none'; return; }
@@ -507,15 +509,28 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         document.querySelectorAll('[data-beta-open]').forEach(function (b) { b.style.display = 'none'; });
         document.querySelectorAll('.dl').forEach(function (dl) { dl.classList.add('has-stable'); });
         var nJa = document.getElementById('dl-note-ja');
-        if (nJa) nJa.textContent = '無料・登録不要。Mac版の正式版 ' + macStable.tag + ' を公開しています。Windows版は下の小さなボタンからどうぞ。';
+        if (nJa) nJa.textContent = '無料・登録不要。Mac版の正式版 ' + macVer + ' を公開しています。' + (winStable ? 'Windows版は下の小さなボタンからどうぞ。' : '');
         var nEn = document.getElementById('dl-note-en');
-        if (nEn) nEn.textContent = 'Free, no sign-up. The Mac stable ' + macStable.tag + ' is available. For Windows, use the small button below.';
+        if (nEn) nEn.textContent = 'Free, no sign-up. The Mac stable ' + macVer + ' is available.' + (winStable ? ' For Windows, use the small button below.' : '');
         setStep(false, '「Mac版をダウンロード」を押し、ダウンロードしたzipを開きます。', 'Select "Download the stable (Mac)", then open the downloaded zip.');
+        document.querySelectorAll('[data-step-second]').forEach(function (p) {
+          p.textContent = p.closest('#content-en') ? 'Open the zip, move the History Recorder app into your Applications folder, and open it.' : 'zipを開いて出てきた History Recorder を「アプリケーション」フォルダに入れて開きます。';
+        });
         return;
       }
       // Mac正式版がない間（Windows表示・Mac表示共通）
       document.querySelectorAll('[data-mac-link]').forEach(function (b) { b.hidden = true; });
-      if (!winStable) return; // 正式版がまだない間は今の表示のまま
+      if (!winStable) {
+        // Windows正式版がまだなくても、Mac正式版があればその案内に
+        // 変える（「Mac版は開発中」のままにしない）。
+        if (macStable) {
+          var mJa = document.getElementById('dl-note-ja');
+          if (mJa) mJa.textContent = '無料・登録不要。Windows版の正式版はまだありません。いちばん新しいのはβ版です。Mac版 ' + macVer + ' を公開しています。';
+          var mEn = document.getElementById('dl-note-en');
+          if (mEn) mEn.textContent = 'Free, no sign-up. There is no Windows stable release yet; the newest is the beta. A Mac stable ' + macVer + ' is available.';
+        }
+        return;
+      }
       document.querySelectorAll('[data-stable-link]').forEach(function (b) {
         b.href = winStable.url; b.style.order = '1';
         b.classList.remove('quiet'); b.classList.remove('btn-small');
@@ -528,9 +543,9 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       });
       document.querySelectorAll('.dl').forEach(function (dl) { dl.classList.add('has-stable'); });
       var wJa = document.getElementById('dl-note-ja');
-      if (wJa) wJa.textContent = '無料・登録不要。正式版 ' + winStable.tag + ' を公開しています。' + (betaNewer ? '正式版より新しいβ版は、下の小さなボタンからどうぞ。' : '') + (macStable ? 'Mac版 ' + macStable.tag + ' もあります。' : 'Mac版は開発中です。');
+      if (wJa) wJa.textContent = '無料・登録不要。正式版 ' + winStable.tag + ' を公開しています。' + (betaNewer ? '正式版より新しいβ版は、下の小さなボタンからどうぞ。' : '') + (macStable ? 'Mac版 ' + macVer + ' もあります。' : 'Mac版は開発中です。');
       var wEn = document.getElementById('dl-note-en');
-      if (wEn) wEn.textContent = 'Free, no sign-up. The stable ' + winStable.tag + ' is available.' + (betaNewer ? ' A newer beta is available from the small button below the stable button.' : '') + (macStable ? ' A Mac version (' + macStable.tag + ') is also available.' : ' A Mac version is in development.');
+      if (wEn) wEn.textContent = 'Free, no sign-up. The stable ' + winStable.tag + ' is available.' + (betaNewer ? ' A newer beta is available from the small button below the stable button.' : '') + (macStable ? ' A Mac version (' + macVer + ') is also available.' : ' A Mac version is in development.');
       setStep(false, '「正式版をダウンロード」を押します。', 'Select "Download the stable".');
     }
 
