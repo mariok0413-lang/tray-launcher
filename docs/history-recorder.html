@@ -191,7 +191,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <h2>ダウンロードと起動</h2>
       <ol class="steps">
         <li><p data-step-first>「β版をダウンロード」を押し、確認の画面で「同意」を選びます。</p></li>
-        <li><p data-step-second>ダウンロードした HistoryRecorder.exe を開きます。</p></li>
+        <li><p data-step-second>ダウンロードした HistoryRecorder-Setup.exe を開いて、画面の案内に沿ってインストールします。</p></li>
         <li><p>青い画面「WindowsによってPCが保護されました」が出たら、<strong>「詳細情報」→「実行」</strong>で起動できます。</p></li>
       </ol>
       <div class="dl">
@@ -205,7 +205,21 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <h2>お知らせ・変更履歴</h2>
       <p>バージョンごとの変更内容を、新しい順に掲載しています。</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">v0.1.0 β（2026年12月27日）<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">v0.2.0 β（2026年12月29日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>β版（試験版）です。v0.1.0 の内容に、次の変更をしたものです</li>
+              <li>インストーラーを付けました（HistoryRecorder-Setup.exe を開くと入ります）</li>
+              <li>画面を、右端のパネル形式に変えました（StowBoardと同じ形）。起動時はパネルを出さず、右下のトレイアイコンだけ出して記録を始めます</li>
+              <li>トレイアイコンで記録中／停止中が分かります（赤い丸＝記録中、灰色＝停止中）</li>
+              <li>パネルは外を押すか Esc で閉じます。「固定する」で開いたままにもできます。閉じても記録は続けます</li>
+              <li>二重起動を防ぐようにしました。自分自身（History Recorder）を記録してしまう問題も直しました</li>
+              <li>アンインストールしても、記録したデータは消えません</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.1.0 β（2026年12月27日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>初めての公開β版です（Windows版）</li>
@@ -216,7 +230,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         </section>
     </div>
   </section>
-  <footer>History Recorder v0.1.0 β（Windows）</footer>
+  <footer>History Recorder v0.2.0 β（Windows）</footer>
   </div>
 
   <div id="content-en" hidden>
@@ -263,7 +277,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <h2>Download and start</h2>
       <ol class="steps">
         <li><p data-step-first>Select "Download the beta", then "Agree" on the confirmation screen.</p></li>
-        <li><p data-step-second>Open the downloaded HistoryRecorder.exe.</p></li>
+        <li><p data-step-second>Open the downloaded HistoryRecorder-Setup.exe and follow the installer's steps.</p></li>
         <li><p>If Windows shows a blue "Windows protected your PC" screen, choose <strong>"More info" then "Run anyway"</strong>.</p></li>
       </ol>
       <div class="dl">
@@ -277,7 +291,21 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <h2>News &amp; changelog</h2>
       <p>Changes in each version, newest first.</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">v0.1.0 Beta (Dec 27, 2026)<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">v0.2.0 Beta (Dec 29, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>This is a beta (prerelease) build: the v0.1.0 release plus the changes below</li>
+              <li>An installer is now included (open HistoryRecorder-Setup.exe to install)</li>
+              <li>The window is now a right-edge panel, like StowBoard. On launch, only the tray icon appears and recording starts</li>
+              <li>The tray icon shows whether recording is on (red dot) or off (gray dot)</li>
+              <li>Click outside the panel or press Esc to close it; use Pin to keep it open. Recording continues while the panel is closed</li>
+              <li>Double launches are now prevented, and History Recorder no longer records itself</li>
+              <li>Uninstalling the app does not delete your recorded data</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.1.0 Beta (Dec 27, 2026)<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>First public beta (Windows)</li>
@@ -288,7 +316,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         </section>
     </div>
   </section>
-  <footer>History Recorder v0.1.0 Beta (Windows)</footer>
+  <footer>History Recorder v0.2.0 Beta (Windows)</footer>
   </div>
 </main>
 <script>
@@ -426,8 +454,8 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         .then(function (list) {
           resolving = null;
           if (!list) return;
-          // Windows β（v系タグのプレリリース、HistoryRecorder.exe）
-          // Windows正式版（v系タグ、HistoryRecorder.exe）
+          // Windows β（v系タグのプレリリース、HistoryRecorder-Setup.exe。旧版は HistoryRecorder.exe）
+          // Windows正式版（v系タグ、HistoryRecorder-Setup.exe）
           // Mac正式版（mac-v系タグ、HistoryRecorder-mac-*.zip）
           // をそれぞれ最新だけ拾う。
           var winBeta = null, winStable = null, macStable = null;
@@ -440,7 +468,8 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
               if (!asset) return;
               ver = parseVer(tag.slice(5)); slot = 'mac';
             } else if (tag.charAt(0) === 'v' && tag.indexOf('swift-') !== 0) {
-              (rel.assets || []).forEach(function (a) { if (a.name === 'HistoryRecorder.exe') asset = a; });
+              (rel.assets || []).forEach(function (a) { if (a.name === 'HistoryRecorder-Setup.exe') asset = a; });
+              if (!asset) (rel.assets || []).forEach(function (a) { if (a.name === 'HistoryRecorder.exe') asset = a; });
               if (!asset) return;
               ver = parseVer(tag.slice(1)); slot = rel.prerelease ? 'beta' : 'stable';
             } else return;
