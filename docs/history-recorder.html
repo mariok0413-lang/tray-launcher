@@ -727,7 +727,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         var date = day.getFullYear() + '/' + ('0' + (day.getMonth() + 1)).slice(-2) + '/' + ('0' + day.getDate()).slice(-2), tree = el('div', 'tree');
         label.textContent = date; next.disabled = !win && !back;
         (data[back] || []).forEach(function (m, i) {
-          var events = m[3].map(function (e) {
+          var events = m[3].filter(function (e) { return e[1]; }).map(function (e) { // アプリの切り替えは枝だけで表す
             var t = m[0] + ':' + e[0], text;
             if (win) text = el('span', '', '', t + '　' + KIND[e[1]] + '　' + e[2]);
             else {
@@ -737,7 +737,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
             return node(2, text, e[3] ? [detail(e[3])] : null, false);
           });
           var name = win ? el('span', '', '', m[1] + '　' + m[2]) : put(el('span', 'in'), el('b', '', '', m[1]), el('span', 'sub', '', m[2]));
-          put(tree, node(0, el('span', '', '', date + ' ' + m[0]), [node(1, name, events, true)], !i));
+          put(tree, node(0, el('span', '', '', date + ' ' + m[0]), [node(1, name, events.length ? events : null, true)], !i));
         });
         if (!data[back] && !win) put(tree, put(el('div', 'none'), el('b', '', '', 'この日の記録はありません')));
         body.replaceChildren(tree);
