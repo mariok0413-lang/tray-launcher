@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>History Recorder | PCの操作履歴を記録して見返せる道具</title>
-<meta name="description" content="PCで操作した履歴（コピー・貼り付け・クリック・アプリの切り替え）を記録して、時刻ごとのツリーで見返せる道具です。">
+<title>History Recorder | PCの操作履歴を記録するアプリ</title>
+<meta name="description" content="PCで操作した履歴（コピー・切り取り・貼り付け・クリック・ドラッグ&amp;ドロップ・アプリの切り替え）を記録して、時系列のツリーで確認できるアプリです。">
 <meta property="og:type" content="website">
-<meta property="og:title" content="History Recorder | PCの操作履歴を記録して見返せる道具">
-<meta property="og:description" content="PCで操作した履歴（コピー・貼り付け・クリック・アプリの切り替え）を記録して、時刻ごとのツリーで見返せる道具です。">
+<meta property="og:title" content="History Recorder | PCの操作履歴を記録するアプリ">
+<meta property="og:description" content="PCで操作した履歴（コピー・切り取り・貼り付け・クリック・ドラッグ&amp;ドロップ・アプリの切り替え）を記録して、時系列のツリーで確認できるアプリです。">
 <meta property="og:url" content="https://mariok0413-lang.github.io/tray-launcher/history-recorder.html">
 <style>
 :root{color-scheme:light;--ink:#1d1d1f;--sub:#55555b;--blue:#0a84ff;--deep:#0066cc;--line:#d2d2d7;--soft:#f5f5f7;--red:#e0342b;--ease:cubic-bezier(.22,1,.36,1)}
@@ -31,6 +31,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 h1{font-size:clamp(31px,4vw,48px);line-height:1.28;letter-spacing:-.01em;margin:18px 0 16px;word-break:auto-phrase}
 h2{font-size:clamp(25px,2.8vw,34px);line-height:1.3;margin-bottom:26px;word-break:auto-phrase}h3{font-size:18px;line-height:1.5}
 .lead{font-size:18px;color:var(--sub)}
+.manual{margin-top:22px}
 .small{font-size:14px;color:var(--sub);line-height:1.8}
 .dl{display:flex;flex-wrap:wrap;gap:12px;margin:26px 0 14px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:11px 24px;border:0;border-radius:99px;background:#0071e3;color:#fff;font-weight:600;text-decoration:none;text-align:center;transition:transform .45s var(--ease),background .3s,box-shadow .45s var(--ease)}
@@ -46,7 +47,7 @@ h2{font-size:clamp(25px,2.8vw,34px);line-height:1.3;margin-bottom:26px;word-brea
 .fold>div{overflow:hidden;visibility:hidden;transition:visibility .55s}.open>.fold>div{visibility:visible}
 figcaption{margin-top:14px;text-align:center}
 .sec{padding-block:clamp(52px,7vw,92px)}
-.what{display:grid;grid-template-columns:repeat(4,1fr);gap:32px;margin-bottom:28px}
+.what{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-bottom:28px}
 .what h3{margin:12px 0 4px}.what p,.priv p{color:var(--sub);font-size:15px}
 .blue{background:#0b4f9e;color:#fff}.blue p{color:#dcebff}
 .priv{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}.priv p{overflow-wrap:anywhere}
@@ -95,45 +96,45 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
 .subacc>.subacc-head .chev{transform:none;transition:transform .45s var(--spring)}.subacc.open>.subacc-head .chev{transform:rotate(180deg)}
 .draft{position:relative;z-index:3;padding:8px 20px;background:#fff4d6;color:#5c4300;font-size:14px;text-align:center}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}}
-/* 見本：実際のアプリの寸法と色に合わせる（Mac版は開発中のパネル、Windows版は v0.2 のパネル） */
+/* 見本：実際のアプリ（Windows版 v1.0.0、Mac版）の寸法と色に合わせる */
 .dot{fill:#8e8e93;transition:fill .3s}.on .dot{fill:#ff453a}
-.app{position:absolute;overflow:hidden;display:flex;flex-direction:column;line-height:1.3;color:#262626;transition:transform .62s var(--spring),opacity .22s,visibility .62s}
+.app{position:absolute;right:10px;width:min(480px,calc(100% - 20px));overflow:hidden;display:flex;flex-direction:column;border-radius:20px;font-size:13px;line-height:1.35;color:#1d1d1f;transition:transform .62s var(--spring),opacity .22s,visibility .62s}
+.app.mac{top:54px;bottom:10px;background:#f2f2f2eb;box-shadow:inset 0 0 0 1px #ffffff59,0 2px 9px #0003;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif}
+.app.win{top:10px;bottom:54px;background:#fff;box-shadow:0 0 0 1px #00000024,0 6px 24px #0003;font-family:"Segoe UI","Yu Gothic UI","Hiragino Sans",sans-serif}
+.app.shut{visibility:hidden;opacity:.2;transform:translateX(510px);transition:transform .36s cubic-bezier(.5,0,.8,.4),opacity .36s,visibility .36s}
 .app button{border:0;background:none;padding:0;color:inherit;text-align:left}.app svg{flex:none;display:block}.app :focus-visible{outline-offset:-3px}
-.app.shut{visibility:hidden;opacity:.2;transition:transform .36s cubic-bezier(.5,0,.8,.4),opacity .36s,visibility .36s}
-.hd{display:flex;align-items:center;white-space:nowrap}
-.tree{flex:1;overflow:auto;scrollbar-width:none;animation:pop .4s var(--glide) both}
-.ln{display:flex;align-items:center;width:100%;white-space:nowrap}.ln>span:last-child{overflow:hidden;text-overflow:ellipsis}
-.ch{flex:none;display:grid;place-items:center;transition:transform .42s var(--glide)}.n.open>.ln .ch{transform:rotate(90deg)}
-.shot{display:block!important;width:100%;height:auto}
-.none{display:grid;place-content:center;height:100%;color:#808080;text-align:center}
+.hd{display:flex;align-items:center;gap:4px;padding:6px 10px 0;white-space:nowrap}.hd b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.hd button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:28px;min-height:32px;border-radius:7px;color:#707076;transition:background .2s}.hd button:hover{background:#0000000f}.hd button:disabled{opacity:.4;background:none;cursor:default}
+.hd .rec{margin-left:auto;padding:0 6px}.hd .rec.on{color:#e0282c}.hd [aria-pressed=true]{color:#0a6fdc}
+.fs{display:flex;flex-wrap:wrap;gap:8px;padding:4px 16px 9px}
+.fs button{display:flex;align-items:center;gap:5px;min-height:26px;padding:2px 10px;border-radius:99px;background:#0000000f;max-width:100%}.fs button>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs button svg{transition:transform .3s}.fs [aria-expanded=true] svg{transform:rotate(180deg)}.fs button.set{background:#0a84ff2b;color:#0058b0}.fs button.clr{background:none;color:#0058b0}
+.fp{margin:0 16px 10px;padding:8px 12px;border-radius:10px;background:#0000000a;display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center;animation:pop .3s var(--glide)}
+.fp label{display:flex;align-items:center;gap:6px;min-height:28px}.fp input{margin:0;font:inherit}.fp input[type=time]{padding:3px 6px;border:1px solid #0003;border-radius:6px;background:#fff;color:inherit}
+.tree{flex:1;overflow:auto;scrollbar-width:none;padding:10px 14px;border-top:1px solid #00000016;animation:pop .4s var(--glide) both}
+.none{display:grid;place-content:center;height:100%;color:#707076;text-align:center;font-weight:600}
 .edge{position:absolute;top:104px;right:0;bottom:60px;width:12px}
-/* Mac版 */
-.app.mac{top:54px;right:10px;bottom:10px;width:min(420px,calc(100% - 20px));border-radius:20px;background:#f2f2f2eb;font-size:13px;box-shadow:inset 0 0 0 1px #ffffff59,0 2px 9px #0003;font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif}
-.app.mac.shut{transform:translateX(450px)}
-.mac .hd{gap:8px;min-height:41px;padding:0 16px;border-bottom:1px solid #0000000f}.mac .hd b{font-variant-numeric:tabular-nums}
-.mac .hd button{display:flex;align-items:center;gap:6px;min-height:36px;color:#5e5e5e}.mac .hd .dy{width:20px;justify-content:center}.mac .hd button:disabled{opacity:.4;cursor:default}
-.mac .hd .rec{margin-left:auto;color:#808080}.mac .hd .rec.on{color:#ff3b30}
-.mac .tree{padding:10px 14px}
-.mac .n{position:relative}.mac .ln{gap:6px;height:28px;padding-left:calc(var(--d)*24px);border-radius:7px}.mac .d0>.ln{height:34px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-.mac button.ln:hover{background:#0000000a}
-.mac .ch{width:20px;height:20px;color:#808080}
-.mac .ln .in{display:flex;align-items:center;gap:8px;flex:1}.mac .ln .in>*{flex:none}.mac .ln .in>:last-child{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
-.mac .sub{color:#808080}.mac .k{display:flex;align-items:center;gap:6px}
-.k0{color:#5856d6}.k1{color:#007aff}.k2{color:#2b9fb5}.k3{color:#f07a13}
-.mac .n:not(.d0)::before{content:"";position:absolute;top:0;left:calc((var(--d) - 1)*24px + 10px);width:17px;height:14px;border:solid #b9b9b9;border-width:0 0 1.2px 1.2px;border-bottom-left-radius:7px;pointer-events:none}
-.mac .n.leaf::before{width:22px}.mac .n:not(.d0):not(:last-child)::after{content:"";position:absolute;top:6px;bottom:0;left:calc((var(--d) - 1)*24px + 10px);border-left:1.2px solid #b9b9b9;pointer-events:none}
-.mac .fold{position:relative}.mac .fold::before{content:"";position:absolute;z-index:1;top:-7px;left:calc(var(--d)*24px + 10px);height:0;border-left:1.2px solid #b9b9b9;transition:height .2s}.mac .open>.fold::before{height:9px}
-.mac .dt{padding:6px 0 6px calc(var(--d)*24px + 18px);color:#808080}.mac .dt .shot{border-radius:10px;box-shadow:0 0 0 1px #0000001a}
-/* Windows版 */
-.app.win{top:10px;right:10px;border:1px solid #d8d8d2;border-radius:12px;background:#fbfbfd;color:#000;font-size:14px;box-shadow:0 6px 24px #0003;transition:opacity .22s cubic-bezier(.215,.61,.355,1);font-family:"Segoe UI","Yu Gothic UI","Hiragino Sans",sans-serif}
-.app.win.shut{opacity:0;transition:none}
-.win .hd{display:grid;gap:8px;padding:10px 14px;background:#f5f5f7;border-bottom:1px solid #e5e5ea}.win .hd>div{display:flex;align-items:center;gap:6px}.win .hd h4{flex:1;margin:0;font-size:16px}.win .hd b{margin:0 4px;font-weight:600}
-.win .hd button{padding:5px 8px 6px;border-radius:3px;background:#0003;transition:background .2s}.win .hd button:hover{background:#00000040}.win .hd .fo{margin-left:auto}
-.win .tree{margin:6px}
-.win .ln{min-height:32px;padding-left:calc(var(--d)*16px)}.win button.ln:hover{background:#00000019}.win .ln.sel,.win button.ln.sel:hover{background:#0078d766}
-.win .ch{width:12px;height:12px;margin:0 12px}.win .d0>.ln{font-weight:700}.win .d1>.ln{font-weight:600}
-.win .dt{max-width:640px;padding:4px 10px 8px calc(var(--d)*16px + 38px);color:#444;line-height:1.4}.win .dt .shot{max-width:480px}
-@media(max-width:600px){.desk{height:470px}}
+.n{position:relative}
+.ln{display:flex;align-items:center;gap:6px;width:100%;height:28px;padding-left:calc(var(--d)*24px)!important;border-radius:7px;white-space:nowrap}.d0>.ln{height:34px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
+.ch{flex:none;width:20px;height:20px;display:grid;place-items:center;color:#707076;transition:transform .42s var(--glide)}.n.open>.ln .ch{transform:rotate(90deg)}
+.app .in{display:flex;align-items:center;gap:8px;min-width:0}.app .in>*{flex:none}.app .in>.sub{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.app .in b{font-weight:600}
+.sub{color:#707076}.tm{color:#707076;font-variant-numeric:tabular-nums}
+.k{display:flex;align-items:center;gap:7px}.k svg{width:18px}
+.k0{color:#6155f5}.k1{color:#007aff}.k2{color:#00a5b5}.k3{color:#f2811d}.k4{color:#f0264f}.k5{color:#b13bdb}
+.n:not(.d0)::before{content:"";position:absolute;top:0;left:calc((var(--d) - 1)*24px + 10px);width:17px;height:14px;border:solid #bdbdc2;border-width:0 0 1.2px 1.2px;border-bottom-left-radius:7px;pointer-events:none}
+.n.leaf::before{width:22px}.n:not(.d0):not(:last-child)::after{content:"";position:absolute;top:6px;bottom:0;left:calc((var(--d) - 1)*24px + 10px);border-left:1.2px solid #bdbdc2;pointer-events:none}
+.app .fold{position:relative}.app .fold::before{content:"";position:absolute;z-index:1;top:-7px;left:calc(var(--d)*24px + 10px);height:0;border-left:1.2px solid #bdbdc2;transition:height .2s}.app .open>.fold::before{height:9px}
+/* 1件の操作：小さな画像と文を最初から並べ、画像は押すと大きくなる */
+.mb{display:flex;align-items:flex-start;gap:8px;padding:5px 0 5px calc(var(--d)*24px + 26px)}.mb>.tm,.mb>.k{flex:none}
+.wt{flex:1;display:flex;flex-wrap:wrap;gap:8px}
+.tx{flex:1 1 110px;display:grid;gap:3px;align-content:start;overflow-wrap:anywhere;white-space:pre-line}
+.app .im{flex:none;width:72px;aspect-ratio:72/46;overflow:hidden;border-radius:6px;box-shadow:0 0 0 1px #0000001a;transition:width .5s var(--glide),border-radius .5s;cursor:zoom-in}.app .big .im{width:100%;border-radius:10px;cursor:zoom-out}
+.big .tx{flex-basis:100%;animation:blink .5s}.shrunk .tx{animation:blink2 .5s}
+.tx span.sub{white-space:nowrap}
+.im svg{width:100%;height:100%}
+@keyframes blink{0%,45%{opacity:0}}@keyframes blink2{0%,45%{opacity:0}}
+@media(max-width:600px){.desk{height:500px}.mb{flex-wrap:wrap;gap:3px 8px}.wt{flex-basis:100%}.fs{padding-inline:12px;gap:6px}.fs button{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
@@ -148,51 +149,54 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
   <header class="hero">
     <div class="intro">
       <p class="name"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 7a17 17 0 1 1-12 4.9" stroke="#0a84ff" stroke-width="3.4" stroke-linecap="round"/><path d="M11 5v7h7" stroke="#0a84ff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="29" y="27" width="13" height="13" rx="2.5" stroke="#ff453a" stroke-width="3"/><circle cx="24" cy="24" r="2.6" fill="#1d1d1f"/><path d="M24 15v9l6.5 4" stroke="#1d1d1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>History Recorder</p>
-      <h1>さっき何をコピーして、<br>どこを押したか。<br>あとから見返せます。</h1>
-      <p class="lead">PCでの操作を、時刻 → アプリ → 操作 → 詳細のツリーで記録する道具です。</p>
+      <h1>さっき何をコピーして、<br>どこをクリックしたか。<br>あとから確認できます。</h1>
+      <p class="lead">PCでの操作を、時刻・アプリ・操作の階層で記録するアプリです。</p>
       <div class="dl">
-        <button type="button" class="btn" data-beta-open>β版 v0.1.0（Windows）をダウンロード</button>
+        <button type="button" class="btn" data-beta-open>β版 v0.6.0（Windows）をダウンロード</button>
         <a class="btn quiet" id="dl-primary-ja" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Windows版 正式版（準備中）</a>
         <a class="btn" data-mac-link href="https://github.com/mariok0413-lang/history-recorder/releases" hidden>Mac版をダウンロード</a>
       </div>
       <p class="small" id="dl-note-ja">無料・登録不要。正式版は準備中で、まずβ版（試験版）を公開しています。Mac版は開発中です。</p>
     </div>
     <figure class="demo">
-      <div class="desk" data-lang="ja"><div class="mbar"><time>10:24</time><button type="button" class="tray" aria-expanded="false" aria-label="パネルを出す・しまう"></button></div></div>
-      <figcaption class="small"><span class="for-mac">Mac版の見本です（Mac版は開発中です）。行を押すと開閉できます。<br>実際のアプリも、画面の右端にマウスを当てると出てきます。</span><span class="for-win">Windows版の見本です。右下のアイコンで、出したりしまったりできます。<br>行を押すと開きます（実際のアプリでは、左の矢印かダブルクリック）。</span></figcaption>
+      <div class="desk" data-lang="ja"><div class="mbar"><time>10:34</time><button type="button" class="tray" aria-expanded="false" aria-label="パネルを出す・しまう"></button></div></div>
+      <figcaption class="small"><span class="for-mac">Mac版のデモです（Mac版は開発中です）。行や画像をクリックしてお試しください。<br>実際のアプリでも、画面の右端にマウスポインターを移動するとパネルが表示されます。</span><span class="for-win">Windows版のデモです。行や画像をクリックしてお試しください。<br>実際のアプリでも、画面の右端にマウスポインターを移動するとパネルが表示されます。</span></figcaption>
     </figure>
   </header>
 
   <section class="sec">
-    <h2>記録できるもの</h2>
+    <h2>記録できる操作</h2>
     <ul class="what">
-      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="17" height="19" rx="3"/><path d="M14 9V7a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3"/></svg><h3>コピー</h3><p>テキストは内容、ファイルは名前と保存場所を残します。</p></li>
-      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="20" height="23" rx="3"/><path d="M12 6V4h8v2M11 15h10M11 21h7"/></svg><h3>貼り付け</h3><p>いつ、どのアプリに貼り付けたかがわかります。</p></li>
-      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="17" height="17" rx="3" stroke="#e0342b"/><path d="m14 13 14 6-6 2.500-2.500 6z" fill="#fff"/></svg><h3>クリック</h3><p>ボタン名を残します。名前が取れないアプリでは、押した場所の画面写真に赤い四角の目印を付けます。</p></li>
-      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="17" height="14" rx="3"/><path d="M12 23v2a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3h-1"/></svg><h3>アプリの切り替え</h3><p>アプリやウィンドウを移った時刻を残します。</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="17" height="19" rx="3"/><path d="M14 9V7a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3"/></svg><h3>コピー</h3><p>テキストは内容、ファイルは名前とパスを記録します。</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="25" r="4"/><circle cx="24" cy="25" r="4"/><path d="M11.500 21.500 23 5M21.500 21.500 10 5"/></svg><h3>切り取り</h3><p>コピーと同じ形式で記録します。</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="20" height="23" rx="3"/><path d="M12 6V4h8v2M11 15h10M11 21h7"/></svg><h3>貼り付け</h3><p>貼り付けた内容と、貼り付け先のアプリを記録します。</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="17" height="17" rx="3" stroke="#e0342b"/><path d="m14 13 14 6-6 2.500-2.500 6z" fill="#fff"/></svg><h3>クリック</h3><p>クリックした項目の名前と、スクリーンショットを記録します。クリックした項目を赤い枠で示します。</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="13" height="13" rx="3" stroke-dasharray="3.500 3.500"/><rect x="16" y="16" width="13" height="13" rx="3"/><path d="M21 5h7v7M28 5l-6 6"/></svg><h3>ドラッグ&amp;ドロップ</h3><p>対象のファイルやデータと、移動元、移動先を記録します。</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="17" height="14" rx="3"/><path d="M12 23v2a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3h-1"/></svg><h3>アプリの切り替え</h3><p>アプリやウィンドウを切り替えた時刻を記録します。</p></li>
     </ul>
-    <p class="small">ファイルの開閉・保存は、まだ記録できません（今後追加予定です）。</p>
+    <p class="small">ファイルを開く・閉じる・保存する操作の記録には、まだ対応していません（今後対応予定です）。</p>
+    <p class="manual"><a class="btn quiet" href="history-recorder-docs.html">ドキュメントを見る</a></p>
   </section>
 
   <section class="sec blue">
-    <h2>記録は、自分のPCの中だけ</h2>
+    <h2>記録データはPC内にのみ保存</h2>
     <ul class="priv">
-      <li><h3>外部に送信しません</h3><p>保存先は %AppData%\HistoryRecorder です。</p></li>
+      <li><h3>外部への送信なし</h3><p>保存先は %AppData%\HistoryRecorder です。</p></li>
       <li><h3>パスワード管理アプリは対象外</h3><p>パスワード管理アプリからのコピーは記録しません。</p></li>
-      <li><h3>いつでも止められます</h3><p>画面のボタンで、記録をすぐに止められます。</p></li>
+      <li><h3>いつでも停止可能</h3><p>パネルのボタンで、記録をすぐに停止できます。</p></li>
     </ul>
   </section>
 
   <section class="sec two">
     <div>
-      <h2>ダウンロードと起動</h2>
+      <h2>ダウンロードとインストール</h2>
       <ol class="steps">
-        <li><p data-step-first>「β版をダウンロード」を押し、確認の画面で「同意」を選びます。</p></li>
-        <li><p data-step-second>ダウンロードした HistoryRecorder-Setup.exe を開いて、画面の案内に沿ってインストールします。</p></li>
-        <li><p data-step-third>青い画面「WindowsによってPCが保護されました」が出たら、<strong>「詳細情報」→「実行」</strong>で起動できます。</p></li>
+        <li><p data-step-first>「β版をダウンロード」をクリックし、確認画面で「同意」を選択します。</p></li>
+        <li><p data-step-second>ダウンロードした HistoryRecorder-Setup.exe を実行し、画面の指示に従ってインストールします。</p></li>
+        <li><p data-step-third>「WindowsによってPCが保護されました」と表示された場合は、<strong>「詳細情報」→「実行」</strong>をクリックします。</p></li>
       </ol>
       <div class="dl">
-        <button type="button" class="btn" data-beta-open>β版 v0.1.0（Windows）をダウンロード</button>
+        <button type="button" class="btn" data-beta-open>β版 v0.6.0（Windows）をダウンロード</button>
         <a class="btn quiet" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Windows版 正式版（準備中）</a>
         <a class="btn" data-mac-link href="https://github.com/mariok0413-lang/history-recorder/releases" hidden>Mac版をダウンロード</a>
       </div>
@@ -202,12 +206,31 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <h2>お知らせ・変更履歴</h2>
       <p>バージョンごとの変更内容を、新しい順に掲載しています。</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">v0.5.0 β（2026年12月30日）<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">v1.0.0（2026年12月30日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>初の正式版です（Windows版）</li>
+              <li>機能は v0.6.0 β から変更ありません</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.6.0 β（2026年12月30日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>β版（試験版）です</li>
-              <li>見た目と動きを新しくしました（パネルが緩急つきで滑らかに滑り出す、枝の開閉や画面の切り替えが滑らかに動く、クリック画像の拡大・縮小）</li>
-              <li>見た目をMac版にそろえました（明るい画面・暗い画面の両対応）。Windowsの「アニメーション効果」をオフにしている時は、動きなしで表示します</li>
+              <li>一覧のグループ化の方法を変更しました（Mac版と共通）。同じアプリでの連続した操作を1つのグループにまとめ、同じ種類の操作は2件以上続いた場合のみ「〇件」にまとめます</li>
+              <li>1件のみの操作は、種類・内容・場所・画像を展開せずに確認できるようになりました</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.5.0 β（2026年12月30日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>β版（試験版）です</li>
+              <li>デザインとアニメーションを刷新しました（パネルの表示、グループの開閉、画面の切り替え、画像の拡大と縮小）</li>
+              <li>デザインをMac版と統一しました（ライトモードとダークモードに対応）。Windowsの「アニメーション効果」がオフの場合は、アニメーションなしで表示します</li>
               <li>インストーラーの文言を設定側に合わせて「ログイン時に自動で起動」に統一しました</li>
               <li>v0.4.0の内容（新しい右クリックメニュー対応、履歴をまとめて削除、日時・アクティブの絞り込み、まとめ表示、アップデート機能など）はすべて含まれています</li>
             </ul>
@@ -218,13 +241,13 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>β版（試験版）です</li>
-              <li>Windows 11 の新しい右クリックメニューで「貼り付け」「切り取り」が記録されない問題を直しました</li>
+              <li>Windows 11 の新しい右クリックメニューで「貼り付け」「切り取り」が記録されない問題を修正しました</li>
               <li>設定に「履歴をまとめて削除」を追加しました（アプリ・操作・期間で選んで、件数を見てから削除できます）</li>
               <li>絞り込みに「アクティブ」と「日時」（時間帯）を追加しました</li>
-              <li>一覧のまとめ方をMac版にそろえました（10分ごとの見出し、同じアプリは1つの枝、同じ操作は「〇件」にまとめる、切り替えただけのアプリは「アクティブ」の枝）。まとめる時間は設定で変えられます</li>
-              <li>コピー・切り取り・貼り付けの詳細に「場所：」／「アプリ：」の行を追加しました。ドラッグ&amp;ドロップで動かした後の場所が分かる時は、「ドロップ」の下に出ます</li>
-              <li>画面の言葉を、普通のアプリの言い方にそろえました</li>
-              <li>アップデート機能を追加しました（自動で確認し、パネルのお知らせから入れ替えできます）</li>
+              <li>一覧のグループ化の方法をMac版と統一しました（10分ごとの見出し、同じアプリの操作は1つのグループ、同じ操作は「〇件」にまとめる、切り替えのみのアプリは「アクティブ」に表示）。区切る間隔は設定で変更できます</li>
+              <li>コピー・切り取り・貼り付けの詳細に「場所：」／「アプリ：」の行を追加しました。ドラッグ&amp;ドロップの移動先を取得できた場合は、「ドロップ」に表示します</li>
+              <li>画面の表記を見直しました</li>
+              <li>アップデート機能を追加しました（自動で確認し、パネルの通知から更新できます）</li>
             </ul>
           </div></div>
         </section>
@@ -232,12 +255,12 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <button type="button" class="subacc-head" aria-expanded="false">v0.3.3 β（2026年12月29日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
-              <li>β版（試験版）です。v0.3.2 の直し版です</li>
-              <li>エクスプローラーのドラッグが記録されない場合がある問題と、メモ帳で右クリックの「貼り付け」「切り取り」が記録されない問題を直しました</li>
-              <li>タスクバーや切り替え画面から、メモ帳などの題名（打った文字）が記録に残らないようにしました</li>
-              <li>記録の行を押した後に Esc が効かないことがある問題と、メニューの「切り取り」がコピーになることがある問題を直しました</li>
-              <li>クリックの記録を切っていても、メニューの「貼り付け」「切り取り」は記録します</li>
-              <li>この版から、ダウンロードするファイルは Setup だけになりました</li>
+              <li>β版（試験版）です。v0.3.2 の修正版です</li>
+              <li>エクスプローラーのドラッグが記録されない場合がある問題と、メモ帳で右クリックの「貼り付け」「切り取り」が記録されない問題を修正しました</li>
+              <li>タスクバーやタスク切り替え画面から、メモ帳などのウィンドウタイトル（入力した文字）が記録されないようにしました</li>
+              <li>履歴の行をクリックした後に Esc キーが効かないことがある問題と、メニューの「切り取り」がコピーになることがある問題を修正しました</li>
+              <li>クリックの記録がオフの場合も、メニューの「貼り付け」「切り取り」は記録します</li>
+              <li>配布ファイルをインストーラー（Setup）のみに変更しました</li>
             </ul>
           </div></div>
         </section>
@@ -246,12 +269,12 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>β版（試験版）です</li>
-              <li>メモ帳と付箋は、窓の題名を記録に残さないようにしました（題名に打ちかけの文が出てしまうため）</li>
-              <li>エクスプローラーでドラッグ&amp;ドロップが記録されない問題と、端から出したパネルが Esc で閉じない問題を直しました</li>
-              <li>右クリックのメニューで「貼り付け」「切り取り」を選んだ時も、その操作として記録します</li>
-              <li>記録の行を「時刻・絵・操作の名前（色つき）・内容」に分けました。ドラッグ&amp;ドロップは「ドラッグ」「ドロップ」の枝で出ます</li>
-              <li>記録中は赤い丸＋赤い文字にしました。ピンは縦向きで、固定中は Windows の強調色になります</li>
-              <li>開くキーを設定で選べるようにしました（Ctrl+Alt+H / F / D / Q）</li>
+              <li>メモ帳と付箋のウィンドウタイトルを記録しないようにしました（入力中の文章が表示されるため）</li>
+              <li>エクスプローラーでドラッグ&amp;ドロップが記録されない問題と、画面の端から表示したパネルが Esc で閉じない問題を修正しました</li>
+              <li>右クリックメニューから「貼り付け」「切り取り」を選択した場合も記録するようにしました</li>
+              <li>履歴の行を「時刻・アイコン・操作の種類（色分け）・内容」の構成に変更しました。ドラッグ&amp;ドロップは「ドラッグ」と「ドロップ」に分けて表示します</li>
+              <li>記録中の表示を赤色にしました。ピン留め中は、アイコンが Windows のアクセントカラーになります</li>
+              <li>パネルを開くショートカットキーを設定で選択できるようにしました（Ctrl+Alt+H / F / D / Q）</li>
             </ul>
           </div></div>
         </section>
@@ -259,9 +282,9 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <button type="button" class="subacc-head" aria-expanded="false">v0.3.1 β（2026年12月29日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
-              <li>β版（試験版）です。v0.3.0 の小さな直し版です</li>
-              <li>ドラッグ&amp;ドロップの行き先の出し方を直しました（フォルダと分かる時だけ、その名前を使います）</li>
-              <li>ほかのアプリへのドラッグは、一覧ではアプリ名だけにしました（窓の題名は、開いた時の詳細の中だけに出ます）</li>
+              <li>β版（試験版）です。v0.3.0 の軽微な修正版です</li>
+              <li>ドラッグ&amp;ドロップの移動先の表示を修正しました（フォルダーと判別できた場合のみ、フォルダー名を表示します）</li>
+              <li>ほかのアプリへのドラッグは、一覧にアプリ名のみを表示するようにしました（ウィンドウタイトルは詳細に表示します）</li>
             </ul>
           </div></div>
         </section>
@@ -270,10 +293,10 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>β版（試験版）です</li>
-              <li>設定の画面と、記録の絞り込み（アプリ・操作）を追加しました</li>
-              <li>記録できる物に「切り取り」と「ドラッグ&amp;ドロップ」が増えました</li>
-              <li>画面の右端にマウスを当てるとパネルが出るようになりました。開くキー（Ctrl+Alt+H）にも対応しました</li>
-              <li>ボタンの見た目をMac版と揃えました</li>
+              <li>設定画面と、履歴のフィルター（アプリ・操作）を追加しました</li>
+              <li>「切り取り」と「ドラッグ&amp;ドロップ」の記録に対応しました</li>
+              <li>画面の右端にマウスポインターを移動すると、パネルが表示されるようになりました。ショートカットキー（Ctrl+Alt+H）にも対応しました</li>
+              <li>ボタンのデザインをMac版と統一しました</li>
             </ul>
           </div></div>
         </section>
@@ -281,9 +304,9 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <button type="button" class="subacc-head" aria-expanded="false">v0.2.4 β（2026年12月29日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
-              <li>β版（試験版）です。v0.2.3 の直し版です</li>
-              <li>ツリーに横スクロールが出ないようにしました。代わりに、階層の深さと文字の長さに合わせて、パネルが自動で横に広がります</li>
-              <li>「記録しない」側に倒すための小さな直しを2点入れました（記録を再開した直後の判定、記録しない印の中身が読めない時の扱い）</li>
+              <li>β版（試験版）です。v0.2.3 の修正版です</li>
+              <li>ツリーの横スクロールを廃止し、内容に合わせてパネルの幅を自動で調整するようにしました</li>
+              <li>記録対象外の判定を2点修正しました（記録を再開した直後の判定、記録除外の情報を読み取れない場合の処理）</li>
             </ul>
           </div></div>
         </section>
@@ -291,11 +314,11 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <button type="button" class="subacc-head" aria-expanded="false">v0.2.3 β（2026年12月29日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
-              <li>β版（試験版）です。v0.2.2 の直し版です</li>
-              <li>「パスワード管理アプリからのコピーは記録しない」という決めが守れていない場合があったので、3点を直しました</li>
-              <li>パスワード管理アプリでコピーした直後に別のアプリへ移っても、移った先のコピーとして記録しないようにしました</li>
-              <li>「記録しないで」という印の付いたコピーは、中身を読まないようにしました</li>
-              <li>記録しなかったコピーの後に貼り付けても、前のコピーの内容が付かないようにしました</li>
+              <li>β版（試験版）です。v0.2.2 の修正版です</li>
+              <li>「パスワード管理アプリからのコピーは記録しない」という仕様どおりに動作しない場合があったため、3点を修正しました</li>
+              <li>パスワード管理アプリでコピーした直後に別のアプリに切り替えても、切り替え先のコピーとして記録しないようにしました</li>
+              <li>記録の除外が指定されたコピーは、内容を読み取らないようにしました</li>
+              <li>記録対象外のコピーの後に貼り付けた場合に、以前のコピーの内容が記録されないようにしました</li>
             </ul>
           </div></div>
         </section>
@@ -303,8 +326,8 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <button type="button" class="subacc-head" aria-expanded="false">v0.2.2 β（2026年12月29日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
-              <li>β版（試験版）です。v0.2.1 の直し版です</li>
-              <li>ツリーで「アプリ切替」の行を出さないようにしました（アプリの枝ができること自体が、切り替わった記録になります。枝の中は、クリックやコピーなどの実際の操作だけになります）</li>
+              <li>β版（試験版）です。v0.2.1 の修正版です</li>
+              <li>ツリーの「アプリ切替」の行を非表示にしました（各アプリのグループには、クリックやコピーなどの操作のみを表示します）</li>
             </ul>
           </div></div>
         </section>
@@ -312,13 +335,13 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <button type="button" class="subacc-head" aria-expanded="false">v0.2.1 β（2026年12月29日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
-              <li>β版（試験版）です。v0.2.0 の直し版です</li>
-              <li>パネルの上の段を2段組みにしました（「固定する」ボタンが画面の外に切れてしまう問題の直し）</li>
-              <li>トレイアイコンをもう一度押して、パネルを閉じられるようにしました</li>
-              <li>新しい版を入れる時、動いている前の版をインストーラーが先に終わらせるようにしました</li>
-              <li>トレイアイコンの右クリックに「PCを付けた時に自動で開く」を足しました</li>
-              <li>自分のジャンプリストなど、Windows側が出す自分の画面を記録しないようにしました</li>
-              <li>初回のお知らせは、実際に記録が始まった時だけ出すようにしました</li>
+              <li>β版（試験版）です。v0.2.0 の修正版です</li>
+              <li>パネルのヘッダーを2段に変更しました（「固定する」ボタンが画面外にはみ出す問題の修正）</li>
+              <li>トレイアイコンをもう一度クリックすると、パネルが閉じるようにしました</li>
+              <li>アップデート時に、実行中の旧バージョンをインストーラーが自動で終了するようにしました</li>
+              <li>トレイアイコンの右クリックに「PCを付けた時に自動で開く」を追加しました</li>
+              <li>ジャンプリストなど、Windowsが表示する History Recorder 自身の画面を記録しないようにしました</li>
+              <li>初回の通知を、記録が開始された場合のみ表示するようにしました</li>
             </ul>
           </div></div>
         </section>
@@ -326,13 +349,13 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <button type="button" class="subacc-head" aria-expanded="false">v0.2.0 β（2026年12月29日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
-              <li>β版（試験版）です。v0.1.0 の内容に、次の変更をしたものです</li>
-              <li>インストーラーを付けました（HistoryRecorder-Setup.exe を開くと入ります）</li>
-              <li>画面を、右端のパネル形式に変えました（StowBoardと同じ形）。起動時はパネルを出さず、右下のトレイアイコンだけ出して記録を始めます</li>
-              <li>トレイアイコンで記録中／停止中が分かります（赤い丸＝記録中、灰色＝停止中）</li>
-              <li>パネルは外を押すか Esc で閉じます。「固定する」で開いたままにもできます。閉じても記録は続けます</li>
-              <li>二重起動を防ぐようにしました。自分自身（History Recorder）を記録してしまう問題も直しました</li>
-              <li>アンインストールしても、記録したデータは消えません</li>
+              <li>β版（試験版）です。v0.1.0 からの変更点は次のとおりです</li>
+              <li>インストーラーを追加しました（HistoryRecorder-Setup.exe）</li>
+              <li>画面右端のパネル形式に変更しました（StowBoardと同じ形式）。起動時はパネルを表示せず、タスクトレイに常駐して記録を開始します</li>
+              <li>トレイアイコンに記録状態を表示するようにしました（赤い丸＝記録中、灰色＝停止中）</li>
+              <li>パネルは、外側のクリックまたは Esc キーで閉じます。「固定する」で常に表示できます。パネルを閉じても記録は継続します</li>
+              <li>二重起動を防止しました。History Recorder 自身の操作が記録される問題も修正しました</li>
+              <li>アンインストールしても、記録データは削除されません</li>
             </ul>
           </div></div>
         </section>
@@ -340,15 +363,15 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
           <button type="button" class="subacc-head" aria-expanded="false">v0.1.0 β（2026年12月27日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
-              <li>初めての公開β版です（Windows版）</li>
-              <li>記録できるもの：コピー・貼り付け・クリック・アプリの切り替え</li>
-              <li>起動時にウィンドウの中身が表示されない場合がある問題を直した版です</li>
+              <li>初の公開β版です（Windows版）</li>
+              <li>記録できる操作：コピー・貼り付け・クリック・アプリの切り替え</li>
+              <li>起動時にウィンドウの内容が表示されない場合がある問題を修正しています</li>
             </ul>
           </div></div>
         </section>
     </div>
   </section>
-  <footer>History Recorder v0.2.4 β（Windows）</footer>
+  <footer>History Recorder　<a href="history-recorder-docs.html">ドキュメント</a></footer>
   </div>
 
   <div id="content-en" hidden>
@@ -356,17 +379,17 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
     <div class="intro">
       <p class="name"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 7a17 17 0 1 1-12 4.9" stroke="#0a84ff" stroke-width="3.4" stroke-linecap="round"/><path d="M11 5v7h7" stroke="#0a84ff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="29" y="27" width="13" height="13" rx="2.5" stroke="#ff453a" stroke-width="3"/><circle cx="24" cy="24" r="2.6" fill="#1d1d1f"/><path d="M24 15v9l6.5 4" stroke="#1d1d1f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>History Recorder</p>
       <h1>See what you copied<br>and what you clicked,<br>any time later.</h1>
-      <p class="lead">Records what you do on your PC as a tree: time, then app, then action, then details.</p>
+      <p class="lead">Records what you do on your PC as a tree: time, then app, then action.</p>
       <div class="dl">
-        <button type="button" class="btn" data-beta-open>Download the beta v0.1.0 (Windows)</button>
+        <button type="button" class="btn" data-beta-open>Download the beta v0.6.0 (Windows)</button>
         <a class="btn quiet" id="dl-primary-en" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Stable for Windows (coming soon)</a>
         <a class="btn" data-mac-link href="https://github.com/mariok0413-lang/history-recorder/releases" hidden>Download for Mac</a>
       </div>
       <p class="small" id="dl-note-en">Free, no sign-up. There is no stable release yet; the first release is the beta. A Mac version is in development.</p>
     </div>
     <figure class="demo">
-      <div class="desk" data-lang="en"><div class="mbar"><time>10:24</time><button type="button" class="tray" aria-expanded="false" aria-label="Show or hide the window"></button></div></div>
-      <figcaption class="small"><span class="for-mac">A sample of the Mac app, which is still in development. Its menus are in Japanese.<br>Click a row to open it. The real panel also slides out from the right edge of the screen.</span><span class="for-win">A sample of the Windows app, whose menus are in Japanese. Show or hide it with the icon at the bottom right.<br>Click a row to open it. In the real app, use the arrow or double-click.</span></figcaption>
+      <div class="desk" data-lang="en"><div class="mbar"><time>10:34</time><button type="button" class="tray" aria-expanded="false" aria-label="Show or hide the window"></button></div></div>
+      <figcaption class="small"><span class="for-mac">A sample of the Mac app, which is still in development. Its menus are in Japanese.<br>Try the rows and the images. The real panel also slides out from the right edge of the screen.</span><span class="for-win">A sample of the Windows app, whose menus are in Japanese.<br>Try the rows and the images. The real panel also slides out from the right edge of the screen.</span></figcaption>
     </figure>
   </header>
 
@@ -374,11 +397,14 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
     <h2>What it records</h2>
     <ul class="what">
       <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="17" height="19" rx="3"/><path d="M14 9V7a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v13a3 3 0 0 1-3 3"/></svg><h3>Copies</h3><p>The text itself, or file names and paths for files.</p></li>
-      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="20" height="23" rx="3"/><path d="M12 6V4h8v2M11 15h10M11 21h7"/></svg><h3>Pastes</h3><p>When you pasted, and into which app.</p></li>
-      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="17" height="17" rx="3" stroke="#e0342b"/><path d="m14 13 14 6-6 2.500-2.500 6z" fill="#fff"/></svg><h3>Clicks</h3><p>The button name. When an app does not provide it, a screenshot of the spot with a red target square.</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="25" r="4"/><circle cx="24" cy="25" r="4"/><path d="M11.500 21.500 23 5M21.500 21.500 10 5"/></svg><h3>Cuts</h3><p>Kept in the same way as copies.</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="20" height="23" rx="3"/><path d="M12 6V4h8v2M11 15h10M11 21h7"/></svg><h3>Pastes</h3><p>What you pasted, when, and into which app.</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="17" height="17" rx="3" stroke="#e0342b"/><path d="m14 13 14 6-6 2.500-2.500 6z" fill="#fff"/></svg><h3>Clicks</h3><p>The name of the item and a screenshot of the spot, with a red square around the item.</p></li>
+      <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="13" height="13" rx="3" stroke-dasharray="3.500 3.500"/><rect x="16" y="16" width="13" height="13" rx="3"/><path d="M21 5h7v7M28 5l-6 6"/></svg><h3>Drag &amp; drop</h3><p>What you moved, where from and where to.</p></li>
       <li><svg viewBox="0 0 33 33" width="40" height="40" fill="none" stroke="#0a84ff" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="17" height="14" rx="3"/><path d="M12 23v2a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-9a3 3 0 0 0-3-3h-1"/></svg><h3>App switches</h3><p>When you moved to another app or window.</p></li>
     </ul>
     <p class="small">Opening and saving files is not recorded yet (planned).</p>
+    <p class="manual"><a class="btn quiet" href="history-recorder-docs.html">Read the documentation</a></p>
   </section>
 
   <section class="sec blue">
@@ -399,7 +425,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         <li><p data-step-third>If Windows shows a blue "Windows protected your PC" screen, choose <strong>"More info" then "Run anyway"</strong>.</p></li>
       </ol>
       <div class="dl">
-        <button type="button" class="btn" data-beta-open>Download the beta v0.1.0 (Windows)</button>
+        <button type="button" class="btn" data-beta-open>Download the beta v0.6.0 (Windows)</button>
         <a class="btn quiet" data-stable-link data-stable-label href="https://github.com/mariok0413-lang/history-recorder/releases">Stable for Windows (coming soon)</a>
         <a class="btn" data-mac-link href="https://github.com/mariok0413-lang/history-recorder/releases" hidden>Download for Mac</a>
       </div>
@@ -409,7 +435,26 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       <h2>News &amp; changelog</h2>
       <p>Changes in each version, newest first.</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">v0.5.0 Beta (Dec 30, 2026)<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">v1.0.0 (Dec 30, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>The first stable release (Windows)</li>
+              <li>The app is the same as v0.6.0 Beta</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.6.0 Beta (Dec 30, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>This is a beta (prerelease) build</li>
+              <li>Changed how the list groups records (same as the Mac version): consecutive operations in the same app form one branch, and the same operation is grouped into a count only when it occurs 2 or more times in a row</li>
+              <li>A single operation is no longer grouped; its name, content, place, and image are shown in full from the start</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">v0.5.0 Beta (Dec 30, 2026)<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>This is a beta (prerelease) build</li>
@@ -555,14 +600,14 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         </section>
     </div>
   </section>
-  <footer>History Recorder v0.2.4 Beta (Windows)</footer>
+  <footer>History Recorder &nbsp;<a href="history-recorder-docs.html">Documentation</a></footer>
   </div>
 </main>
 <script>
   // 言語切り替え：StowBoardのページと選択を共有する（同じ保存キー）
   (() => {
     const TITLES = {
-      ja: 'History Recorder | PCの操作履歴を記録して見返せる道具',
+      ja: 'History Recorder | PCの操作履歴を記録するアプリ',
       en: 'History Recorder | Look back at what you did on your PC'
     };
     const apply = (lang) => {
@@ -768,12 +813,12 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         if (nJa) nJa.textContent = '無料・登録不要。Mac版の正式版 ' + macVer + ' を公開しています。' + (winStable ? 'Windows版は下の小さなボタンからどうぞ。' : '');
         var nEn = document.getElementById('dl-note-en');
         if (nEn) nEn.textContent = 'Free, no sign-up. The Mac stable ' + macVer + ' is available.' + (winStable ? ' For Windows, use the small button below.' : '');
-        setStep(false, '「正式版（Mac）をダウンロード」を押し、HistoryRecorder.dmg を開きます。', 'Select "Download the stable (Mac)", then open HistoryRecorder.dmg.');
+        setStep(false, '「正式版（Mac）をダウンロード」をクリックし、HistoryRecorder.dmg を開きます。', 'Select "Download the stable (Mac)", then open HistoryRecorder.dmg.');
         document.querySelectorAll('[data-step-second]').forEach(function (p) {
           p.textContent = p.closest('#content-en') ? 'Drag the History Recorder icon onto the Applications folder, then open it from there.' : 'History Recorder のアイコンを「アプリケーション」フォルダへドラッグして、そこから開きます。';
         });
         document.querySelectorAll('[data-step-third]').forEach(function (p) {
-          p.innerHTML = p.closest('#content-en') ? 'If macOS says it cannot verify the app, open System Settings, go to <strong>Privacy &amp; Security</strong>, scroll down and choose <strong>"Open Anyway"</strong>.' : '「開いていません」などの確認が出て開けない時は、システム設定の<strong>「プライバシーとセキュリティ」</strong>を下へ進み、<strong>「このまま開く」</strong>を押します。';
+          p.innerHTML = p.closest('#content-en') ? 'If macOS says it cannot verify the app, open System Settings, go to <strong>Privacy &amp; Security</strong>, scroll down and choose <strong>"Open Anyway"</strong>.' : '「開いていません」などの警告が表示された場合は、システム設定の<strong>「プライバシーとセキュリティ」</strong>で<strong>「このまま開く」</strong>をクリックします。';
         });
         return;
       }
@@ -784,7 +829,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
         // 変える（「Mac版は開発中」のままにしない）。
         if (macStable) {
           var mJa = document.getElementById('dl-note-ja');
-          if (mJa) mJa.textContent = '無料・登録不要。Windows版の正式版はまだありません。いちばん新しいのはβ版です。Mac版 ' + macVer + ' を公開しています。';
+          if (mJa) mJa.textContent = '無料・登録不要。Windows版の正式版はまだありません。最新版はβ版です。Mac版 ' + macVer + ' を公開しています。';
           var mEn = document.getElementById('dl-note-en');
           if (mEn) mEn.textContent = 'Free, no sign-up. There is no Windows stable release yet; the newest is the beta. A Mac stable ' + macVer + ' is available.';
         }
@@ -805,7 +850,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
       if (wJa) wJa.textContent = '無料・登録不要。正式版 ' + winStable.tag + ' を公開しています。' + (betaNewer ? '正式版より新しいβ版は、下の小さなボタンからどうぞ。' : '') + (macStable ? 'Mac版 ' + macVer + ' もあります。' : 'Mac版は開発中です。');
       var wEn = document.getElementById('dl-note-en');
       if (wEn) wEn.textContent = 'Free, no sign-up. The stable ' + winStable.tag + ' is available.' + (betaNewer ? ' A newer beta is available from the small button below the stable button.' : '') + (macStable ? ' A Mac version (' + macVer + ') is also available.' : ' A Mac version is in development.');
-      setStep(false, '「正式版をダウンロード」を押します。', 'Select "Download the stable".');
+      setStep(false, '「正式版をダウンロード」をクリックします。', 'Select "Download the stable".');
     }
 
     // β版：「同意」されたら、取得済みの最新プレリリースをダウンロード
@@ -874,7 +919,7 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
     head.parentElement.style.setProperty('--t', Math.min(700, Math.max(340, 300 + inner.scrollHeight * .3)) + 'ms');
   }, true);
   // 触れる見本。見ている人のOSに合わせて、Mac版かWindows版の実際の画面を再現する。
-  // 寸法・色・並び・言葉は、アプリのソースコードに合わせてある（アプリの中の言葉は日本語だけ）。
+  // 寸法・色・並び・言葉・まとめ方は、アプリのソースコードに合わせてある（アプリの中の言葉は日本語だけ）。
   (function () {
     var win = !/Macintosh/i.test(navigator.userAgent || '');
     document.body.classList.toggle('is-win', win);
@@ -882,102 +927,159 @@ footer{padding-block:28px;border-top:1px solid #e5e5ea;font-size:14px;color:var(
     var CLOCK = '<path d="M5.200 6.200A8 8 0 1 1 4 12" stroke-width="1.900"/><path d="M4.700 2.700v4h4" stroke-width="1.900"/><path d="M12 7.800V12l2.900 1.900" stroke-width="1.900"/>';
     // トレイのアイコン：赤い丸は記録中、灰色は停止中
     var DOT = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.500" y="1.500" width="21" height="21" rx="5" fill="#28272c"/><circle class="dot" cx="12" cy="12" r="5"/></svg>';
+    var ACTIVE = 0, COPY = 1, PASTE = 2, CLICK = 3, CUT = 4, DRAG = 5;
+    var KIND = ['アクティブ', 'コピー', '貼り付け', 'クリック', '切り取り', 'ドラッグ&ドロップ'];
     var ICON = [
-      S(16, 13, '0 0 18 14', '<rect x="1" y="1" width="16" height="12" rx="2.200" stroke-width="1.300"/><path d="M3.500 3.500h.1M5.700 3.500h.1M7.900 3.500h.1" stroke-width="1.400"/>'),
+      S(16, 13, '0 0 18 14', '<rect x="1" y="1" width="16" height="12" rx="2.500" stroke-width="1.400"/><path d="M1.500 4.800h15" stroke-width="1.400"/>'),
       S(14, 15, '0 0 16 17', '<path d="M5 4V2.500A1.500 1.500 0 0 1 6.500 1h7A1.500 1.500 0 0 1 15 2.500v8a1.500 1.500 0 0 1-1.500 1.500H11" stroke-width="1.300"/><rect x="1" y="4.500" width="9.500" height="11.500" rx="1.500" stroke-width="1.300"/>'),
       S(14, 15, '0 0 16 17', '<path d="M4 3H2.500A1.500 1.500 0 0 0 1 4.500v10A1.500 1.500 0 0 0 2.500 16H6M10 3h1.500A1.500 1.500 0 0 1 13 4.500V6M4 1.500h6v3H4z" stroke-width="1.300"/><rect x="7" y="7" width="8" height="9" rx="1.300" stroke-width="1.300"/>'),
-      S(15, 15, '0 0 17 17', '<path d="M5.500 13.400A6.500 6.500 0 1 1 14.200 9" stroke-width="1.300"/><path d="m8 7.500 6.300 5.400-2.900.200-1.600 2.500z" fill="currentColor" stroke-width=".8"/>')
+      win ? S(12, 16, '0 0 13 18', '<rect x="1" y="1" width="11" height="16" rx="5.500" stroke-width="1.300"/><path d="M6.500 4.500v3" stroke-width="1.300"/>') : S(15, 15, '0 0 17 17', '<path d="M5.500 13.400A6.500 6.500 0 1 1 14.200 9" stroke-width="1.300"/><path d="m8 7.500 6.300 5.400-2.900.200-1.600 2.500z" fill="currentColor" stroke-width=".8"/>'),
+      S(15, 15, '0 0 17 17', '<circle cx="4" cy="13" r="2.500" stroke-width="1.300"/><circle cx="13" cy="13" r="2.500" stroke-width="1.300"/><path d="M5.500 11 12 1.500M11.500 11 5 1.500" stroke-width="1.300"/>'),
+      S(15, 16, '0 0 17 18', '<path d="M6 11V4.200a1.300 1.300 0 0 1 2.600 0V9l4.600 1a2 2 0 0 1 1.600 2.200l-.4 2.300A3 3 0 0 1 11.400 17H9.600a4 4 0 0 1-3.100-1.500l-2.800-3.400c-.8-1 .5-2.200 1.500-1.500z" stroke-width="1.300"/><path d="M2 6.500A5.500 5.500 0 0 1 12.500 5" stroke-width="1.300"/>')
     ];
-    var KIND = ['アプリ切替', 'コピー', '貼り付け', 'クリック'];
     // 押した場所の画面写真の代わりの絵（赤い四角が目印）
-    var SHOT = '<svg class="shot" viewBox="0 0 560 360" aria-hidden="true"><path fill="#eef1e6" d="M0 0h560v360H0z"/><path d="M0 250C120 210 190 300 330 262S500 190 560 206v154H0z" fill="#b9dcf2"/><path d="M60 40h120v90H60zM400 30h110v80H400z" fill="#cfe6bd"/><g stroke="#fff" stroke-width="16" fill="none"><path d="M-10 170h580M225-10v250M370-10l-40 260"/><path d="M-10 75h235M345 130h230" stroke-width="9"/></g><path d="M-10 170h580" stroke="#f7d57e" stroke-width="8"/><g fill="#d9d4ca"><path d="M245 30h70v50h-70zM250 100h60v50h-60zM80 190h90v26H80zM400 190h60v-1h40v-12H400z"/></g><path d="M280 214c-20-25-28-36-28-49a28 28 0 0 1 56 0c0 13-8 24-28 49z" fill="#e8453c"/><circle cx="280" cy="165" r="10" fill="#fff"/><rect x="238" y="126" width="84" height="98" rx="5" fill="none" stroke="#ff2d20" stroke-width="7"/></svg>';
-    // [時:分, アプリ, ウィンドウ名, [[秒, 種類, 要約, 詳細], …]]　新しい順
+    var MAP = '<svg viewBox="0 0 560 358" aria-hidden="true"><path fill="#eef1e6" d="M0 0h560v358H0z"/><path d="M0 250C120 210 190 300 330 262S500 190 560 206v154H0z" fill="#b9dcf2"/><path d="M60 40h120v90H60zM400 30h110v80H400z" fill="#cfe6bd"/><g stroke="#fff" stroke-width="16" fill="none"><path d="M-10 170h580M225-10v250M370-10l-40 260"/><path d="M-10 75h235M345 130h230" stroke-width="9"/></g><path d="M-10 170h580" stroke="#f7d57e" stroke-width="8"/><path d="M280 214c-20-25-28-36-28-49a28 28 0 0 1 56 0c0 13-8 24-28 49z" fill="#e8453c"/><circle cx="280" cy="165" r="10" fill="#fff"/><rect x="238" y="126" width="84" height="98" rx="5" fill="none" stroke="#ff2d20" stroke-width="7"/></svg>';
+    function button(x, w) { return '<svg viewBox="0 0 560 358" aria-hidden="true"><path fill="#f7f8fa" d="M0 0h560v358H0z"/><path fill="#e4e8ee" d="M0 0h560v46H0z"/><g fill="#d3d9e2"><rect x="60" y="86" width="250" height="18" rx="9"/><rect x="60" y="126" width="430" height="12" rx="6"/><rect x="60" y="152" width="390" height="12" rx="6"/><rect x="60" y="178" width="300" height="12" rx="6"/></g><rect x="' + x + '" y="232" width="' + w + '" height="56" rx="12" fill="#2f7de1"/><rect x="' + (x + w / 2 - 26) + '" y="254" width="52" height="12" rx="6" fill="#fff"/><rect x="' + (x - 9) + '" y="223" width="' + (w + 18) + '" height="74" rx="6" fill="none" stroke="#ff2d20" stroke-width="7"/></svg>'; }
+    var P = win ? { web: 'chrome', file: 'explorer', mail: 'outlook', calc: 'CalculatorApp', docs: 'C:\\Users\\sample\\Documents\\' } : { web: 'Safari', file: 'Finder', mail: 'メール', calc: '計算機', docs: '/Users/sample/Documents/' };
+    var SEP = '　';
+    // [時刻, アプリ, ウィンドウ名, 種類, 内容, 灰色の文, 'アプリ：'か'場所：'の行, 画像]　新しい順
+    function make(t) {
+      var docs = win ? t.docsWin : t.docsMac;
+      function from(app, title) { return ['アプリ：', app + SEP + title]; }
+      return [[
+        ['10:33:31', P.web, t.map, CLICK, t.station, '', null, MAP],
+        ['10:32:50', P.file, docs, PASTE, t.quote, '', ['場所：', P.docs + t.quote]],
+        ['10:31:12', P.file, docs, DRAG, t.photo, P.file + '「' + t.desktop + '」 → ' + P.file + '「' + docs + '」\nドロップ：\u200b' + P.docs + t.photo],
+        ['10:30:52', P.mail, t.today, CLICK, t.send, '', null, button(60, 130)],
+        ['10:30:44', P.mail, t.today, CLICK, t.attach, '', null, button(240, 170)],
+        ['10:30:09', P.mail, t.today, PASTE, t.files, '', from(P.mail, t.today)],
+        ['10:24:40', P.web, t.news, COPY, t.meeting, '', from(P.web, t.news)],
+        ['10:23:05', P.calc, win ? t.calc : '', ACTIVE]
+      ], [
+        ['17:42:20', P.mail, t.home, PASTE, t.shop, '', from(P.mail, t.home)],
+        ['17:41:36', P.web, t.list, COPY, t.shop, '', from(P.web, t.list)],
+        ['17:40:12', P.file, docs, CUT, 'ファイル：' + t.memo, '', ['場所：', P.docs + t.memo]]
+      ]];
+    }
     var DATA = {
-      ja: [[['10:24', '地図', '駅のまわり', [['31', 3, 'クリック', SHOT], ['08', 0, '駅のまわり']]], ['10:21', 'ブラウザー', 'お知らせ', [['40', 1, '会議は15時から、3階の会議室', '会議は15時から、3階の会議室'], ['02', 0, 'お知らせ']]], ['10:18', 'メール', '今日の会議', [['52', 3, '「送信」をクリック', '送信'], ['12', 2, '貼り付け：資料を送ります', '資料を送ります'], ['05', 0, '今日の会議']]]],
-        [['17:42', 'メモ', '買い物', [['20', 2, '貼り付け：電池、牛乳、ノート', '電池、牛乳、ノート'], ['11', 0, '買い物']]], ['17:40', 'メール', '帰りにお願い', [['36', 1, '電池、牛乳、ノート', '電池、牛乳、ノート']]]]],
-      en: [[['10:24', 'Maps', 'Around the station', [['31', 3, 'クリック', SHOT], ['08', 0, 'Around the station']]], ['10:21', 'Browser', 'News', [['40', 1, 'Meeting at 3 pm, third floor', 'Meeting at 3 pm, third floor'], ['02', 0, 'News']]], ['10:18', 'Mail', 'Today’s meeting', [['52', 3, '「Send」をクリック', 'Send'], ['12', 2, '貼り付け：Here are the files', 'Here are the files'], ['05', 0, 'Today’s meeting']]]],
-        [['17:42', 'Notes', 'Shopping', [['20', 2, '貼り付け：Batteries, milk, a notebook', 'Batteries, milk, a notebook'], ['11', 0, 'Shopping']]], ['17:40', 'Mail', 'On your way home', [['36', 1, 'Batteries, milk, a notebook', 'Batteries, milk, a notebook']]]]]
+      ja: make({ map: '駅のまわり', station: '駅', docsWin: 'ドキュメント', docsMac: '書類', desktop: 'デスクトップ', quote: '見積書.pdf', photo: '写真.png', memo: 'メモ.txt', today: '今日の会議', send: '送信', attach: '添付', files: '資料を送ります', news: 'お知らせ', meeting: '会議は15時から、3階の会議室', calc: '電卓', home: '帰りにお願い', shop: '電池、牛乳、ノート', list: '買い物' }),
+      en: make({ map: 'Around the station', station: 'Station', docsWin: 'Documents', docsMac: 'Documents', desktop: 'Desktop', quote: 'quote.pdf', photo: 'photo.png', memo: 'memo.txt', today: 'Today’s meeting', send: 'Send', attach: 'Attach', files: 'Here are the files', news: 'News', meeting: 'Meeting at 3 pm, third floor', calc: 'Calculator', home: 'On your way home', shop: 'Batteries, milk, a notebook', list: 'Shopping' })
     };
     function el(tag, cls, html, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; if (text != null) e.append(text); if (tag === 'button') e.type = 'button'; return e; }
-    function put(p) { for (var i = 1; i < arguments.length; i++) p.append(arguments[i]); return p; }
-    var CHEV = win ? S(7, 12, '0 0 10 20', '<path d="m.700.700 8.600 9.300-8.600 9.300" stroke-width="1.700"/>') : S(7, 10, '0 0 7 11', '<path d="m1.500 1.500 4 4-4 4" stroke-width="2"/>');
+    function put(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.append(arguments[i]); return p; }
+    function runs(list, by) { var out = []; list.forEach(function (x) { var last = out[out.length - 1]; if (last && by(last[0]) === by(x)) last.push(x); else out.push([x]); }); return out; }
+    function minutes(t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); }
+    var CHEV = S(7, 10, '0 0 7 11', '<path d="m1.500 1.500 4 4-4 4" stroke-width="' + (win ? 1.4 : 2) + '"/>'), DOWN = S(9, 6, '0 0 11 7', '<path d="m1.500 1.500 4 4 4-4" stroke-width="1.700"/>');
 
     document.querySelectorAll('.desk').forEach(function (desk) {
-      var data = DATA[desk.dataset.lang], tray = desk.querySelector('.tray'), app = el('div', 'app shut ' + (win ? 'win' : 'mac')), hd = el('div', 'hd'), body = el('div'), back = 0, on = true;
+      var data = DATA[desk.dataset.lang], tray = desk.querySelector('.tray'), app = el('div', 'app shut ' + (win ? 'win' : 'mac')), hd = el('div', 'hd'), fs = el('div', 'fs'), well = el('div'), body = el('div'), back = 0, on = true, pinned = false;
+      var apps = new Set(), kinds = new Set(), from = '', until = '', shown = null;
       body.style.cssText = 'flex:1;min-height:0;display:flex;flex-direction:column';
       tray.innerHTML = win ? DOT : S(20, 20, '0 0 24 24', CLOCK);
 
-      function node(depth, line, kids, open, cls) {
-        var n = el('div', 'n d' + depth + (open ? ' open' : '') + (kids ? '' : ' leaf')), l = el(kids ? 'button' : 'div', 'ln'), c = el('span', 'ch', kids ? CHEV : '');
-        n.style.setProperty('--d', depth); put(n, put(l, c, line));
-        if (win) l.addEventListener('click', function () { app.querySelectorAll('.sel').forEach(function (x) { x.classList.remove('sel'); }); l.classList.add('sel'); });
+      function node(depth, line, kids, open) {
+        var n = el('div', 'n d' + depth + (open ? ' open' : '') + (kids ? '' : ' leaf')), l = el(kids ? 'button' : 'div', 'ln');
+        n.style.setProperty('--d', depth); put(n, put(l, el('span', 'ch', kids ? CHEV : ''), line));
         if (kids) {
           var f = el('div', 'fold'), inner = el('div'); kids.forEach(function (k) { put(inner, k); }); put(n, put(f, inner)); l.setAttribute('aria-expanded', !!open);
           l.addEventListener('click', function () { n.style.setProperty('--t', Math.min(620, 320 + inner.scrollHeight * .5) + 'ms'); l.setAttribute('aria-expanded', n.classList.toggle('open')); });
         }
         return n;
       }
-      function detail(x) { var n = el('div', 'n d3 leaf'), d = el('div', 'dt'); n.style.setProperty('--d', win ? 3 : 2); if (x === SHOT) d.innerHTML = SHOT; else d.textContent = x; if (!win) n.style.setProperty('--d', 3); return put(n, d); }
+      function kind(k) { return el('span', 'k k' + k, ICON[k], KIND[k]); }
+      function labelled(a) { return a && put(el('div'), el('span', 'sub', '', a[0]), '\u200b' + a[1]); }
+      function member(depth, e, showsKind, title) {
+        var n = el('div', 'n leaf d' + depth), wt = el('div', 'wt'), tx = el('div', 'tx');
+        n.style.setProperty('--d', depth);
+        if (e[7]) {
+          var im = el('button', 'im', e[7]); im.setAttribute('aria-label', '画像を拡大');
+          im.addEventListener('click', function () { var big = wt.classList.toggle('big'); wt.classList.toggle('shrunk', !big); im.setAttribute('aria-label', big ? '画像を縮小' : '画像を拡大'); });
+          put(wt, im);
+        }
+        put(tx, el('div', '', '', e[4]), e[5] ? el('div', 'sub', '', e[5]) : null, title && !(e[6] && e[6][0] === 'アプリ：') ? labelled(['ウィンドウ：', title]) : null, labelled(e[6]));
+        return put(n, put(el('div', 'mb'), el('span', 'tm', '', e[0]), showsKind ? kind(e[3]) : null, put(wt, tx)));
+      }
+      // まとめ方はアプリと同じ：10分ごと → 同じアプリが続く所 → 同じ操作が2件以上続く所
+      function branches(items) {
+        var ops = items.filter(function (e) { return e[3]; }), used = new Set(ops.map(function (e) { return e[1]; })), idle = items.filter(function (e) { return !e[3] && !used.has(e[1]); });
+        var out = runs(ops, function (e) { return e[1]; }).map(function (g) {
+          var shared = new Set(g.map(function (e) { return e[2]; })).size === 1, kids = [];
+          runs(g, function (e) { return e[3]; }).forEach(function (r) {
+            if (r.length === 1) return kids.push(member(2, r[0], true, shared ? '' : r[0][2]));
+            kids.push(node(2, put(el('span', 'in'), el('span', 'tm', '', r[0][0]), kind(r[0][3]), el('span', '', '', r.length + '件')), r.map(function (e) { return member(3, e, false, shared ? '' : e[2]); })));
+          });
+          return [g[0][0], node(1, put(el('span', 'in'), el('b', '', '', g[0][1]), shared ? el('span', 'sub', '', g[0][2]) : null, g.length > 1 ? el('span', '', '', g.length + '件') : null), kids, true)];
+        });
+        if (idle.length) out.push([idle[0][0], node(1, put(el('span', 'k k0'), el('span', '', ICON[0]), el('b', '', '', KIND[0])), idle.map(function (e) {
+          return node(2, put(el('span', 'in'), el('span', 'tm', '', e[0]), el('span', '', '', e[1]), e[2] ? el('span', 'sub', '', e[2]) : null));
+        }), true)]);
+        return out.sort(function (a, b) { return a[0] < b[0] ? 1 : -1; }).map(function (x) { return x[1]; });
+      }
       function draw() {
         var day = new Date(); day.setDate(day.getDate() - back);
-        var date = day.getFullYear() + '/' + ('0' + (day.getMonth() + 1)).slice(-2) + '/' + ('0' + day.getDate()).slice(-2), tree = el('div', 'tree');
-        label.textContent = date; next.disabled = !win && !back;
-        (data[back] || []).forEach(function (m, i) {
-          var events = m[3].filter(function (e) { return e[1]; }).map(function (e) { // アプリの切り替えは枝だけで表す
-            var t = m[0] + ':' + e[0], text;
-            if (win) text = el('span', '', '', t + '　' + KIND[e[1]] + '　' + e[2]);
-            else {
-              var s = e[2].replace(KIND[e[1]] + '：', ''); text = el('span', 'in');
-              put(text, el('span', 'sub', '', t), el('span', 'k k' + e[1], ICON[e[1]], KIND[e[1]]), el('span', '', '', s === KIND[e[1]] ? '' : s));
-            }
-            return node(2, text, e[3] ? [detail(e[3])] : null, false);
-          });
-          var name = win ? el('span', '', '', m[1] + '　' + m[2]) : put(el('span', 'in'), el('b', '', '', m[1]), el('span', 'sub', '', m[2]));
-          put(tree, node(0, el('span', '', '', date + ' ' + m[0]), [node(1, name, events.length ? events : null, true)], !i));
+        var date = day.getFullYear() + '/' + ('0' + (day.getMonth() + 1)).slice(-2) + '/' + ('0' + day.getDate()).slice(-2), tree = el('div', 'tree'), all = data[back] || [];
+        var a = from ? minutes(from) : 0, b = until ? minutes(until) : 1439;
+        var list = all.filter(function (e) { var m = minutes(e[0]); return (!apps.size || apps.has(e[1])) && (!kinds.size || kinds.has(e[3])) && m >= a && m <= b; });
+        label.textContent = date; next.disabled = !back;
+        runs(list, function (e) { return e[0].slice(0, 4); }).forEach(function (g) {
+          var t = g[0][0].slice(0, 4); put(tree, node(0, el('span', '', '', date + ' ' + t + '0 〜 ' + t + '9'), branches(g), true));
         });
-        if (!data[back] && !win) put(tree, put(el('div', 'none'), el('b', '', '', 'この日の記録はありません')));
+        if (!list.length) put(tree, el('div', 'none', '', all.length ? '該当する記録はありません' : 'この日の記録はありません'));
         body.replaceChildren(tree);
       }
-      function move(n) { if (!win && back - n < 0) return; back -= n; draw(); }
-      var prev = el('button', 'dy', win ? '' : S(8, 13, '0 0 8 13', '<path d="m6.500 1.500-5 5 5 5" stroke-width="1.600"/>'), win ? '◀ 前の日' : null), next = el('button', 'dy', win ? '' : S(8, 13, '0 0 8 13', '<path d="m1.500 1.500 5 5-5 5" stroke-width="1.600"/>'), win ? '次の日 ▶' : null), label = el('b'), rec = el('button', 'rec'), pin = el('button', '', '', '固定する'), pinned = false;
-      if (!win) { prev.setAttribute('aria-label', '前の日'); next.setAttribute('aria-label', '次の日'); }
+      function filters() {
+        function text(set, name) { return set.size ? Array.from(set, name).join('・') : 'すべて'; }
+        var parts = [['アプリ', text(apps, function (x) { return x; }), apps.size], ['操作', text(kinds, function (k) { return KIND[k]; }), kinds.size], ['日時', from || until ? (from || '00:00') + '〜' + (until || '23:59') : 'すべて', from || until]];
+        fs.replaceChildren();
+        parts.forEach(function (p, i) {
+          var b = el('button', p[2] ? 'set' : ''); put(b, el('span', '', '', p[0] + '：' + p[1])); b.insertAdjacentHTML('beforeend', DOWN); b.setAttribute('aria-expanded', shown === i);
+          b.addEventListener('click', function () { shown = shown === i ? null : i; filters(); options(); fs.children[i].focus({ preventScroll: true }); }); put(fs, b);
+        });
+        if (apps.size || kinds.size || from || until) { var c = el('button', 'clr', '', '解除'); c.addEventListener('click', function () { apps.clear(); kinds.clear(); from = until = ''; shown = null; filters(); options(); draw(); }); put(fs, c); }
+      }
+      function options() {
+        well.replaceChildren(); if (shown === null) return;
+        var fp = el('div', 'fp');
+        function check(set, value, name) {
+          var l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = set.has(value);
+          c.addEventListener('change', function () { if (c.checked) set.add(value); else set.delete(value); filters(); draw(); }); put(fp, put(l, c, name));
+        }
+        function time(name, get, set) {
+          var i = el('input'); i.type = 'time'; i.value = get; i.setAttribute('aria-label', name); i.addEventListener('change', function () { set(i.value); filters(); draw(); }); return i;
+        }
+        if (shown === 0) new Set(data.flat().map(function (e) { return e[1]; })).forEach(function (x) { check(apps, x, x); });
+        else if (shown === 1) [COPY, CUT, PASTE, CLICK, DRAG, ACTIVE].forEach(function (k) { check(kinds, k, KIND[k]); });
+        else put(fp, '時間', time('開始', from, function (v) { from = v; }), '〜', time('終了', until, function (v) { until = v; }));
+        put(well, fp);
+      }
+      function move(n) { if (back - n < 0) return; back -= n; draw(); }
+      var prev = el('button', '', S(8, 13, '0 0 8 13', '<path d="m6.500 1.500-5 5 5 5" stroke-width="1.600"/>')), next = el('button', '', S(8, 13, '0 0 8 13', '<path d="m1.500 1.500 5 5-5 5" stroke-width="1.600"/>')), label = el('b'), rec = el('button', 'rec'), pin = el('button', '', S(16, 16, '0 0 18 18', '<path d="M6 1.800h6l-.700 5.200 2.700 2.800v1.400H4V9.800L6.700 7zM9 11.200v5" stroke-width="1.300"/>'));
+      prev.setAttribute('aria-label', '前の日'); next.setAttribute('aria-label', '次の日'); pin.setAttribute('aria-label', '固定'); pin.setAttribute('aria-pressed', false);
       prev.addEventListener('click', function () { move(-1); }); next.addEventListener('click', function () { move(1); });
+      pin.addEventListener('click', function () { pinned = !pinned; pin.setAttribute('aria-pressed', pinned); });
       function state() {
         rec.classList.toggle('on', on); tray.classList.toggle('on', on);
-        if (win) rec.textContent = on ? '⏸ 記録を止める' : '▶ 記録を始める';
-        else rec.innerHTML = S(15, 15, '0 0 16 16', on ? '<circle cx="8" cy="8" r="6.900" stroke-width="1.300"/><circle cx="8" cy="8" r="4" fill="currentColor" stroke="none"/>' : '<circle cx="8" cy="8" r="6.900" stroke-width="1.300"/><path d="M6.300 5.800v4.400M9.700 5.800v4.400" stroke-width="1.500"/>') + (on ? '記録中' : '停止中');
+        rec.innerHTML = (on ? '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7.500" fill="#ff383c"/><circle cx="8" cy="8" r="2.700" fill="#fff"/></svg>' : S(15, 15, '0 0 16 16', '<circle cx="8" cy="8" r="6.900" stroke-width="1.300"/><path d="M6.300 5.800v4.400M9.700 5.800v4.400" stroke-width="1.500"/>')) + (on ? '記録中' : '停止中');
       }
       rec.addEventListener('click', function () { on = !on; state(); }); state();
-      if (win) {
-        pin.addEventListener('click', function () { pinned = !pinned; pin.textContent = pinned ? '固定中' : '固定する'; pin.setAttribute('aria-pressed', pinned); });
-        put(hd, put(el('div'), el('h4', '', '', 'History Recorder'), rec, pin), put(el('div'), prev, label, next, el('button', 'fo', '', '保存先を開く'))); put(app, hd, body);
-      } else { put(hd, prev, label, next, rec); put(app, hd, body); }
-      put(desk, app); draw();
+      put(hd, prev, label, next, rec, pin); put(app, hd, fs, well, body); put(desk, app); filters(); draw();
 
-      // Mac版は、画面の右端にマウスを0.5秒当てても出る（離れると引っ込む）
+      // 画面の右端にマウスを0.5秒当てても出る（離れると引っ込む。固定中は出たまま）
       var timer, byEdge = false;
       function toggle(show) { byEdge = false; app.classList.toggle('shut', !show); tray.setAttribute('aria-expanded', show); }
       tray.addEventListener('click', function () { toggle(app.classList.contains('shut')); });
-      // Windows版は、パネルの外を押すか Esc でしまう（固定中は外を押しても出たまま）
-      if (win) {
-        desk.addEventListener('click', function (e) { if (!pinned && !app.contains(e.target) && !tray.contains(e.target)) toggle(false); });
-        desk.addEventListener('keydown', function (e) { if (e.key === 'Escape') { toggle(false); tray.focus(); } });
-      }
-      if (!win) {
-        var edge = el('div', 'edge'); desk.insertBefore(edge, app);
-        edge.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') timer = setTimeout(function () { toggle(true); byEdge = true; }, 500); });
-        edge.addEventListener('pointerleave', function () { clearTimeout(timer); });
-        app.addEventListener('pointerenter', function () { clearTimeout(timer); });
-        app.addEventListener('pointerleave', function (e) { if (byEdge && e.pointerType === 'mouse') timer = setTimeout(function () { toggle(false); }, 280); });
-      }
-      function fit() {
-        if (!win) return;
-        var z = .8, w = Math.min(600, (desk.clientWidth - 16) / z);
-        app.style.cssText = 'zoom:' + z + ';width:' + w + 'px;height:' + (desk.clientHeight - 44 - 16) / z + 'px';
-      }
-      var last = 0; new ResizeObserver(function () {
-        var w = desk.clientWidth; if (!w || w === last) return; var first = !last; last = w; fit();
-        if (first) { setTimeout(function () { toggle(true); }, 600); setTimeout(function () { var l = body.querySelector('.open .d2:not(.open)>button.ln'); if (l && !back) l.click(); }, 1500); }
+      // パネルの外を押すか Esc でしまう（固定中は外を押しても出たまま）
+      desk.addEventListener('click', function (e) { if (!pinned && e.target.isConnected && !app.contains(e.target) && !tray.contains(e.target)) toggle(false); });
+      desk.addEventListener('keydown', function (e) { if (e.key === 'Escape') { toggle(false); tray.focus(); } });
+      var edge = el('div', 'edge'); desk.insertBefore(edge, app);
+      edge.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') timer = setTimeout(function () { toggle(true); byEdge = true; }, 500); });
+      edge.addEventListener('pointerleave', function () { clearTimeout(timer); });
+      app.addEventListener('pointerenter', function () { clearTimeout(timer); });
+      app.addEventListener('pointerleave', function (e) { if (byEdge && !pinned && e.pointerType === 'mouse') timer = setTimeout(function () { toggle(false); }, 280); });
+      var seen = false; new ResizeObserver(function () {
+        if (seen || !desk.clientWidth) return; seen = true;
+        setTimeout(function () { toggle(true); }, 600);
+        setTimeout(function () { var l = body.querySelector('.d2:not(.open)>button.ln'); if (l && !back) l.click(); }, 1700);
       }).observe(desk);
     });
   })();
