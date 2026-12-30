@@ -280,11 +280,15 @@ public static class Installer
 
             progress.Report(Strings.UninstallDone);
 
-            var cmd = $"ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"{Paths.InstallDir}\"";
+            // Windows が忙しいと、この画面が閉じるのが遅れて消せないことがあるので、消えるまで何度か試す。
+            // 消えたらすぐ終える（続けて入れ直された物を消さないため）
+            var dir = $"\"{Paths.InstallDir}\"";
+            var cmd = $"for /l %i in (1,1,15) do @if exist {dir} (ping 127.0.0.1 -n 3 > nul & rmdir /s /q {dir}) else exit";
             Process.Start(new ProcessStartInfo
             {
                 FileName = "cmd.exe",
                 Arguments = $"/c {cmd}",
+                WorkingDirectory = Path.GetTempPath(), // 消すフォルダの中で動いていると、フォルダだけ残る
                 CreateNoWindow = true,
                 UseShellExecute = false,
                 WindowStyle = ProcessWindowStyle.Hidden,
