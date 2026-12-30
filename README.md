@@ -14,6 +14,8 @@
 
 </div>
 
+<img src="docs/thumbs/stowboard.png" alt="StowBoardの画面" width="1280">
+
 > 本ツールは、PCの中に散らばったフォルダ・リンク・メモを毎日何度も開く人が、探すためにエクスプローラーやブラウザを行き来するのが面倒な場合に使い、画面の端から、階層を見渡しながら1クリックで目的の場所を開けるようにするものです。
 
 **紹介ページ（スクリーンショット・変更履歴）:** https://mariok0413-lang.github.io/tray-launcher/
