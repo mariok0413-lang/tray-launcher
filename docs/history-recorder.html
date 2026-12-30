@@ -160,7 +160,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
     </div>
     <figure class="demo">
       <div class="desk" data-lang="ja"><div class="mbar"><time>10:34</time><button type="button" class="tray" aria-expanded="false" aria-label="パネルを出す・しまう"></button></div></div>
-      <figcaption class="small"><span class="for-mac">Mac版のデモです（Mac版は開発中です）。行や画像をクリックしてお試しください。<br>実際のアプリでも、画面の右端にマウスポインターを移動するとパネルが表示されます。</span><span class="for-win">Windows版のデモです。行や画像をクリックしてお試しください。<br>実際のアプリでも、画面の右端にマウスポインターを移動するとパネルが表示されます。</span></figcaption>
+      <figcaption class="small"><span class="for-mac">Mac版のデモです<span data-mac-dev>（Mac版は開発中です）</span>。行や画像をクリックしてお試しください。<br>実際のアプリでも、画面の右端にマウスポインターを移動するとパネルが表示されます。</span><span class="for-win">Windows版のデモです。行や画像をクリックしてお試しください。<br>実際のアプリでも、画面の右端にマウスポインターを移動するとパネルが表示されます。</span></figcaption>
     </figure>
   </header>
 
@@ -181,7 +181,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
   <section class="sec blue">
     <h2>記録データはPC内にのみ保存</h2>
     <ul class="priv">
-      <li><h3>外部への送信なし</h3><p>保存先は %AppData%\HistoryRecorder です。</p></li>
+      <li><h3>外部への送信なし</h3><p>保存先は <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span> です。</p></li>
       <li><h3>パスワード管理アプリは対象外</h3><p>パスワード管理アプリからのコピーは記録しません。</p></li>
       <li><h3>いつでも停止可能</h3><p>パネルのボタンで、記録をすぐに停止できます。</p></li>
     </ul>
@@ -398,7 +398,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
     </div>
     <figure class="demo">
       <div class="desk" data-lang="en"><div class="mbar"><time>10:34</time><button type="button" class="tray" aria-expanded="false" aria-label="Show or hide the window"></button></div></div>
-      <figcaption class="small"><span class="for-mac">A sample of the Mac app, which is still in development. Its menus are in Japanese.<br>Try the rows and the images. The real panel also slides out from the right edge of the screen.</span><span class="for-win">A sample of the Windows app, whose menus are in Japanese.<br>Try the rows and the images. The real panel also slides out from the right edge of the screen.</span></figcaption>
+      <figcaption class="small"><span class="for-mac">A sample of the Mac app<span data-mac-dev>, which is still in development</span>. Its menus are in Japanese.<br>Try the rows and the images. The real panel also slides out from the right edge of the screen.</span><span class="for-win">A sample of the Windows app, whose menus are in Japanese.<br>Try the rows and the images. The real panel also slides out from the right edge of the screen.</span></figcaption>
     </figure>
   </header>
 
@@ -419,7 +419,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
   <section class="sec blue">
     <h2>Records stay on your own PC</h2>
     <ul class="priv">
-      <li><h3>Nothing is sent anywhere</h3><p>Records are saved in %AppData%\HistoryRecorder.</p></li>
+      <li><h3>Nothing is sent anywhere</h3><p>Records are saved in <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span>.</p></li>
       <li><h3>Password managers are left out</h3><p>Copies from password manager apps are never recorded.</p></li>
       <li><h3>Stop at any time</h3><p>One button in the window stops recording.</p></li>
     </ul>
@@ -758,27 +758,27 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
           if (!list) return;
           // Windows β（v系タグのプレリリース、HistoryRecorder-Setup.exe。旧版は HistoryRecorder.exe）
           // Windows正式版（v系タグ、HistoryRecorder-Setup.exe）
-          // Mac正式版（mac-v系タグ、HistoryRecorder.dmg）
+          // Mac正式版（mac-v系タグ、HistoryRecorder.dmg）とMac β（同じくプレリリース）
           // をそれぞれ最新だけ拾う。
-          var winBeta = null, winStable = null, macStable = null;
+          var winBeta = null, winStable = null, macStable = null, macBeta = null;
           list.forEach(function (rel) {
             if (rel.draft || !rel.tag_name) return;
             var tag = rel.tag_name;
             var asset = null, ver = null, slot = null;
-            if (tag.indexOf('mac-v') === 0 && !rel.prerelease) {
+            if (tag.indexOf('mac-v') === 0) {
               (rel.assets || []).forEach(function (a) { if (a.name === 'HistoryRecorder.dmg') asset = a; });
               if (!asset) return;
-              ver = parseVer(tag.slice(5)); slot = 'mac';
+              ver = parseVer(tag.slice(5)); slot = rel.prerelease ? 'macbeta' : 'mac';
             } else if (tag.charAt(0) === 'v' && tag.indexOf('swift-') !== 0) {
               (rel.assets || []).forEach(function (a) { if (a.name === 'HistoryRecorder-Setup.exe') asset = a; });
               if (!asset) (rel.assets || []).forEach(function (a) { if (a.name === 'HistoryRecorder.exe') asset = a; });
               if (!asset) return;
               ver = parseVer(tag.slice(1)); slot = rel.prerelease ? 'beta' : 'stable';
             } else return;
-            var cur = slot === 'mac' ? macStable : (slot === 'beta' ? winBeta : winStable);
+            var cur = slot === 'mac' ? macStable : slot === 'macbeta' ? macBeta : (slot === 'beta' ? winBeta : winStable);
             if (!cur || cmpVer(ver, cur.ver) > 0) {
               var rec = { ver: ver, tag: tag, url: asset.browser_download_url };
-              if (slot === 'mac') macStable = rec; else if (slot === 'beta') winBeta = rec; else winStable = rec;
+              if (slot === 'mac') macStable = rec; else if (slot === 'macbeta') macBeta = rec; else if (slot === 'beta') winBeta = rec; else winStable = rec;
             }
           });
           if (winBeta) {
@@ -788,7 +788,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
             });
           }
           if (winStable) STABLE_URL = winStable.url;
-          renderDownloads(winBeta, winStable, macStable);
+          renderDownloads(winBeta, winStable, macStable, macBeta);
         })
         .catch(function () { resolving = null; /* 失敗時は URL を null のままにし、旧版を落とさない */ });
       return resolving;
@@ -802,7 +802,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
     //   Windows正式版ボタンをそのまま出し、「Mac版は開発中」と添える。
     // ・下のダウンロード欄も上と同じ切り替えにし、手順の1文目も
     //   メインのボタンに合わせて変える（日英とも）。
-    function renderDownloads(winBeta, winStable, macStable) {
+    function renderDownloads(winBeta, winStable, macStable, macBeta) {
       var isMac = /Macintosh/i.test(navigator.userAgent || '');
       function langOf(el) { return el.closest('#content-en') ? 'en' : 'ja'; }
       function setStep(en, jaText, enText) {
@@ -810,6 +810,23 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
           p.textContent = (p.closest('#content-en') ? enText : jaText);
         });
       }
+      // Mac版の入れ方（正式版・β版共通）。最後に、macOSの許可の説明を1つ足す
+      function macSteps() {
+        document.querySelectorAll('[data-step-second]').forEach(function (p) {
+          p.textContent = p.closest('#content-en') ? 'Drag the History Recorder icon onto the Applications folder, then open it from there.' : 'History Recorder のアイコンを「アプリケーション」フォルダへドラッグして、そこから開きます。';
+        });
+        document.querySelectorAll('[data-step-third]').forEach(function (p) {
+          p.innerHTML = p.closest('#content-en') ? 'If macOS says it cannot verify the app, open System Settings, go to <strong>Privacy &amp; Security</strong>, scroll down and choose <strong>"Open Anyway"</strong>.' : '「開いていません」などの警告が表示された場合は、システム設定の<strong>「プライバシーとセキュリティ」</strong>で<strong>「このまま開く」</strong>をクリックします。';
+        });
+        document.querySelectorAll('.steps').forEach(function (ol) {
+          if (ol.querySelector('[data-step-mac]')) return;
+          var li = document.createElement('li'), p = document.createElement('p');
+          p.setAttribute('data-step-mac', '');
+          p.innerHTML = ol.closest('#content-en') ? 'Allow <strong>Screen Recording</strong> when asked. To record pastes (⌘V) and cuts (⌘X), also allow <strong>Input Monitoring</strong>. Requires macOS 15.4 or later. You may need to allow these again after an update.' : '案内に従って<strong>「画面収録」</strong>を許可します。⌘Vの貼り付けと⌘Xの切り取りも記録する場合は、<strong>「入力監視」</strong>も許可します。macOS 15.4以降が必要です。アップデート後に、許可の再設定が必要になる場合があります。';
+          li.appendChild(p); ol.appendChild(li);
+        });
+      }
+      if (macStable || macBeta) document.querySelectorAll('[data-mac-dev]').forEach(function (e) { e.hidden = true; });
       var betaNewer = !!(winBeta && winStable && cmpVer(winBeta.ver, winStable.ver) > 0);
       // Mac版の版数は「mac-v1.0.0」ではなく「v1.0.0」と表示する
       var macVer = macStable ? macStable.tag.replace(/^mac-/, '') : '';
@@ -832,12 +849,30 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
         var nEn = document.getElementById('dl-note-en');
         if (nEn) nEn.textContent = 'Free, no sign-up. The Mac stable ' + macVer + ' is available.' + (winStable ? ' For Windows, use the small button below.' : '');
         setStep(false, '「正式版（Mac）をダウンロード」をクリックし、HistoryRecorder.dmg を開きます。', 'Select "Download the stable (Mac)", then open HistoryRecorder.dmg.');
-        document.querySelectorAll('[data-step-second]').forEach(function (p) {
-          p.textContent = p.closest('#content-en') ? 'Drag the History Recorder icon onto the Applications folder, then open it from there.' : 'History Recorder のアイコンを「アプリケーション」フォルダへドラッグして、そこから開きます。';
+        macSteps();
+        return;
+      }
+      // Macで見た時、Mac正式版がまだなく、Macのβ版がある間：Macのβ版が
+      // メイン（同意の確認画面を通す）、Windows正式版は下に小さく。
+      if (isMac && macBeta) {
+        var mv = macBeta.tag.replace(/^mac-/, '');
+        BETA_URL = macBeta.url;
+        document.querySelectorAll('[data-mac-link]').forEach(function (b) { b.hidden = true; });
+        document.querySelectorAll('[data-beta-open]').forEach(function (b) {
+          b.style.display = ''; b.style.order = '1'; b.classList.remove('quiet'); b.classList.remove('btn-small');
+          b.textContent = langOf(b) === 'en' ? 'Download beta ' + mv + ' (Mac)' : 'β版 ' + mv + '（Mac）をダウンロード';
         });
-        document.querySelectorAll('[data-step-third]').forEach(function (p) {
-          p.innerHTML = p.closest('#content-en') ? 'If macOS says it cannot verify the app, open System Settings, go to <strong>Privacy &amp; Security</strong>, scroll down and choose <strong>"Open Anyway"</strong>.' : '「開いていません」などの警告が表示された場合は、システム設定の<strong>「プライバシーとセキュリティ」</strong>で<strong>「このまま開く」</strong>をクリックします。';
+        document.querySelectorAll('[data-stable-link]').forEach(function (b) {
+          if (!winStable) { b.style.display = 'none'; return; }
+          b.href = winStable.url; b.style.order = '2'; b.classList.add('quiet'); b.classList.add('btn-small');
+          if (b.hasAttribute('data-stable-label')) b.textContent = langOf(b) === 'en' ? 'Windows stable ' + winStable.tag : 'Windows版 正式版 ' + winStable.tag;
         });
+        var bJa = document.getElementById('dl-note-ja');
+        if (bJa) bJa.textContent = '無料・登録不要。Mac版はβ版（試験版）を公開しています。' + (winStable ? 'Windows版は下の小さなボタンからどうぞ。' : '');
+        var bEn = document.getElementById('dl-note-en');
+        if (bEn) bEn.textContent = 'Free, no sign-up. The Mac version is available as a beta.' + (winStable ? ' For Windows, use the small button below.' : '');
+        setStep(false, '「β版（Mac）をダウンロード」をクリックし、確認画面で「同意」を選択します。ダウンロードした HistoryRecorder.dmg を開きます。', 'Select "Download beta (Mac)", choose "Agree", then open the downloaded HistoryRecorder.dmg.');
+        macSteps();
         return;
       }
       // Mac正式版がない間（Windows表示・Mac表示共通）
@@ -865,9 +900,9 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
       });
       document.querySelectorAll('.dl').forEach(function (dl) { dl.classList.add('has-stable'); });
       var wJa = document.getElementById('dl-note-ja');
-      if (wJa) wJa.textContent = '無料・登録不要。正式版 ' + winStable.tag + ' を公開しています。' + (betaNewer ? '正式版より新しいβ版は、下の小さなボタンからどうぞ。' : '') + (macStable ? 'Mac版 ' + macVer + ' もあります。' : 'Mac版は開発中です。');
+      if (wJa) wJa.textContent = '無料・登録不要。正式版 ' + winStable.tag + ' を公開しています。' + (betaNewer ? '正式版より新しいβ版は、下の小さなボタンからどうぞ。' : '') + (macStable ? 'Mac版 ' + macVer + ' もあります。' : macBeta ? 'Mac版はβ版を公開しています。' : 'Mac版は開発中です。');
       var wEn = document.getElementById('dl-note-en');
-      if (wEn) wEn.textContent = 'Free, no sign-up. The stable ' + winStable.tag + ' is available.' + (betaNewer ? ' A newer beta is available from the small button below the stable button.' : '') + (macStable ? ' A Mac version (' + macVer + ') is also available.' : ' A Mac version is in development.');
+      if (wEn) wEn.textContent = 'Free, no sign-up. The stable ' + winStable.tag + ' is available.' + (betaNewer ? ' A newer beta is available from the small button below the stable button.' : '') + (macStable ? ' A Mac version (' + macVer + ') is also available.' : macBeta ? ' The Mac version is available as a beta.' : ' A Mac version is in development.');
       setStep(false, '「正式版をダウンロード」をクリックします。', 'Select "Download the stable".');
     }
 
