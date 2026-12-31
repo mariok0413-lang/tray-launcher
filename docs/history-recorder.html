@@ -181,7 +181,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
   <section class="sec blue">
     <h2>記録データはPC内にのみ保存</h2>
     <ul class="priv">
-      <li><h3>外部への送信なし</h3><p>保存先は <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span> です。</p></li>
+      <li><h3>履歴の外部送信なし</h3><p>レビューを送信した場合に限り、評価、メッセージの種類、メッセージ、アプリの名前、使用期間が開発者に送信されます。保存先は <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span> です。</p></li>
       <li><h3>パスワード管理アプリは対象外</h3><p>パスワード管理アプリからのコピーは記録しません。</p></li>
       <li><h3>いつでも停止可能</h3><p>パネルのボタンで、記録をすぐに停止できます。</p></li>
     </ul>
@@ -206,7 +206,30 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
       <h2>お知らせ・変更履歴</h2>
       <p>バージョンごとの変更内容を、新しい順に掲載しています。</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">Windows版 v1.2.2（2026年12月31日）<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">Windows版 v1.3.0（2026年12月31日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>パネル上部に「レビュー」を追加し、5段階の評価とメッセージを送信できるようになりました</li>
+              <li>使い始めて1か月が経つと、レビューの案内を一度だけ表示します</li>
+              <li>レビューを送信した場合に限り、評価、メッセージの種類、メッセージ、アプリの名前、使用期間が開発者に送信されます。記録した履歴は送信されません</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac版 v0.10.0 β（2026年12月31日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>パネル上部に「レビュー」を追加しました。内容は、Windows版 v1.3.0 と共通です</li>
+              <li>タイムライン表示とカード表示を追加しました。パネル上部で、ツリー、タイムライン、カードを切り替えられます</li>
+              <li>設定に「外観」を追加し、パネルのテーマを選択できるようになりました</li>
+              <li>設定で、パネルの表示位置を「画面の端」と「メニューバー」から選択できるようになりました</li>
+              <li>パネルの幅と、タイムラインの日付一覧の幅を、ドラッグで変更できるようになりました</li>
+              <li>メニューバーのアイコンのデザインを変更しました</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Windows版 v1.2.2（2026年12月31日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>カードのどこをクリックしても、詳細を表示できるようになりました</li>
@@ -469,7 +492,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
   <section class="sec blue">
     <h2>Records stay on your own PC</h2>
     <ul class="priv">
-      <li><h3>Nothing is sent anywhere</h3><p>Records are saved in <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span>.</p></li>
+      <li><h3>Your records are never sent</h3><p>Only when you send a review, your rating, message type, message, the app name and how long you have used the app are sent to the developer. Records are saved in <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span>.</p></li>
       <li><h3>Password managers are left out</h3><p>Copies from password manager apps are never recorded.</p></li>
       <li><h3>Stop at any time</h3><p>One button in the window stops recording.</p></li>
     </ul>
@@ -494,7 +517,30 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
       <h2>News &amp; changelog</h2>
       <p>Changes in each version, newest first.</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">Windows v1.2.2 (December 31, 2026)<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">Windows v1.3.0 (December 31, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>Added a Review button at the top of the panel for sending a 1 to 5 star rating and a message</li>
+              <li>An invitation to review the app appears once, one month after you start using it</li>
+              <li>Only when you send a review, your rating, message type, message, the app name and how long you have used the app are sent to the developer. Your records are not sent</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac v0.10.0 Beta (December 31, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>Added the same Review button as Windows v1.3.0</li>
+              <li>Added the Timeline and Cards views. Switch between Tree, Timeline and Cards at the top of the panel</li>
+              <li>Added Appearance to Settings for choosing the panel theme</li>
+              <li>The panel can now open from the edge of the screen or from the menu bar</li>
+              <li>Drag to change the width of the panel and of the date list in Timeline</li>
+              <li>New menu bar icon</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Windows v1.2.2 (December 31, 2026)<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>Click anywhere on a card to show its details</li>
