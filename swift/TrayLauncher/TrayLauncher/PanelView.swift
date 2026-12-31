@@ -199,7 +199,7 @@ struct PanelView: View {
 
     private func memoPanel() -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 0) {
                 Text("メモ")
                     .font(.caption)
                     .fontWeight(.semibold)
@@ -214,7 +214,7 @@ struct PanelView: View {
                 } label: {
                     Image(systemName: "folder.badge.plus")
                         .font(.caption)
-                        .padding(4)
+                        .headerHitArea()
                 }
                 .buttonStyle(.plain)
                 .help("フォルダを追加")
@@ -228,14 +228,15 @@ struct PanelView: View {
                     Image(systemName: "plus")
                         .font(.caption)
                         .fontWeight(.semibold)
-                        .padding(4)
+                        .headerHitArea()
                 }
                 .buttonStyle(.plain)
                 .help("メモを追加")
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
+            .padding(.leading, 10)
+            .padding(.trailing, 6)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
             if let renamingId = renamingFolderId {
                 renameFolderRow(renamingId)
             } else {
@@ -625,7 +626,7 @@ struct PanelView: View {
 
     private func linkPanel() -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 0) {
                 Text("リンク")
                     .font(.caption)
                     .fontWeight(.semibold)
@@ -641,14 +642,15 @@ struct PanelView: View {
                     Image(systemName: "plus")
                         .font(.caption)
                         .fontWeight(.semibold)
-                        .padding(4)
+                        .headerHitArea()
                 }
                 .buttonStyle(.plain)
                 .help("リンクを追加")
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
+            .padding(.leading, 10)
+            .padding(.trailing, 6)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
             ScrollView {
                 VStack(spacing: 6) {
                     if model.links.isEmpty {
@@ -779,7 +781,7 @@ struct PanelView: View {
     private func customPanel() -> some View {
         let items = model.customLauncherItems()
         return VStack(alignment: .leading, spacing: 0) {
-            HStack {
+            HStack(spacing: 0) {
                 Text("お気に入り")
                     .font(.caption)
                     .fontWeight(.semibold)
@@ -790,13 +792,15 @@ struct PanelView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.caption)
+                        .headerHitArea()
                 }
                 .buttonStyle(.plain)
                 .help("アプリやファイルを追加")
             }
-            .padding(.horizontal, 10)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
+            .padding(.leading, 10)
+            .padding(.trailing, 6)
+            .padding(.top, 6)
+            .padding(.bottom, 2)
 
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -1057,5 +1061,15 @@ private struct HighlightFlash: View {
         withAnimation(.easeOut(duration: 1.3)) {
             opacity = 0
         }
+    }
+}
+
+private extension View {
+    /// The clickable area of a panel header button. A plain-style button
+    /// only reacts on the drawn strokes of its symbol, which made "+"
+    /// easy to miss. The areas sit side by side without overlapping, so
+    /// a neighbouring button never loses clicks to this one.
+    func headerHitArea() -> some View {
+        frame(width: 26, height: 24).contentShape(Rectangle())
     }
 }

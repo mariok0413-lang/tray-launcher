@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 
 /// In-app updater for the Swift version.
 /// Releases live in the same GitHub repository as the Avalonia version,
@@ -7,8 +8,11 @@ import AppKit
 /// only this updater downloads, so that GitHub counts installs and
 /// updates separately. Only those releases are considered, so the
 /// Avalonia v0.6.x releases never interfere.
+/// The download must match the SHA-256 digest GitHub publishes for it;
+/// otherwise the installed app is left untouched. Releases without a
+/// digest are never offered.
 enum Updater {
-    private static let releasesURL = URL(string: "https://api.github.com/repos/mariok0413-lang/tray-launcher/releases?per_page=30")!
+    private static let releasesURL = URL(string: "https://api.github.com/repos/mariok0413-lang/tray-launcher/releases?per_page=100")!
     private static let tagPrefix = "swift-v"
     /// In order of preference. Releases without the update copy fall back to the installer DMG.
     private static let dmgAssetNames = ["StowBoard-Update.dmg", "StowBoard.dmg"]
@@ -20,6 +24,7 @@ enum Updater {
 
     private struct GHAsset: Decodable {
         let name: String
+        let digest: String?
         let browser_download_url: String
     }
 
@@ -29,9 +34,10 @@ enum Updater {
         let assets: [GHAsset]
     }
 
-    private struct ReleaseInfo {
+    struct ReleaseInfo {
         let version: String
         let dmgURL: URL
+        let sha256: String
         let notes: String
     }
 
@@ -111,18 +117,38 @@ enum Updater {
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
             throw URLError(.badServerResponse)
         }
+        return try newest(in: data, after: currentVersion)
+    }
+
+    /// The newest installable Swift release in GitHub's release list, or nil when none is newer.
+    static func newest(in data: Data, after current: String) throws -> ReleaseInfo? {
         let releases = try JSONDecoder().decode([GHRelease].self, from: data)
         var best: ReleaseInfo?
         for release in releases where release.tag_name.hasPrefix(tagPrefix) {
             let version = String(release.tag_name.dropFirst(tagPrefix.count))
             guard let asset = dmgAssetNames.lazy.compactMap({ name in release.assets.first { $0.name == name } }).first,
-                  let url = URL(string: asset.browser_download_url) else { continue }
+                  let url = URL(string: asset.browser_download_url),
+                  let sha256 = sha256(fromDigest: asset.digest) else { continue }
             if best == nil || isNewer(version, than: best!.version) {
-                best = ReleaseInfo(version: version, dmgURL: url, notes: release.body ?? "")
+                best = ReleaseInfo(version: version, dmgURL: url, sha256: sha256, notes: release.body ?? "")
             }
         }
-        guard let found = best, isNewer(found.version, than: currentVersion) else { return nil }
+        guard let found = best, isNewer(found.version, than: current) else { return nil }
         return found
+    }
+
+    /// "sha256:<64 hex digits>" as published by GitHub; anything else is rejected.
+    private static func sha256(fromDigest digest: String?) -> String? {
+        guard let digest = digest?.lowercased(), digest.hasPrefix("sha256:") else { return nil }
+        let hex = String(digest.dropFirst("sha256:".count))
+        guard hex.count == 64, hex.allSatisfy({ "0123456789abcdef".contains($0) }) else { return nil }
+        return hex
+    }
+
+    /// Whether the file is exactly the one GitHub published for the release.
+    static func matches(fileAt path: String, sha256: String) throws -> Bool {
+        let data = try Data(contentsOf: URL(fileURLWithPath: path), options: .mappedIfSafe)
+        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() == sha256
     }
 
     private static func isNewer(_ a: String, than b: String) -> Bool {
@@ -157,6 +183,15 @@ enum Updater {
                 let dmgPath = NSTemporaryDirectory() + "TrayLauncher-update.dmg"
                 try? FileManager.default.removeItem(atPath: dmgPath)
                 try FileManager.default.moveItem(at: downloaded, to: URL(fileURLWithPath: dmgPath))
+                guard try matches(fileAt: dmgPath, sha256: info.sha256) else {
+                    try? FileManager.default.removeItem(atPath: dmgPath)
+                    await MainActor.run {
+                        busy = false
+                        showAlert(title: "更新を中止しました",
+                                  message: "ダウンロードしたファイルが配布元の記録と一致しなかったため、更新を中止しました。現在のバージョンのまま使えます。")
+                    }
+                    return
+                }
                 await MainActor.run {
                     if launchInstaller(dmgPath: dmgPath, destAppPath: bundlePath) {
                         NSApp.terminate(nil)
