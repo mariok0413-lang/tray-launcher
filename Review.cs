@@ -38,6 +38,7 @@ public sealed record Review(int Stars, string Kind, string Message, int Months)
         kind = Kind,
         message = Normalize(Message).Trim(),
         months = Months,
+        os = "Windows",
     });
 
     public static bool Accepted(string reply)

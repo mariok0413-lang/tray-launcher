@@ -19,7 +19,7 @@ struct Review: Encodable, Equatable {
     var length: Int { message.utf16.count }
     var isTooLong: Bool { length > Self.maxLength }
 
-    private enum CodingKeys: String, CodingKey { case app, stars, kind, message, months }
+    private enum CodingKeys: String, CodingKey { case app, stars, kind, message, months, os }
 
     func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -28,6 +28,7 @@ struct Review: Encodable, Equatable {
         try c.encode(kind?.rawValue ?? "", forKey: .kind)
         try c.encode(message.trimmingCharacters(in: .whitespacesAndNewlines), forKey: .message)
         try c.encode(months, forKey: .months)
+        try c.encode("Mac", forKey: .os)
     }
 
     /// Whether the receiving end answered "ok".

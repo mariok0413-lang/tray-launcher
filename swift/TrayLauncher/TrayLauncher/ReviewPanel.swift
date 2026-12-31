@@ -231,7 +231,7 @@ struct ReviewPanel: View {
                 Text("\(desk.draft.length)／\(Review.maxLength)文字").monospacedDigit()
                     .foregroundStyle(desk.draft.isTooLong ? Self.warningColor : Color.secondary)
             }
-            Text("評価とコメント、アプリの名前、使用期間だけが送信されます。メモ、リンク、フォルダの内容は送信されません。個人情報は書かないでください。コメントは、紹介ページに掲載することがあります。")
+            Text("評価とコメント、アプリの名前、OSの種類、使用期間だけが送信されます。メモ、リンク、フォルダの内容は送信されません。個人情報は書かないでください。コメントは、紹介ページに掲載することがあります。")
                 .fixedSize(horizontal: false, vertical: true)
         }
         .font(.caption).foregroundStyle(.secondary)

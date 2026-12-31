@@ -103,8 +103,8 @@ public static class Strings
     public static string ReviewHint => S("追加してほしい機能、改善点、感想など", "Ideas, problems, impressions");
     public static string ReviewCount(int n, int max) => S($"{n}／{max}文字", $"{n}/{max}");
     public static string ReviewPrivacy => S(
-        "評価とコメント、アプリの名前、使用期間だけが送信されます。メモ、リンク、フォルダの内容は送信されません。個人情報は書かないでください。コメントは、紹介ページに掲載することがあります。",
-        "Only the rating, the comment, the app's name and how long you have used it are sent. Your memos, links and folders are never sent. Please don't include personal information. Comments may be shown on the project page.");
+        "評価とコメント、アプリの名前、OSの種類、使用期間だけが送信されます。メモ、リンク、フォルダの内容は送信されません。個人情報は書かないでください。コメントは、紹介ページに掲載することがあります。",
+        "Only the rating, the comment, the app's name, the OS (Windows or Mac) and how long you have used it are sent. Your memos, links and folders are never sent. Please don't include personal information. Comments may be shown on the project page.");
     public static string Send => S("送信", "Send");
     public static string ReviewTooLong(int max) => S(
         $"コメントは{max}文字以内で入力してください。", $"Please keep the comment within {max} characters.");
