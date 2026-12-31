@@ -181,7 +181,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
   <section class="sec blue">
     <h2>記録データはPC内にのみ保存</h2>
     <ul class="priv">
-      <li><h3>履歴の外部送信なし</h3><p>レビューを送信した場合に限り、評価、メッセージの種類、メッセージ、アプリの名前、使用期間が開発者に送信されます。保存先は <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span> です。</p></li>
+      <li><h3>履歴の外部送信なし</h3><p>レビューを送信した場合に限り、評価、コメントの種類、コメント、アプリの名前、使用期間が開発者に送信されます。保存先は <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span> です。</p></li>
       <li><h3>パスワード管理アプリは対象外</h3><p>パスワード管理アプリからのコピーは記録しません。</p></li>
       <li><h3>いつでも停止可能</h3><p>パネルのボタンで、記録をすぐに停止できます。</p></li>
     </ul>
@@ -206,7 +206,25 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
       <h2>お知らせ・変更履歴</h2>
       <p>バージョンごとの変更内容を、新しい順に掲載しています。</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">Windows版 v1.3.0（2026年12月31日）<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">Windows版 v1.3.1（2026年12月31日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>レビューの案内を表示する時期を、使い始めて1か月後から2週間後に変更し、案内の文言を見直しました</li>
+              <li>レビューの「メッセージ」の表記を「コメント」に変更しました</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac版 v0.10.1 β（2026年12月31日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>タイムライン表示を選択している時に、パネルを開くとアプリが終了することがある問題を修正しました</li>
+              <li>レビューの案内の時期と表記を、Windows版 v1.3.1 と同じ内容に変更しました</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Windows版 v1.3.0（2026年12月31日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>パネル上部に「レビュー」を追加し、5段階の評価とメッセージを送信できるようになりました</li>
@@ -492,7 +510,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
   <section class="sec blue">
     <h2>Records stay on your own PC</h2>
     <ul class="priv">
-      <li><h3>Your records are never sent</h3><p>Only when you send a review, your rating, message type, message, the app name and how long you have used the app are sent to the developer. Records are saved in <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span>.</p></li>
+      <li><h3>Your records are never sent</h3><p>Only when you send a review, your rating, comment type, comment, the app name and how long you have used the app are sent to the developer. Records are saved in <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span>.</p></li>
       <li><h3>Password managers are left out</h3><p>Copies from password manager apps are never recorded.</p></li>
       <li><h3>Stop at any time</h3><p>One button in the window stops recording.</p></li>
     </ul>
@@ -517,7 +535,25 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
       <h2>News &amp; changelog</h2>
       <p>Changes in each version, newest first.</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">Windows v1.3.0 (December 31, 2026)<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">Windows v1.3.1 (December 31, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>The invitation to review the app now appears two weeks after you start using it, instead of one month, with revised wording</li>
+              <li>The message field in Review is now called a comment</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac v0.10.1 Beta (December 31, 2026)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>Fixed an issue where the app could quit when you opened the panel with the Timeline view selected</li>
+              <li>The review invitation timing and wording now match Windows v1.3.1</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Windows v1.3.0 (December 31, 2026)<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>Added a Review button at the top of the panel for sending a 1 to 5 star rating and a message</li>
