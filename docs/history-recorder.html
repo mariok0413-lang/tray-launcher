@@ -181,7 +181,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
   <section class="sec blue">
     <h2>記録データはPC内にのみ保存</h2>
     <ul class="priv">
-      <li><h3>履歴の外部送信なし</h3><p>レビューを送信した場合に限り、評価、コメントの種類、コメント、アプリの名前、使用期間が開発者に送信されます。保存先は <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span> です。</p></li>
+      <li><h3>履歴の外部送信なし</h3><p>レビューを送信した場合に限り、評価、コメントの種類、コメント、アプリの名前、OSの種類、使用期間が開発者に送信されます。保存先は <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span> です。</p></li>
       <li><h3>パスワード管理アプリは対象外</h3><p>パスワード管理アプリからのコピーは記録しません。</p></li>
       <li><h3>いつでも停止可能</h3><p>パネルのボタンで、記録をすぐに停止できます。</p></li>
     </ul>
@@ -206,7 +206,24 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
       <h2>お知らせ・変更履歴</h2>
       <p>バージョンごとの変更内容を、新しい順に掲載しています。</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">Mac版 v0.10.2 β（2027年1月1日）<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">Windows版 v1.3.2（2027年1月1日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>レビューの送信内容に、OSの種類（MacまたはWindows）を追加しました</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac版 v0.10.3 β（2027年1月1日）<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>レビューの送信内容に、OSの種類（MacまたはWindows）を追加しました</li>
+              <li>Macの負荷が高い時に、アプリ内のアップデートが失敗したり、アップデート用のディスクイメージが接続されたまま残ったりすることがある問題を修正しました</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac版 v0.10.2 β（2027年1月1日）<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>レビューのコメント欄で、日本語の変換中に、入力中の文字と案内文が重なって表示される問題を修正しました</li>
@@ -518,7 +535,7 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
   <section class="sec blue">
     <h2>Records stay on your own PC</h2>
     <ul class="priv">
-      <li><h3>Your records are never sent</h3><p>Only when you send a review, your rating, comment type, comment, the app name and how long you have used the app are sent to the developer. Records are saved in <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span>.</p></li>
+      <li><h3>Your records are never sent</h3><p>Only when you send a review, your rating, comment type, comment, the app name, the OS (Windows or Mac) and how long you have used the app are sent to the developer. Records are saved in <span class="for-mac">~/Library/Application Support/HistoryRecorder</span><span class="for-win">%AppData%\HistoryRecorder</span>.</p></li>
       <li><h3>Password managers are left out</h3><p>Copies from password manager apps are never recorded.</p></li>
       <li><h3>Stop at any time</h3><p>One button in the window stops recording.</p></li>
     </ul>
@@ -543,7 +560,24 @@ button.ln{transition:background .18s}button.ln:hover{background:#0000000f}
       <h2>News &amp; changelog</h2>
       <p>Changes in each version, newest first.</p>
         <section class="subacc open">
-          <button type="button" class="subacc-head" aria-expanded="true">Mac v0.10.2 Beta (January 1, 2027)<span class="chev">▾</span></button>
+          <button type="button" class="subacc-head" aria-expanded="true">Windows v1.3.2 (January 1, 2027)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>Reviews now include the OS (Windows or Mac)</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac v0.10.3 Beta (January 1, 2027)<span class="chev">▾</span></button>
+          <div class="acc-panel"><div class="acc-inner">
+            <ul>
+              <li>Reviews now include the OS (Windows or Mac)</li>
+              <li>Fixed an issue where in-app updates could fail, or leave the update disk image attached, while the Mac was under heavy load</li>
+            </ul>
+          </div></div>
+        </section>
+        <section class="subacc">
+          <button type="button" class="subacc-head" aria-expanded="false">Mac v0.10.2 Beta (January 1, 2027)<span class="chev">▾</span></button>
           <div class="acc-panel"><div class="acc-inner">
             <ul>
               <li>Fixed an issue where text being composed with an input method overlapped the placeholder in the review comment field</li>
