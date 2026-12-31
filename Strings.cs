@@ -106,6 +106,9 @@ public static class Strings
         S($"v{next} が利用できます（現在 v{current}）", $"v{next} is available (current: v{current})");
     public static string Downloading => S("ダウンロードしています…", "Downloading…");
     public static string Applying => S("更新を適用しています…", "Applying the update…");
+    public static string UpdateHashMismatch =>
+        S("ダウンロードしたファイルが配布元の記録と一致しなかったため、更新を中止しました。",
+          "The downloaded file didn't match the publisher's record, so the update was stopped.");
     public static string UpdateFailed(string message) =>
         S($"更新に失敗しました: {message}", $"Update failed: {message}");
     public static string GotIt => S("分かった", "Got it");

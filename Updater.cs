@@ -2,11 +2,12 @@ using System.Diagnostics;
 using System.Net.Http;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace TrayAccordion;
 
-public sealed record UpdateInfo(Version Version, string Notes, string DownloadUrl, string AssetName);
+public sealed record UpdateInfo(Version Version, string Notes, string DownloadUrl, string AssetName, string Sha256);
 
 public static class Updater
 {
@@ -114,6 +115,7 @@ public static class Updater
                 : new[] { "tray-launcher-mac-x64-update.zip", "tray-launcher-mac-x64.zip" };
 
         string? url = null;
+        string? sha256 = null;
         var assetName = candidates[^1];
         if (root.TryGetProperty("assets", out var assets))
         {
@@ -121,20 +123,27 @@ public static class Updater
             {
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (asset.GetProperty("name").GetString() == candidate)
-                    {
-                        url = asset.GetProperty("browser_download_url").GetString();
-                        assetName = candidate;
-                        break;
-                    }
+                    if (asset.GetProperty("name").GetString() != candidate) continue;
+                    // The asset must carry GitHub's SHA-256 digest so the
+                    // download can be verified before it is installed
+                    // (same rule as History Recorder). An asset without
+                    // one cannot be checked, so it is not offered.
+                    var digest = asset.TryGetProperty("digest", out var d)
+                        ? d.GetString() ?? "" : "";
+                    if (!digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    url = asset.GetProperty("browser_download_url").GetString();
+                    sha256 = digest["sha256:".Length..].ToLowerInvariant();
+                    assetName = candidate;
+                    break;
                 }
                 if (url is not null) break;
             }
         }
-        if (url is null) return null;
+        if (url is null || sha256 is null) return null;
 
         var notes = root.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "";
-        return new UpdateInfo(latest, notes, url, assetName);
+        return new UpdateInfo(latest, notes, url, assetName, sha256);
     }
 
     // Replaces the executable at `currentExePath` with the downloaded
@@ -210,16 +219,35 @@ public static class Updater
             info.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cts.Token);
         response.EnsureSuccessStatusCode();
         var total = response.Content.Headers.ContentLength ?? -1;
-        await using var src = await response.Content.ReadAsStreamAsync(cts.Token);
-        await using var dst = File.Create(dest);
-        var buffer = new byte[81920];
-        long read = 0;
-        int n;
-        while ((n = await src.ReadAsync(buffer, cts.Token)) > 0)
+        await using (var src = await response.Content.ReadAsStreamAsync(cts.Token))
+        await using (var dst = File.Create(dest))
         {
-            await dst.WriteAsync(buffer.AsMemory(0, n), cts.Token);
-            read += n;
-            if (total > 0) progress?.Report((int)(read * 100 / total));
+            var buffer = new byte[81920];
+            long read = 0;
+            int n;
+            while ((n = await src.ReadAsync(buffer, cts.Token)) > 0)
+            {
+                await dst.WriteAsync(buffer.AsMemory(0, n), cts.Token);
+                read += n;
+                if (total > 0) progress?.Report((int)(read * 100 / total));
+            }
+        }
+
+        // Verify the download against the digest GitHub published for
+        // the release asset before anything installs it. A mismatch
+        // means the file is not what was released: delete it and stop.
+        string actual;
+        await using (var fs = File.OpenRead(dest))
+        {
+            var hash = await SHA256.HashDataAsync(fs);
+            actual = Convert.ToHexString(hash).ToLowerInvariant();
+        }
+        if (info.Sha256.Length == 0 ||
+            !string.Equals(actual, info.Sha256, StringComparison.OrdinalIgnoreCase))
+        {
+            try { File.Delete(dest); } catch { /* the throw below is what matters */ }
+            Log($"download verification failed: expected {info.Sha256}, got {actual}");
+            throw new InvalidDataException(Strings.UpdateHashMismatch);
         }
         return dest;
     }
