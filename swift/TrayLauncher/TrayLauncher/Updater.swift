@@ -3,12 +3,15 @@ import AppKit
 /// In-app updater for the Swift version.
 /// Releases live in the same GitHub repository as the Avalonia version,
 /// tagged "swift-v<version>", with the installer DMG attached as
-/// "StowBoard.dmg". Only those releases are considered, so the
+/// "StowBoard.dmg", and a copy of it named "StowBoard-Update.dmg" that
+/// only this updater downloads, so that GitHub counts installs and
+/// updates separately. Only those releases are considered, so the
 /// Avalonia v0.6.x releases never interfere.
 enum Updater {
     private static let releasesURL = URL(string: "https://api.github.com/repos/mariok0413-lang/tray-launcher/releases?per_page=30")!
     private static let tagPrefix = "swift-v"
-    private static let dmgAssetName = "StowBoard.dmg"
+    /// In order of preference. Releases without the update copy fall back to the installer DMG.
+    private static let dmgAssetNames = ["StowBoard-Update.dmg", "StowBoard.dmg"]
     private static var busy = false
 
     static var currentVersion: String {
@@ -112,7 +115,7 @@ enum Updater {
         var best: ReleaseInfo?
         for release in releases where release.tag_name.hasPrefix(tagPrefix) {
             let version = String(release.tag_name.dropFirst(tagPrefix.count))
-            guard let asset = release.assets.first(where: { $0.name == dmgAssetName }),
+            guard let asset = dmgAssetNames.lazy.compactMap({ name in release.assets.first { $0.name == name } }).first,
                   let url = URL(string: asset.browser_download_url) else { continue }
             if best == nil || isNewer(version, than: best!.version) {
                 best = ReleaseInfo(version: version, dmgURL: url, notes: release.body ?? "")
