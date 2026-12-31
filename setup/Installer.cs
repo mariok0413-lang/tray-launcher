@@ -36,7 +36,7 @@ public static class Paths
     public const string RunValueName = "TrayAccordion";
     public const string UninstallKeyPath =
         @"Software\Microsoft\Windows\CurrentVersion\Uninstall\TrayAccordion";
-    public const string DisplayVersion = "0.6.35";
+    public const string DisplayVersion = "0.6.36";
 }
 
 public static class Installer

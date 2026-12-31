@@ -30,6 +30,11 @@ public partial class MainWindow : Window
     private readonly LinkPanel _linkPanel;
     private readonly MemoStore _memoStore;
     private readonly MemoPanel _memoPanel;
+    private readonly ReviewPanel _reviewPanel;
+    // The review panel is a one-off visit: it is never stored as
+    // ActivePanel, so the next launch opens the panel used before it.
+    private bool _showsReview;
+    private bool FolderShown => _settings.ActivePanel == "folder" && !_showsReview;
     // 430 (the folder view's long-standing height) + the switcher
     // strip, so the content area keeps its previous size.
     private const double PanelWindowHeight = 466;
@@ -131,6 +136,9 @@ public partial class MainWindow : Window
             SwitcherBorder.BorderBrush = B("#E2E2DC");
         }
         FooterLabel.Foreground = SubTextBrush;
+        ReviewNoticeCard.Background = SelectedBrush;
+        ReviewNoticeTitle.Foreground = TextBrush;
+        ReviewNoticeBody.Foreground = TextBrush;
     }
 
     public MainWindow() : this(null) { }
@@ -163,12 +171,19 @@ public partial class MainWindow : Window
         };
         _memoPanel.IsVisible = false;
         ContentPanel.Children.Add(_memoPanel);
+        _reviewPanel = new ReviewPanel(_settings) { IsVisible = false };
+        _reviewPanel.Sent += () => FinishReviewNotice(null);
+        ContentPanel.Children.Add(_reviewPanel);
+        InitReviewNotice();
         FolderPanelButton.Content = Strings.Folders;
         LinkPanelButton.Content = Strings.Links;
         MemoPanelButton.Content = Strings.Memos;
         FolderPanelButton.Click += (_, _) => ShowPanel("folder");
         LinkPanelButton.Click += (_, _) => ShowPanel("link");
         MemoPanelButton.Click += (_, _) => ShowPanel("memo");
+        ToolTip.SetTip(ReviewPanelButton, Strings.Review);
+        Avalonia.Automation.AutomationProperties.SetName(ReviewPanelButton, Strings.Review);
+        ReviewPanelButton.Click += (_, _) => ShowReviewPanel();
         ViewModeButton.Click += (_, _) =>
         {
             _settings.FolderViewMode = _settings.FolderViewMode == "tree" ? "columns" : "tree";
@@ -184,6 +199,7 @@ public partial class MainWindow : Window
         ApplyPalette();
         _linkPanel.RefreshPalette(IsDark);
         _memoPanel.RefreshPalette(IsDark);
+        _reviewPanel.RefreshPalette(IsDark);
         BuildColumns();
         UpdateSwitcherButtons();
         if (_settings.ActivePanel is "link" or "memo") ShowPanel(_settings.ActivePanel);
@@ -194,7 +210,8 @@ public partial class MainWindow : Window
                 ApplyPalette();
                 _linkPanel.RefreshPalette(IsDark);
                 _memoPanel.RefreshPalette(IsDark);
-                if (_settings.ActivePanel == "folder") BuildColumns();
+                _reviewPanel.RefreshPalette(IsDark);
+                if (FolderShown) BuildColumns();
                 UpdateSwitcherButtons();
             };
         }
@@ -252,6 +269,7 @@ public partial class MainWindow : Window
     public void ShowNearTray()
     {
         _lastShownUtc = DateTime.UtcNow;
+        CheckReviewNotice();
         Show();
         Activate();
         RepositionToRightEdge();
@@ -328,6 +346,7 @@ public partial class MainWindow : Window
     private void ShowPanel(string panel)
     {
         if (panel != "link" && panel != "memo") panel = "folder";
+        LeaveReviewPanel();
         _settings.ActivePanel = panel;
         _settings.Save();
         var folder = panel == "folder";
@@ -351,9 +370,12 @@ public partial class MainWindow : Window
 
     private void UpdateSwitcherButtons()
     {
-        FolderPanelButton.Background = _settings.ActivePanel == "folder" ? SelectedBrush : Brushes.Transparent;
-        LinkPanelButton.Background = _settings.ActivePanel == "link" ? SelectedBrush : Brushes.Transparent;
-        MemoPanelButton.Background = _settings.ActivePanel == "memo" ? SelectedBrush : Brushes.Transparent;
+        var active = _showsReview ? "review" : _settings.ActivePanel;
+        FolderPanelButton.Background = active == "folder" ? SelectedBrush : Brushes.Transparent;
+        LinkPanelButton.Background = active == "link" ? SelectedBrush : Brushes.Transparent;
+        MemoPanelButton.Background = active == "memo" ? SelectedBrush : Brushes.Transparent;
+        ReviewPanelButton.Background = active == "review" ? SelectedBrush : Brushes.Transparent;
+        ReviewPanelIcon.Stroke = TextBrush;
         FolderPanelButton.Foreground = TextBrush;
         LinkPanelButton.Foreground = TextBrush;
         MemoPanelButton.Foreground = TextBrush;
@@ -417,7 +439,7 @@ public partial class MainWindow : Window
         RootPanel.Children.Add(_hscroll);
 
         var wideCount = Math.Min(2, numCols);
-        var winTarget = Math.Max(300, Math.Min(28 + (numCols - wideCount) * 58 + wideCount * 214, 1180));
+        var winTarget = Math.Max(Strings.IsJapanese ? 300 : 330, Math.Min(28 + (numCols - wideCount) * 58 + wideCount * 214, 1180));
         Height = PanelWindowHeight;
         if (firstBuild)
         {
@@ -748,7 +770,7 @@ public partial class MainWindow : Window
     {
         if (!_fsDirty || _menuOpen || _dialogOpen || _pickerOpen) return;
         _fsDirty = false;
-        if (IsVisible && _settings.ActivePanel == "folder")
+        if (IsVisible && FolderShown)
         {
             _treeRoot = null;
             BuildColumns();
@@ -779,7 +801,7 @@ public partial class MainWindow : Window
                         return;
                     }
                     _fsDirty = false;
-                    if (IsVisible && _settings.ActivePanel == "folder")
+                    if (IsVisible && FolderShown)
                     {
                         _treeRoot = null;
                         BuildColumns();
@@ -1904,7 +1926,7 @@ public partial class MainWindow : Window
     private void OnDragOver(object? sender, DragEventArgs e)
     {
         if (e.Data.Contains(MemoPanel.MemoDragFormat)) return;
-        e.DragEffects = _settings.ActivePanel == "folder" && e.Data.Contains(DataFormats.Files)
+        e.DragEffects = FolderShown && e.Data.Contains(DataFormats.Files)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
         e.Handled = true;
@@ -1913,7 +1935,7 @@ public partial class MainWindow : Window
     private void OnDrop(object? sender, DragEventArgs e)
     {
         if (e.Data.Contains(MemoPanel.MemoDragFormat)) { e.Handled = true; return; }
-        if (_settings.ActivePanel != "folder") { e.Handled = true; return; }
+        if (!FolderShown) { e.Handled = true; return; }
         var files = e.Data.GetFiles();
         if (files is null) return;
         var added = false;

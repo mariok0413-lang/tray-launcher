@@ -30,6 +30,11 @@ public sealed class Settings
     // which only records the version.
     public string? LastRunVersion { get; set; }
 
+    // The day this app was first used, and whether the one-time
+    // review notice (two weeks later) was already answered.
+    public DateTime? FirstUse { get; set; }
+    public bool ReviewNoticeDone { get; set; }
+
     private static string Dir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TrayAccordion");
 

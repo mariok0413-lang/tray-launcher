@@ -76,7 +76,7 @@ final class LauncherModel: ObservableObject {
     /// .search is the cross-panel search panel (user's call,
     /// 2026-12-06: one dedicated search panel instead of a search
     /// field inside every panel).
-    enum ActivePanel: String { case folder, favorites, memo, search, link }
+    enum ActivePanel: String { case folder, favorites, memo, search, link, review }
     @Published var activePanel: ActivePanel = .folder
     /// Memos shown in the メモ tab as a title list; each expands in
     /// place to reveal its body editor. Saved on every edit.
@@ -155,6 +155,7 @@ final class LauncherModel: ObservableObject {
     static let memoPanelWidth: CGFloat = 300
     static let searchPanelWidth: CGFloat = 300
     static let linkPanelWidth: CGFloat = 300
+    static let reviewPanelWidth: CGFloat = 300
 
     private var iconCache: [String: NSImage] = [:]
     private var contentsCache: [String: [LauncherItem]] = [:]
@@ -415,6 +416,9 @@ final class LauncherModel: ObservableObject {
 
     func selectPanel(_ panel: ActivePanel) {
         activePanel = panel
+        // The review panel is a one-off visit: the next launch opens
+        // the panel that was in use before it.
+        guard panel != .review else { return }
         UserDefaults.standard.set(panel.rawValue, forKey: "activePanel")
     }
 
@@ -497,6 +501,8 @@ final class LauncherModel: ObservableObject {
             return Self.searchPanelWidth
         case .link:
             return Self.linkPanelWidth
+        case .review:
+            return Self.reviewPanelWidth
         case .favorites:
             return Self.customPanelWidth
         case .folder:

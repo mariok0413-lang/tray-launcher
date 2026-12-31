@@ -26,11 +26,29 @@
            button row until stage 5 replaces it with the real
            right-edge Panel Switcher. -->
       <Border x:Name="SwitcherBorder" DockPanel.Dock="Bottom" Padding="8,5" BorderBrush="#E2E2DC" BorderThickness="0,1,0,0">
-        <StackPanel Orientation="Horizontal" Spacing="4">
-          <Button x:Name="FolderPanelButton" Padding="10,3" FontSize="11.5" />
-          <Button x:Name="LinkPanelButton" Padding="10,3" FontSize="11.5" />
-          <Button x:Name="MemoPanelButton" Padding="10,3" FontSize="11.5" />
-          <Button x:Name="ViewModeButton" Padding="10,3" FontSize="11.5" />
+        <DockPanel>
+          <!-- レビュー sits apart from the working panels, as an icon like on the Mac -->
+          <Button x:Name="ReviewPanelButton" DockPanel.Dock="Right" Padding="7,3" VerticalAlignment="Stretch">
+            <Path x:Name="ReviewPanelIcon" Width="14" Height="13" Stretch="Uniform" StrokeThickness="1.4" StrokeJoin="Round"
+                  Data="M2,1 H14 A1.5,1.5 0 0 1 15.5,2.5 V9.5 A1.5,1.5 0 0 1 14,11 H8 L4.5,14 V11 H2 A1.5,1.5 0 0 1 0.5,9.5 V2.5 A1.5,1.5 0 0 1 2,1 Z M4,4.6 H12 M4,7.4 H9.5" />
+          </Button>
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button x:Name="FolderPanelButton" Padding="10,3" FontSize="11.5" />
+            <Button x:Name="LinkPanelButton" Padding="10,3" FontSize="11.5" />
+            <Button x:Name="MemoPanelButton" Padding="10,3" FontSize="11.5" />
+            <Button x:Name="ViewModeButton" Padding="10,3" FontSize="11.5" />
+          </StackPanel>
+        </DockPanel>
+      </Border>
+      <!-- One-time review notice, two weeks after the first use -->
+      <Border x:Name="ReviewNoticeCard" DockPanel.Dock="Top" IsVisible="False" CornerRadius="8" Padding="10" Margin="8,8,8,0">
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="ReviewNoticeTitle" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock x:Name="ReviewNoticeBody" FontSize="12" TextWrapping="Wrap" />
+          <StackPanel x:Name="ReviewNoticeButtons" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button x:Name="ReviewNoticeCloseButton" Padding="10,3" FontSize="11.5" />
+            <Button x:Name="ReviewNoticeOpenButton" Classes="accent" Padding="10,3" FontSize="11.5" />
+          </StackPanel>
         </StackPanel>
       </Border>
       <Panel x:Name="ContentPanel">

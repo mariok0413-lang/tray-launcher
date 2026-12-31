@@ -77,10 +77,12 @@ final class KeyablePanel: NSPanel {
     override var canBecomeMain: Bool { true }
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var panel: NSPanel!
     private let model = LauncherModel()
+    private let reviews = ReviewDesk()
     private var cancellables = Set<AnyCancellable>()
     private var outsideClickMonitor: Any?
 
@@ -105,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
-        let hosting = NSHostingView(rootView: PanelView(model: model, onHide: { [weak self] in
+        let hosting = NSHostingView(rootView: PanelView(model: model, reviews: reviews, onHide: { [weak self] in
             self?.hidePanel()
         }))
         let dropView = DropTargetView()
@@ -144,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
+        reviews.refresh()
         Updater.startAutoCheck()
     }
 
@@ -194,6 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func showPanel() {
         model.refresh()
+        reviews.refresh()
         layoutPanel()
         panel.orderFrontRegardless()
         installMonitor()
@@ -201,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func hidePanel() {
         panel.orderOut(nil)
+        reviews.clearMessage()
         removeMonitor()
     }
 

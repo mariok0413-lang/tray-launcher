@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PanelView: View {
     @ObservedObject var model: LauncherModel
+    @ObservedObject var reviews: ReviewDesk
     var onHide: () -> Void
     @State private var hoverTask: Task<Void, Never>?
     @State private var selectedURL: URL?
@@ -38,6 +39,7 @@ struct PanelView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            ReviewNotice(desk: reviews) { model.selectPanel(.review) }
             HStack(spacing: 0) {
                 content
                 Rectangle()
@@ -78,6 +80,7 @@ struct PanelView: View {
                 model.pendingSelectionURL = nil
             }
         }
+        .onChange(of: model.activePanel) { _, _ in reviews.clearMessage() }
         // A search jump lit a row: once the fade (1.3 s) is over,
         // clear the model's highlight so a later re-render or panel
         // switch cannot flash the same row again. A newer jump
@@ -135,6 +138,11 @@ struct PanelView: View {
                 sourceImage: "magnifyingglass",
                 makeContent: { AnyView(self.searchPanel()) },
                 searchProvider: nil),
+            PanelDefinition(
+                panel: .review, systemImage: "text.bubble", label: "レビュー",
+                sourceImage: "text.bubble",
+                makeContent: { AnyView(ReviewPanel(desk: self.reviews)) },
+                searchProvider: nil),
         ]
     }
 
@@ -169,13 +177,14 @@ struct PanelView: View {
         VStack(spacing: 6) {
             // One button per registered panel, generated from the
             // registry — a new panel appears here automatically.
+            // レビュー sits apart from the working panels, at the bottom.
             ForEach(panelDefinitions) { definition in
+                if definition.panel == .review { Spacer() }
                 selectorButton(systemName: definition.systemImage, label: definition.label,
                                selected: model.activePanel == definition.panel) {
                     model.selectPanel(definition.panel)
                 }
             }
-            Spacer()
         }
         .padding(.vertical, 8)
         .frame(width: LauncherModel.selectorWidth)
